@@ -233,6 +233,8 @@ export interface BookConfig {
   strapMatchCover?: boolean;
   /** «التفاف الخامة على كامل الهيكل»: the colour image covers the unfolded cover once instead of repeating */
   colorWrapWhole?: boolean;
+  /** enlargement of the whole-body image, % (100..400) */
+  colorWrapZoomPct?: number;
   /** Paper block styling */
   paperId: string;
   paperUrl: string;

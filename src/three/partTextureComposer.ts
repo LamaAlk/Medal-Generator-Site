@@ -98,6 +98,8 @@ export interface ComposePartTextureParams {
   albedoImg: HTMLImageElement | HTMLCanvasElement | null;
   /** «التفاف الخامة على كامل الهيكل»: one image spread over the unfolded cover (back | spine | front | flap) instead of repeating per part */
   wrapWhole?: boolean;
+  /** zoom of the whole-body image (100 = image spans the unfolded cover exactly; larger = enlarged, centred) */
+  wrapZoomPct?: number;
   baseColorHex: string;
   colorTransform?: BookLayerTransform;
   partTransform?: BookPartMaterialTransform;
@@ -186,12 +188,16 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
     overlayOpacityPct,
     partOverlayTransform,
     wrapWhole,
+    wrapZoomPct,
   } = params;
   const aW = albedoImg ? ((albedoImg as HTMLImageElement).naturalWidth || albedoImg.width) : 0;
   const aH = albedoImg ? ((albedoImg as HTMLImageElement).naturalHeight || albedoImg.height) : 0;
   const aSlice = getPartUnfoldedSlice(partId, hasExtraFlap);
-  const aSrcX = wrapWhole ? Math.floor(aSlice.uStart * aW) : 0;
-  const aSrcW = wrapWhole ? Math.max(1, Math.floor((aSlice.uEnd - aSlice.uStart) * aW)) : aW;
+  const zw = Math.max(1, (wrapZoomPct ?? 100) / 100);
+  const aSrcX = wrapWhole ? Math.floor((0.5 - 0.5 / zw + aSlice.uStart / zw) * aW) : 0;
+  const aSrcW = wrapWhole ? Math.max(1, Math.floor(((aSlice.uEnd - aSlice.uStart) / zw) * aW)) : aW;
+  const aSrcY = wrapWhole ? Math.floor((0.5 - 0.5 / zw) * aH) : 0;
+  const aSrcH = wrapWhole ? Math.max(1, Math.floor(aH / zw)) : aH;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -220,9 +226,9 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         w,
         h,
         aSrcX,
-        0,
+        aSrcY,
         aSrcW,
-        aH,
+        aSrcH,
         pTr,
         wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),
@@ -241,9 +247,9 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         w,
         h,
         aSrcX,
-        0,
+        aSrcY,
         aSrcW,
-        aH,
+        aSrcH,
         pTr,
         wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),

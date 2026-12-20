@@ -2098,6 +2098,7 @@ export function buildBookModel(
           baseColorHex: baseHex,
           colorTransform: config.colorLayerTransform,
           wrapWhole: Boolean(config.colorWrapWhole),
+          wrapZoomPct: config.colorWrapZoomPct ?? 100,
           partTransform: config.partTransforms?.[entry.partId],
           overlayEnabled: Boolean(config.overlayLayerEnabled),
           overlayImg,

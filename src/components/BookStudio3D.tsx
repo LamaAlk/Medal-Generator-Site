@@ -887,6 +887,7 @@ export function BookStudio3D({
     foldShadowStrength: bookConfig.foldShadowStrength ?? 0.7,
     ringBinderCount: bookConfig.ringBinderCount ?? 0,
     colorWrapWhole: Boolean(bookConfig.colorWrapWhole),
+    colorWrapZoomPct: bookConfig.colorWrapZoomPct ?? 100,
     extraFlapSuedeVisible: bookConfig.extraFlapSuedeVisible !== false,
     coverThicknessMm: bookConfig.coverThicknessMm ?? 2.6,
     coverFlexibility: bookConfig.coverFlexibility ?? 35,

@@ -109,6 +109,8 @@ export function UnfoldedBookEditor({
         albedoImg,
         baseColorHex: config.coverColorHex || '#FFFFFF',
         colorTransform: config.colorLayerTransform,
+        wrapWhole: Boolean(config.colorWrapWhole),
+        wrapZoomPct: config.colorWrapZoomPct ?? 100,
         partTransform: getTransformForPart(config.partTransforms, part.id),
         overlayEnabled: Boolean(config.overlayLayerEnabled),
         overlayImg,
@@ -247,6 +249,30 @@ export function UnfoldedBookEditor({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#44403C] cursor-pointer" title="صورة واحدة تنفرد على الخلفي والكعب والأمامي (واللسان) بدل التكرار">
+              <input
+                type="checkbox"
+                checked={Boolean(config.colorWrapWhole)}
+                onChange={(e) => onUpdateConfig({ colorWrapWhole: e.target.checked })}
+                className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
+              />
+              <span>فرد الخامة على كامل الكتاب</span>
+            </label>
+            {config.colorWrapWhole && (
+              <label className="flex items-center gap-1 text-[10px] text-[#57534E]">
+                <span>تكبير</span>
+                <input
+                  type="range"
+                  min={100}
+                  max={400}
+                  step={5}
+                  value={config.colorWrapZoomPct ?? 100}
+                  onChange={(e) => onUpdateConfig({ colorWrapZoomPct: Number(e.target.value) })}
+                  className="w-24 accent-[#7D3F4B] cursor-pointer"
+                />
+                <span className="w-9 tabular-nums">{config.colorWrapZoomPct ?? 100}%</span>
+              </label>
+            )}
             <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#44403C] cursor-pointer">
               <input
                 type="checkbox"
