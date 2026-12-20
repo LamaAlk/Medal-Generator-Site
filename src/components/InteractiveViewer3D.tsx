@@ -98,7 +98,11 @@ import {
   exportObjectToOBJ,
   type MeshStats,
 } from '../three/meshStats';
-import { BUMP_MAP_LIBRARY } from '../data/bookPresets';
+import { BUMP_MAP_LIBRARY, type BookConfig, type MountedCharmItem } from '../data/bookPresets';
+import { buildBookModel, type BuiltBookAssembly } from '../three/buildBookModel';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { saveMedal } from '../medalLibrary';
+import { findLayerGaps } from '../three/layerGaps';
 
 export interface MountedMedallionPayload {
   nameAr: string;
@@ -106,7 +110,13 @@ export interface MountedMedallionPayload {
   previewDataUrl?: string;
   recommendedAttach: 'cord-dual' | 'cord-top' | 'cover-pin';
   openingType: 'hole' | 'slit';
+  /** mounting options chosen in the designer («خيارات التركيب») */
+  offsetXRatio?: number;
+  offsetYMm?: number;
+  scalePercent?: number;
 }
+
+type MountAttach = 'cord-dual' | 'cord-top' | 'cover-pin';
 
 interface InteractiveViewer3DProps {
   palette: LeatherPalette;
@@ -118,6 +128,8 @@ interface InteractiveViewer3DProps {
   initialImageName?: string | null;
   activeBookName?: string;
   onMountToBook?: (payload: MountedMedallionPayload) => void;
+  /** the active book, for «إظهار الكتاب» */
+  bookConfig?: BookConfig;
 }
 
 type StudioMode = 'procedural' | 'sculpted';
@@ -458,7 +470,22 @@ export function InteractiveViewer3D({
   initialImageName = null,
   activeBookName,
   onMountToBook,
+  bookConfig,
 }: InteractiveViewer3DProps) {
+  // «إظهار الكتاب وخيارات التركيب»
+  const [showBook, setShowBook] = useState(false);
+  const [mountOpts, setMountOpts] = useState<{ attach: MountAttach | 'auto'; x: number; y: number; scale: number }>({
+    attach: 'auto',
+    x: 0,
+    y: 0,
+    scale: 100,
+  });
+  const [strapNone, setStrapNone] = useState(false);
+  const [gapReport, setGapReport] = useState<string | null>(null);
+  const gapFixRef = useRef(false);
+  const bookPreviewRef = useRef<{ group: THREE.Group; M: THREE.Matrix4; built: BuiltBookAssembly } | null>(null);
+  const activeRootFnRef = useRef<() => THREE.Object3D | null>(() => null);
+  const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const strapFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -932,6 +959,7 @@ export function InteractiveViewer3D({
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight('#FFF3E0', 2.05);
+    keyLightRef.current = keyLight;
     keyLight.position.set(5.5, 7.5, 6.5);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(2048, 2048);
@@ -1243,6 +1271,14 @@ export function InteractiveViewer3D({
         }
 
         controls.update();
+        // keep the book preview glued to the medal (the medal may turn/move)
+        const bp = bookPreviewRef.current;
+        const bRoot = bp ? activeRootFnRef.current() : null;
+        if (bp && bRoot) {
+          bRoot.updateMatrixWorld(true);
+          bp.group.matrix.multiplyMatrices(bRoot.matrixWorld, bp.M);
+          bp.group.matrixWorldNeedsUpdate = true;
+        }
         renderer.render(scene, camera);
 
         const done = () => {
@@ -1715,6 +1751,15 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
   };
 
+  // «بلا»: no strap head at all
+  useEffect(() => {
+    assemblyRef.current?.setLayerDeleted('strapGroup', strapNone || Boolean(procDeleted.strapGroup));
+    assemblyRef.current?.setLayerDeleted('hardwareGroup', strapNone || Boolean(procDeleted.hardwareGroup));
+    sculptedRef.current?.setLayerDeleted('strap', strapNone || Boolean(sculptDeleted.strap));
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strapNone, proceduralStats, sculptStats]);
+
   const handleResetStrapDims = () => {
     if (strapStyleRef.current === 'round-chain') {
       handleResetChainDims();
@@ -1822,13 +1867,15 @@ export function InteractiveViewer3D({
 
   const activeStats = studioMode === 'sculpted' ? sculptStats : proceduralStats;
 
-  const handleMountToBook = () => {
-    if (!onMountToBook) return;
+  activeRootFnRef.current = getActiveExportTarget;
+
+  /** the designed medal, cleaned of preview-only cords/strap, as it goes onto a book */
+  const prepareMountClone = (): THREE.Group | null => {
     const sourceRoot = getActiveExportTarget();
-    if (!sourceRoot) return;
+    if (!sourceRoot) return null;
 
     // Clone the entire designed 3D medallion cleanly
-    const clone = sourceRoot.clone(true);
+    const clone = sourceRoot.clone(true) as THREE.Group;
     clone.rotation.set(0, 0, 0);
     clone.position.set(0, 0, 0);
 
@@ -1862,7 +1909,15 @@ export function InteractiveViewer3D({
         node.parent?.remove(node);
       }
     });
+    // hidden parts (deleted layers, «بلا» strap) don't travel with the medal
+    const hidden: THREE.Object3D[] = [];
+    clone.traverse((n) => { if (n !== clone && !n.visible) hidden.push(n); });
+    hidden.forEach((n) => n.parent?.remove(n));
+    if (gapFixRef.current) findLayerGaps(clone, 0.002, true);
+    return clone;
+  };
 
+  const capturePreview = (): string | undefined => {
     // Capture a lightweight thumbnail preview from the active WebGL canvas
     let previewDataUrl: string | undefined;
     try {
@@ -1883,26 +1938,39 @@ export function InteractiveViewer3D({
     } catch {
       previewDataUrl = undefined;
     }
+    return previewDataUrl;
+  };
 
-    const recommendedAttach: 'cord-dual' | 'cord-top' | 'cover-pin' = backPin.enabled
-      ? 'cover-pin'
-      : bookCordRef.current.enabled
-        ? bookCordRef.current.attachMode === 'single-top'
-          ? 'cord-top'
-          : 'cord-dual'
-        : 'cord-top';
+  const mountAttach = (): MountAttach =>
+    mountOpts.attach !== 'auto'
+      ? mountOpts.attach
+      : backPin.enabled
+        ? 'cover-pin'
+        : bookCordRef.current.enabled
+          ? bookCordRef.current.attachMode === 'single-top'
+            ? 'cord-top'
+            : 'cord-dual'
+          : 'cord-top';
 
-    const labelParts = [
+  const medalLabel = () =>
+    [
       studioMode === 'sculpted' ? 'ميدالية منحوتة' : 'ميدالية البلد الأمين',
       materialEdition === 'metal' ? activeMetalPalette.nameAr : palette.nameAr,
-    ];
+    ].join(' · ');
 
+  const handleMountToBook = () => {
+    if (!onMountToBook) return;
+    const clone = prepareMountClone();
+    if (!clone) return;
     onMountToBook({
-      nameAr: labelParts.join(' · '),
+      nameAr: medalLabel(),
       object3D: clone,
-      previewDataUrl,
-      recommendedAttach,
+      previewDataUrl: capturePreview(),
+      recommendedAttach: mountAttach(),
       openingType: bookCordRef.current.openingType,
+      offsetXRatio: mountOpts.x / 100,
+      offsetYMm: mountOpts.y,
+      scalePercent: mountOpts.scale,
     });
     flashExportStatus(
       activeBookName
@@ -1910,6 +1978,109 @@ export function InteractiveViewer3D({
         : 'تم تركيب الميدالية على الكتاب'
     );
   };
+
+  const handleCheckLayerGaps = () => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const probe = root.clone(true);
+    probe.position.set(0, 0, 0);
+    probe.rotation.set(0, 0, 0);
+    const gaps = findLayerGaps(probe, 0.002, false);
+    if (!gaps.length) {
+      gapFixRef.current = false;
+      setGapReport('✓ لا توجد فراغات بين الطبقات — كل طبقة ملتصقة بالتي تحتها');
+    } else {
+      gapFixRef.current = true;
+      const worst = Math.max(...gaps.map((g) => g.gap)) / KEYCHAIN_UNITS_PER_MM;
+      setGapReport(
+        `وُجد ${gaps.length} فراغ (أكبرها ${worst.toFixed(2)} مم) — تُسدّ تلقائياً عند الحفظ في المكتبة وعند التركيب`
+      );
+    }
+  };
+
+  const handleSaveToMedalLibrary = async () => {
+    const clone = prepareMountClone();
+    if (!clone) return;
+    try {
+      const glb = (await new GLTFExporter().parseAsync(clone, { binary: true })) as ArrayBuffer;
+      await saveMedal({
+        id: `medal-${Date.now()}`,
+        nameAr: medalLabel(),
+        thumb: capturePreview(),
+        glb,
+        attachMode: mountAttach(),
+        openingType: bookCordRef.current.openingType,
+        created: Date.now(),
+      });
+      flashExportStatus('حُفظت الميدالية في «مكتبة الميداليات» — تلقينها في استديو الكتب › الميداليات');
+    } catch (e) {
+      flashExportStatus('تعذّر حفظ الميدالية في المكتبة');
+      console.error(e);
+    }
+  };
+
+  // ── «إظهار الكتاب»: the active book placed around the medal exactly where «تركيب» would put it ──
+  const disposeBookPreview = () => {
+    const bp = bookPreviewRef.current;
+    if (!bp) return;
+    bp.group.parent?.remove(bp.group);
+    (bp.built as unknown as { dispose?: () => void }).dispose?.();
+    bookPreviewRef.current = null;
+  };
+  useEffect(() => {
+    disposeBookPreview();
+    const scene = sceneRef.current;
+    const kl = keyLightRef.current;
+    const setShadowReach = (d: number) => {
+      if (!kl) return;
+      const c = kl.shadow.camera;
+      c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = Math.max(26, d * 4);
+      c.updateProjectionMatrix();
+    };
+    if (!showBook || !bookConfig || !scene) {
+      setShadowReach(6);
+      requestRenderRef.current?.();
+      return;
+    }
+    const clone = prepareMountClone();
+    if (!clone) return;
+    const built = buildBookModel({ ...bookConfig, openAmount: 0 }, maxAnisoRef.current, () => requestRenderRef.current?.());
+    const item = {
+      id: 'preview', nameAr: '', source: 'custom', attachMode: mountAttach(),
+      offsetXRatio: mountOpts.x / 100, offsetYMm: mountOpts.y, offsetZMm: 0,
+      scalePercent: mountOpts.scale, rotationDeg: 0, metalFinish: bookConfig.hardwareFinish,
+      openingType: bookCordRef.current.openingType, spineEyeletIndex: 0,
+    } as MountedCharmItem;
+    built.root.updateMatrixWorld(true);
+    const anchor = built.getMountedCharmWorldAnchor(item);
+    anchor.parent.updateMatrixWorld(true);
+    const A = new THREE.Matrix4().multiplyMatrices(
+      anchor.parent.matrixWorld,
+      new THREE.Matrix4().compose(anchor.position, new THREE.Quaternion().setFromEuler(anchor.rotation), new THREE.Vector3(1, 1, 1))
+    );
+    // same normalisation the book studio applies to a mounted medal
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+    const bookFit = THREE.MathUtils.clamp(Math.min(built.bookWidth / 4.5, built.bookHeight / 5.6), 0.58, 1.12);
+    const sN = ((1.85 * bookFit) / Math.max(0.05, size.x, size.y)) * (mountOpts.scale / 100);
+    const M = new THREE.Matrix4()
+      .makeTranslation(center.x, center.y, box.min.z)
+      .multiply(new THREE.Matrix4().makeScale(1 / sN, 1 / sN, 1 / sN))
+      .multiply(A.clone().invert());
+    const group = new THREE.Group();
+    group.name = 'BookPreviewForMount';
+    group.matrixAutoUpdate = false;
+    group.add(built.root);
+    built.root.traverse((n) => {
+      if ((n as THREE.Mesh).isMesh) { n.castShadow = true; n.receiveShadow = true; }
+    });
+    scene.add(group);
+    bookPreviewRef.current = { group, M, built };
+    setShadowReach(Math.max(8, (Math.max(built.bookWidth, built.bookHeight) / sN) * 0.8));
+    requestRenderRef.current?.();
+    return () => disposeBookPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBook, bookConfig, mountOpts, studioMode, proceduralStats, sculptStats]);
 
   const handleExportGLB = async () => {
     const target = getActiveExportTarget();
@@ -2415,14 +2586,27 @@ export function InteractiveViewer3D({
               </div>
 
               <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setStrapNone(true)}
+                  title="بدون رأس ولا شريط ولا مشبك"
+                  className={`col-span-2 rounded-xl border p-2 text-center text-[11px] font-medium transition-colors cursor-pointer ${
+                    strapNone ? 'border-[#1C1917] bg-[#1C1917] text-[#F5F3EF]' : 'border-[#1C1917]/10 bg-[#FAF9F6] text-[#1C1917] hover:bg-[#F3F0EA]'
+                  }`}
+                >
+                  بلا
+                </button>
                 {STRAP_STYLES.map((st) => {
-                  const selected = st.id === strapStyle;
+                  const selected = !strapNone && st.id === strapStyle;
                   const isChain = st.id === 'round-chain';
                   return (
                     <button
                       key={st.id}
                       type="button"
-                      onClick={() => setStrapStyle(st.id)}
+                      onClick={() => {
+                        setStrapNone(false);
+                        setStrapStyle(st.id);
+                      }}
                       title={st.descriptionAr}
                       className={`${isChain ? 'col-span-2' : ''} flex items-center gap-2 rounded-xl border p-2 text-right transition-colors cursor-pointer ${
                         selected
@@ -4116,26 +4300,102 @@ export function InteractiveViewer3D({
               </div>
             </section>
 
-            {/* Mount directly onto active book in Stage 1/2 */}
+            {/* Mount directly onto active book in Stage 1/2 — with the book shown around the medal */}
             {onMountToBook && (
-              <section className="rounded-2xl border border-[#7D3F4B]/30 bg-[#7D3F4B]/5 p-3.5 shadow-sm space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-[#7D3F4B]" />
-                  <h2 className="text-xs font-bold text-[#7D3F4B]">التركيب على الكتاب</h2>
+              <section className="rounded-2xl bg-[#7D3F4B]/5 p-3.5 shadow-sm space-y-2">
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 text-[#7D3F4B]" />
+                    <h2 className="text-xs font-bold text-[#7D3F4B]">التركيب على الكتاب</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBook((v) => !v)}
+                    disabled={!bookConfig}
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer disabled:opacity-40 ${
+                      showBook ? 'bg-[#7D3F4B] text-white' : 'bg-white text-[#7D3F4B]'
+                    }`}
+                  >
+                    {showBook ? 'إخفاء الكتاب' : 'إظهار الكتاب'}
+                  </button>
                 </div>
                 {activeBookName && (
                   <p className="text-[11px] text-[#57534E]">
                     الكتاب المختار: <strong className="text-[#1C1917]">{activeBookName}</strong>
                   </p>
                 )}
+                <div className="grid grid-cols-4 gap-1">
+                  {(
+                    [
+                      ['auto', 'تلقائي'],
+                      ['cord-dual', 'على الخيط'],
+                      ['cord-top', 'معلّقة'],
+                      ['cover-pin', 'كبسة'],
+                    ] as Array<[MountAttach | 'auto', string]>
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setMountOpts((o) => ({ ...o, attach: id }))}
+                      className={`rounded-md py-1 text-[10px] font-semibold cursor-pointer ${
+                        mountOpts.attach === id ? 'bg-[#1C1917] text-white' : 'bg-white text-[#44403C]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {(
+                  [
+                    ['x', 'الموضع الأفقي', -45, 45, 1, '%'],
+                    ['y', 'الموضع الرأسي', -90, 90, 1, 'مم'],
+                    ['scale', 'الحجم على الكتاب', 25, 220, 5, '%'],
+                  ] as Array<['x' | 'y' | 'scale', string, number, number, number, string]>
+                ).map(([k, label, mn, mx, st, unit]) => (
+                  <label key={k} className="block text-[10px] text-[#57534E]">
+                    <span className="flex justify-between">
+                      <span>{label}</span>
+                      <span className="tabular-nums font-semibold text-[#1C1917]">
+                        {mountOpts[k]} {unit}
+                      </span>
+                    </span>
+                    <input
+                      type="range"
+                      min={mn}
+                      max={mx}
+                      step={st}
+                      value={mountOpts[k]}
+                      onChange={(e) => setMountOpts((o) => ({ ...o, [k]: Number(e.target.value) }))}
+                      className="w-full accent-[#7D3F4B] cursor-pointer"
+                    />
+                  </label>
+                ))}
                 <button
                   type="button"
-                  onClick={handleMountToBook}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7D3F4B] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#66313C] cursor-pointer"
+                  onClick={handleCheckLayerGaps}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-[#1C1917] hover:bg-[#F3F0EA] cursor-pointer"
                 >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>تركيب الميدالية على الكتاب</span>
+                  تأكّد من خلوّ الفراغات بين الطبقات
                 </button>
+                {gapReport && <p className="text-[10px] leading-relaxed text-[#57534E]">{gapReport}</p>}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSaveToMedalLibrary}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-2 py-2.5 text-[11px] font-semibold text-white hover:bg-[#312D2A] cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>حفظ إلى مكتبة الميداليات</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMountToBook}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#7D3F4B] px-2 py-2.5 text-[11px] font-semibold text-white hover:bg-[#66313C] cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>تركيب على الكتاب</span>
+                  </button>
+                </div>
               </section>
             )}
 

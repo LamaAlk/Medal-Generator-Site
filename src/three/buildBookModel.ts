@@ -1596,6 +1596,8 @@ export interface BuiltBookAssembly {
   bookWidth: number;
   bookHeight: number;
   bookThickness: number;
+  /** width of the front cover panel measured from the hinge (x = 0 in frontCoverPivot) */
+  frontCoverWidth?: number;
   spineEyeletAnchors: SpineEyeletAnchor[];
   getMountedCharmWorldAnchor: (item: MountedCharmItem) => {
     parent: THREE.Object3D;
@@ -3173,6 +3175,7 @@ export function buildBookModel(
     bookWidth: w,
     bookHeight: h,
     bookThickness: thick,
+    frontCoverWidth: frontW,
     spineEyeletAnchors,
     getMountedCharmWorldAnchor,
     dispose: () => {

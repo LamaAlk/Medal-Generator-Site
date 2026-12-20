@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibraryItem } from '../medalLibrary';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -291,6 +293,48 @@ export function BookStudio3D({
     );
   };
 
+  // «خرّامة»: id of the medal waiting for a click on the cover
+  const [punchFor, setPunchFor] = useState<string | null>(null);
+  const punchForRef = useRef<string | null>(null);
+  // «مكتبة الميداليات»
+  const [medalLib, setMedalLib] = useState<MedalLibraryItem[]>([]);
+  useEffect(() => {
+    const load = () => listMedals().then(setMedalLib).catch(() => setMedalLib([]));
+    load();
+    window.addEventListener(MEDAL_LIBRARY_EVENT, load);
+    return () => window.removeEventListener(MEDAL_LIBRARY_EVENT, load);
+  }, []);
+  const addFromMedalLibrary = (m: MedalLibraryItem) => {
+    new GLTFLoader().parse(
+      m.glb.slice(0),
+      '',
+      (gltf) => {
+        const id = `custom-${Date.now()}`;
+        customCharmGroupsRef.current[id] = gltf.scene;
+        onChangeMountedCharms([
+          ...activeCharmsRef.current,
+          {
+            id,
+            nameAr: m.nameAr,
+            source: 'custom',
+            previewDataUrl: m.thumb,
+            attachMode: m.attachMode,
+            offsetXRatio: 0,
+            offsetYMm: 0,
+            offsetZMm: 0,
+            scalePercent: 100,
+            rotationDeg: 0,
+            metalFinish: activeBookConfigRef.current.hardwareFinish,
+            openingType: m.openingType,
+            spineEyeletIndex: activeCharmsRef.current.length,
+          },
+        ]);
+        notify(`أُضيفت «${m.nameAr}» من مكتبة الميداليات`);
+      },
+      () => notify('تعذّر فتح الميدالية من المكتبة')
+    );
+  };
+
   const notify = (msg: string) => {
     setExportNotice(msg);
     window.setTimeout(() => {
@@ -365,6 +409,24 @@ export function BookStudio3D({
         starterDisposersRef.current.push(builtStarter.dispose);
         builtStarter.group.scale.setScalar(1.38 * bookFit * userScale);
         slot.add(builtStarter.group);
+      }
+
+      // «خرّامة»: a punched, steel-rimmed snap socket in the leather under a pressed-on (back-pin) medal
+      if (item.attachMode === 'cover-pin') {
+        const sock = new THREE.Group();
+        sock.name = 'SnapSocket';
+        const ringMat = new THREE.MeshStandardMaterial({ color: '#C7C9CC', metalness: 1, roughness: 0.25 });
+        const holeMat = new THREE.MeshStandardMaterial({ color: '#0E0B0B', roughness: 0.95 });
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 14, 48), ringMat);
+        const hole = new THREE.Mesh(new THREE.CircleGeometry(0.07, 40), holeMat);
+        hole.position.z = 0.001;
+        sock.add(rim, hole);
+        sock.position.z = -0.066 - item.offsetZMm * BOOK_UNITS_PER_MM;
+        sock.userData.__dispose = () => {
+          rim.geometry.dispose(); hole.geometry.dispose(); ringMat.dispose(); holeMat.dispose();
+        };
+        starterDisposersRef.current.push(sock.userData.__dispose);
+        slot.add(sock);
       }
 
       anchor.parent.add(slot);
@@ -996,6 +1058,45 @@ export function BookStudio3D({
   const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const downPos = pointerDownPosRef.current;
     pointerDownPosRef.current = null;
+
+    // «خرّامة»: a click on the book punches the snap hole there and presses the chosen medal onto it
+    const punchId = punchForRef.current;
+    if (punchId && downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 6) {
+      const built = builtBookRef.current, cam = cameraRef.current, rend = rendererRef.current;
+      if (built && cam && rend) {
+        const r = rend.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        const rc = raycasterRef.current;
+        rc.setFromCamera(ndc, cam);
+        const hit = rc
+          .intersectObject(built.root, true)
+          .find((h) => {
+            let o: THREE.Object3D | null = h.object;
+            while (o) { if (o.userData.__isMountedCharmSlot) return false; o = o.parent; }
+            return (h.object as THREE.Mesh).isMesh;
+          });
+        if (hit) {
+          const local = built.frontCoverPivot.worldToLocal(hit.point.clone());
+          const fw = built.frontCoverWidth ?? built.bookWidth;
+          onChangeMountedCharms(
+            activeCharmsRef.current.map((c) =>
+              c.id === punchId
+                ? {
+                    ...c,
+                    attachMode: 'cover-pin',
+                    offsetXRatio: THREE.MathUtils.clamp(local.x / fw - 0.5, -0.45, 0.45),
+                    offsetYMm: Math.round((local.y / BOOK_UNITS_PER_MM) * 10) / 10,
+                  }
+                : c
+            )
+          );
+          notify('ثُقبت الكبسة وانكبست الميدالية عليها');
+        }
+      }
+      punchForRef.current = null;
+      setPunchFor(null);
+      return;
+    }
 
     // Click-to-select a 3D mesh part & its material directly in the viewport when in Inspector tab
     if (
@@ -2140,6 +2241,42 @@ export function BookStudio3D({
                 </div>
               </div>
 
+              {/* «مكتبة الميداليات»: medals saved from the medal designer */}
+              <div className="space-y-2">
+                <span className="block text-xs font-bold text-[#1C1917]">مكتبة الميداليات ({medalLib.length})</span>
+                {medalLib.length === 0 ? (
+                  <p className="text-[10px] text-[#78716C]">احفظ ميدالية من «تصميم الميدالية › حفظ إلى مكتبة الميداليات» وتظهر هنا.</p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {medalLib.map((m) => (
+                      <div key={m.id} className="group relative">
+                        <button
+                          type="button"
+                          onClick={() => addFromMedalLibrary(m)}
+                          title={`إضافة «${m.nameAr}» للكتاب`}
+                          className="block w-full overflow-hidden rounded-lg bg-white cursor-pointer hover:ring-2 hover:ring-[#7D3F4B]/40"
+                        >
+                          {m.thumb ? (
+                            <img src={m.thumb} alt={m.nameAr} className="aspect-square w-full object-cover" />
+                          ) : (
+                            <div className="flex aspect-square items-center justify-center text-[#7D3F4B]"><Gem className="h-5 w-5" /></div>
+                          )}
+                          <span className="block truncate px-1 py-0.5 text-[9px] text-[#44403C]">{m.nameAr}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteMedal(m.id)}
+                          title="حذف من المكتبة"
+                          className="absolute left-1 top-1 rounded bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Mounted Charms List with full transform controls */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -2193,6 +2330,21 @@ export function BookStudio3D({
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = punchFor === item.id ? null : item.id;
+                              punchForRef.current = next;
+                              setPunchFor(next);
+                              if (next) notify('خرّامة: اضغط على الغلاف حيث تريد الكبسة');
+                            }}
+                            title="خرّامة: اثقب كبسة في الغلاف واكبس الميدالية عليها"
+                            className={`rounded px-1 py-0.5 text-[10px] font-bold cursor-pointer ${
+                              punchFor === item.id ? 'bg-[#7D3F4B] text-white' : 'text-[#57534E] hover:bg-[#1C1917]/5'
+                            }`}
+                          >
+                            خرّامة
+                          </button>
                           <button
                             type="button"
                             onClick={() => duplicateCharm(item)}

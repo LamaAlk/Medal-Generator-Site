@@ -92,10 +92,10 @@ export default function App() {
       source: 'custom',
       previewDataUrl: payload.previewDataUrl,
       attachMode: payload.recommendedAttach,
-      offsetXRatio: THREE.MathUtils.clamp(spread, -0.35, 0.35),
-      offsetYMm: 0,
+      offsetXRatio: THREE.MathUtils.clamp(payload.offsetXRatio ?? spread, -0.45, 0.45),
+      offsetYMm: payload.offsetYMm ?? 0,
       offsetZMm: 0,
-      scalePercent: 100,
+      scalePercent: payload.scalePercent ?? 100,
       rotationDeg: 0,
       metalFinish: bookConfig.hardwareFinish,
       openingType: payload.openingType,
@@ -232,6 +232,7 @@ export default function App() {
           initialImageName={uploadedImage?.name ?? null}
           activeBookName={bookConfig.nameAr}
           onMountToBook={handleMountToBook}
+          bookConfig={bookConfig}
         />
       )}
     </div>
