@@ -10,6 +10,8 @@ import {
   Camera,
   Code2,
   Download,
+  Eye,
+  EyeOff,
   Gem,
   Grid3X3,
   ImagePlus,
@@ -484,6 +486,8 @@ export function InteractiveViewer3D({
   // «الريزن»: glass-like cast resin with a chosen tint and tint strength
   const [resin, setResin] = useState<{ on: boolean; color: string; opacity: number }>({ on: false, color: '#E9A6B8', opacity: 45 });
   const [gapReport, setGapReport] = useState<string | null>(null);
+  // «إخفاء» a layer without deleting it
+  const [hiddenLayers, setHiddenLayers] = useState<Record<string, boolean>>({});
   const gapFixRef = useRef(false);
   const bookPreviewRef = useRef<{ group: THREE.Group; M: THREE.Matrix4; built: BuiltBookAssembly } | null>(null);
   const activeRootFnRef = useRef<() => THREE.Object3D | null>(() => null);
@@ -2160,6 +2164,30 @@ export function InteractiveViewer3D({
         `وُجد ${gaps.length} فراغ (أكبرها ${worst.toFixed(2)} مم) — تُسدّ تلقائياً عند الحفظ في المكتبة وعند التركيب`
       );
     }
+  };
+
+  const toggleLayerHidden = (kind: 'proc' | 'sculpt', id: string) => {
+    const key = `${kind}:${id}`;
+    const next = !hiddenLayers[key];
+    setHiddenLayers((h) => ({ ...h, [key]: next }));
+    if (kind === 'proc') assemblyRef.current?.setLayerDeleted(id as ProceduralLayerId, next);
+    else sculptedRef.current?.setLayerDeleted(id as SculptLayerId, next);
+    requestRenderRef.current?.();
+  };
+
+  // «ضمّ مغناطيسي»: close every gap between layers and parts, keeping their front-to-back order
+  const handleMagnetAllLayers = () => {
+    setExplode(0);
+    const root = getActiveExportTarget();
+    if (!root) return;
+    let total = 0;
+    for (let pass = 0; pass < 4; pass++) {
+      const g = findLayerGaps(root, 0.002, true);
+      total += g.length;
+      if (!g.length) break;
+    }
+    requestRenderRef.current?.();
+    setGapReport(total ? `ضُمّت الطبقات: سُدّ ${total} فراغ مع الحفاظ على ترتيبها` : '✓ الطبقات متلاصقة أصلاً — لا فراغات');
   };
 
   const handleSaveToMedalLibrary = async () => {
@@ -4058,6 +4086,16 @@ export function InteractiveViewer3D({
                 </div>
               )}
 
+              <button
+                type="button"
+                onClick={handleMagnetAllLayers}
+                title="يزيل الفراغات بين كل الطبقات والعناصر ويقرّبها مغناطيسياً من بعض مع الحفاظ على ترتيبها"
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1C1917] px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-[#312D2A] cursor-pointer"
+              >
+                <Magnet className="h-3.5 w-3.5" />
+                <span>ضمّ كل الطبقات مغناطيسياً بلا فراغات</span>
+              </button>
+              {gapReport && <p className="text-[10px] text-[#57534E]">{gapReport}</p>}
               <div className="flex flex-col gap-2">
                 {studioMode === 'procedural'
                   ? PROCEDURAL_LAYERS.filter((l) => !procDeleted[l.id]).map((layer) => (
@@ -4095,6 +4133,14 @@ export function InteractiveViewer3D({
                             >
                               <SquareDashedBottom className="h-3 w-3" />
                               <span>تجويف</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleLayerHidden('proc', layer.id)}
+                              title={hiddenLayers[`proc:${layer.id}`] ? 'إظهار الطبقة' : 'إخفاء الطبقة'}
+                              className="flex h-5 w-5 items-center justify-center rounded bg-[#ECE8E0] text-[#44403C] hover:bg-[#DDD7CC] cursor-pointer"
+                            >
+                              {hiddenLayers[`proc:${layer.id}`] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                             </button>
                             <button
                               type="button"
@@ -4226,6 +4272,14 @@ export function InteractiveViewer3D({
                             >
                               <SquareDashedBottom className="h-3 w-3" />
                               <span>تجويف</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleLayerHidden('sculpt', layer.id)}
+                              title={hiddenLayers[`sculpt:${layer.id}`] ? 'إظهار الطبقة' : 'إخفاء الطبقة'}
+                              className="flex h-5 w-5 items-center justify-center rounded bg-[#ECE8E0] text-[#44403C] hover:bg-[#DDD7CC] cursor-pointer"
+                            >
+                              {hiddenLayers[`sculpt:${layer.id}`] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                             </button>
                             <button
                               type="button"
