@@ -1753,7 +1753,21 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
   };
 
-  // «الريزن»: swap the medal's non-metal materials for clear resin (glass settings) tinted by the chosen colour
+  // the resin's reflection image (striped studio softboxes), wrapped round the medal as its environment
+  const resinEnvRef = useRef<THREE.Texture | null>(null);
+  const [resinEnvReady, setResinEnvReady] = useState(0);
+  useEffect(() => {
+    if (!resin.on || resinEnvRef.current) return;
+    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}env/resin-reflection.png`, (t) => {
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      resinEnvRef.current = t;
+      setResinEnvReady((n) => n + 1);
+    });
+  }, [resin.on]);
+
+  // «الريزن»: each layer keeps its own colour, but turns into smooth cast resin (glass settings, no grain or relief),
+  // tinted toward the chosen colour by «شفافية اللون», reflecting the resin reflection image
   useEffect(() => {
     const root = getActiveExportTarget();
     if (!root) return;
@@ -1770,23 +1784,22 @@ export function InteractiveViewer3D({
         const src = mat as THREE.MeshStandardMaterial;
         if ((src.metalness ?? 0) > 0.5) return mat; // rings, pins, chains stay metal
         const a = resin.opacity / 100;
+        const layerColor = (src.color ? src.color.clone() : new THREE.Color('#FFFFFF')).lerp(new THREE.Color(resin.color), a * 0.6);
         const r = new THREE.MeshPhysicalMaterial({
           name: 'ريزن',
-          color: new THREE.Color('#FFFFFF').lerp(new THREE.Color(resin.color), Math.min(1, 0.35 + a * 0.65)),
+          color: layerColor,
           metalness: 0,
           roughness: 0.04,
           transmission: 1 - a * 0.75,
           thickness: 0.6,
           ior: 1.54,
-          attenuationColor: new THREE.Color(resin.color),
+          attenuationColor: layerColor.clone(),
           attenuationDistance: 0.4 + (1 - a) * 4,
           clearcoat: 1,
           clearcoatRoughness: 0.03,
           specularIntensity: 1,
-          envMapIntensity: 1.2,
-          normalMap: src.normalMap ?? null,
-          bumpMap: src.bumpMap ?? null,
-          bumpScale: src.bumpScale ?? 1,
+          envMap: resinEnvRef.current,
+          envMapIntensity: 1.6,
           side: src.side,
         });
         made.push(r);
@@ -1798,7 +1811,7 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
     return () => made.forEach((x) => x.dispose());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resin, studioMode, proceduralStats, sculptStats, materialEdition, palette, metalId]);
+  }, [resin, resinEnvReady, studioMode, proceduralStats, sculptStats, materialEdition, palette, metalId]);
 
   // «بلا»: no strap head at all
   useEffect(() => {
