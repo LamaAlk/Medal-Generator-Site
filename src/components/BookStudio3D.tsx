@@ -19,6 +19,7 @@ import {
   Layers,
   Loader2,
   Mountain,
+  PenTool,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
@@ -213,6 +214,9 @@ export function BookStudio3D({
   // Smart all-file style importer state
   const smartFileInputRef = useRef<HTMLInputElement | null>(null);
   const [customPresets, setCustomPresets] = useState<BookStylePreset[]>([]);
+  // «مولّد الكتب بالمسارات» opened inside the studio: which saved project it edits (null = the generator's current work)
+  const [generatorOpen, setGeneratorOpen] = useState<{ projectId: string | null } | null>(null);
+  const [generatorReady, setGeneratorReady] = useState(false);
   const [customTextures, setCustomTextures] = useState<TextureLibraryItem[]>([]);
   const [customBumpMaps, setCustomBumpMaps] = useState<BumpLibraryItem[]>([]);
   const customBumpMapsRef = useRef<BumpLibraryItem[]>([]);
@@ -1163,6 +1167,40 @@ export function BookStudio3D({
     }
   };
 
+  // a book sent back from the generator: added as a pattern like any imported GLB, with its picture and its project kept for «تعديل»
+  const handleSmartImportRef = useRef(handleSmartImportFiles);
+  handleSmartImportRef.current = handleSmartImportFiles;
+  useEffect(() => {
+    const onMsg = async (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
+      if (e.data.type === 'kitab-ready') setGeneratorReady(true);
+      if (e.data.type !== 'kitab-to-studio' || !(e.data.glb instanceof ArrayBuffer)) return;
+      const { name, projectId, thumb, glb } = e.data as { name: string; projectId: string | null; thumb: string | null; glb: ArrayBuffer };
+      const safe = (name || 'كتاب').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'كتاب';
+      setGeneratorOpen(null);
+      const before = new Set(customPresetsRef.current.map((p) => p.id));
+      await handleSmartImportRef.current([new File([glb], `${safe}.glb`, { type: 'model/gltf-binary' })]);
+      setCustomPresets((prev) =>
+        prev.map((p) =>
+          before.has(p.id)
+            ? p
+            : { ...p, nameAr: name || p.nameAr, subtitleAr: 'من مولّد الكتب', thumbnailUrl: thumb || p.thumbnailUrl, sourceProjectId: projectId ?? undefined }
+        )
+      );
+      notify(`انضاف «${name}» من مولّد الكتب`);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const customPresetsRef = useRef(customPresets);
+  customPresetsRef.current = customPresets;
+  const generatorUrl = (projectId: string | null) => {
+    const onSite = /github\.io$/.test(window.location.hostname);
+    const base = onSite ? '/RAQIM/sahifa/mas6or/masarat.html' : 'https://lamaalk.github.io/RAQIM/sahifa/mas6or/masarat.html';
+    return `${base}?embed=1${projectId ? `&project=${encodeURIComponent(projectId)}` : ''}`;
+  };
+
   const handleRemoveCustomPreset = (preset: BookStylePreset) => {
     if (preset.config.objModelKey) {
       unregisterImportedBookTemplate(preset.config.objModelKey);
@@ -1252,6 +1290,33 @@ export function BookStudio3D({
 
   return (
     <div className="relative flex h-[calc(100vh-4rem)] w-full flex-row overflow-hidden bg-[#EFEBE4]" dir="rtl">
+      {/* «مولّد الكتب بالمسارات» in a window over the studio (same site: its projects and pictures are shared) */}
+      {generatorOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#1e1e1e]" role="dialog" aria-label="مولّد الكتب بالمسارات">
+          <div className="flex h-10 shrink-0 items-center gap-3 bg-[#252525] px-4 text-xs text-[#e8e8e8]">
+            <PenTool className="h-4 w-4 text-[#d59aa5]" />
+            <b className="text-sm">مولّد الكتب بالمسارات</b>
+            <span className="text-[#9a9a9a]">
+              {generatorReady ? 'صمّمي، ثم «إرسال لاستديو الكتب» تحت يسار' : 'يحمّل المولّد…'}
+            </span>
+            <span className="flex-1" />
+            <button
+              type="button"
+              onClick={() => setGeneratorOpen(null)}
+              className="flex items-center gap-1 rounded-md bg-[#3a3a3a] px-3 py-1 text-[#e8e8e8] hover:bg-[#4a4a4a] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>رجوع للاستديو</span>
+            </button>
+          </div>
+          <iframe
+            title="مولّد الكتب بالمسارات"
+            src={generatorUrl(generatorOpen.projectId)}
+            className="min-h-0 w-full flex-1 border-0"
+            allow="clipboard-write; fullscreen"
+          />
+        </div>
+      )}
       {/* Side Control Panel (Right in RTL) */}
       <aside
         className={`relative z-20 flex h-full shrink-0 flex-col border-l border-[#1C1917]/10 bg-[#F7F4EF] transition-all duration-300 ${
@@ -1312,6 +1377,24 @@ export function BookStudio3D({
           {/* ── TAB 1: PROCEDURAL + IMPORTED OBJ READY-MADE BOOK STYLES ── */}
           {activeTab === 'styles' && (
             <div className="space-y-4">
+              {/* «مولّد الكتب بالمسارات»: the full generator, opened here; its «إرسال لاستديو الكتب» brings the book back as a pattern */}
+              <button
+                type="button"
+                onClick={() => {
+                  setGeneratorReady(false);
+                  setGeneratorOpen({ projectId: null });
+                }}
+                className="flex w-full items-center gap-3 rounded-xl bg-[#1C1917] p-3 text-right text-white transition-colors hover:bg-[#332E2B] cursor-pointer"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#7D3F4B]">
+                  <PenTool className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold">مولّد الكتب بالمسارات</span>
+                  <span className="block text-[10px] leading-snug text-white/70">بنية بالمسارات · تضاريس وتطريز · طيّات · ثنائي الأبعاد — يرجع الكتاب هنا نمطاً جديداً</span>
+                </span>
+              </button>
+
               {/* Smart Multi-Format Style Importer (Accepts ALL files, up to 1M polygons!) */}
               <div
                 onDragOver={(e) => {
@@ -1418,6 +1501,19 @@ export function BookStudio3D({
                               {preset.nameAr}
                             </p>
                           </button>
+                          {preset.sourceProjectId && (
+                            <button
+                              type="button"
+                              title="تعديل في مولّد الكتب"
+                              onClick={() => {
+                                setGeneratorReady(false);
+                                setGeneratorOpen({ projectId: preset.sourceProjectId ?? null });
+                              }}
+                              className="absolute right-1 bottom-6 rounded bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[#7D3F4B] cursor-pointer"
+                            >
+                              <PenTool className="h-2.5 w-2.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             title="حذف النمط"
