@@ -2309,26 +2309,7 @@ export function buildBookModel(
   }
 
   // Optional organic deckle-edge paper layers along the fore-edge (styles #8 & #10)
-  if (config.deckleEdges) {
-    const deckleCount = 9;
-    const deckleMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color(config.paperEdgeHex).multiplyScalar(0.95),
-        roughness: 0.98,
-      })
-    );
-    for (let i = 0; i < deckleCount; i++) {
-      const f = i / (deckleCount - 1);
-      const jitter = Math.sin(i * 4.3 + 0.7) * 0.045;
-      const stripW = 0.065 + Math.abs(jitter) * 0.8;
-      const stripGeo = trackGeo(new THREE.BoxGeometry(stripW, pageH * (0.98 + f * 0.012), pageT / deckleCount));
-      const strip = new THREE.Mesh(stripGeo, deckleMat);
-      strip.position.set(pageSpineGap + pageW + jitter * 0.45, jitter * 0.25, -pageT * 0.5 + (f * 0.9 + 0.05) * pageT);
-      strip.castShadow = true;
-      strip.receiveShadow = true;
-      bookCenterOffset.add(strip);
-    }
-  }
+  // (the ragged deckle look lives in the page-edge texture only; the old box strips stood out as a slab on the fore-edge)
 
   // Optional silk bookmark ribbon peeking gracefully out of the bottom page block
   if (config.ribbonEnabled) {
