@@ -457,6 +457,8 @@ interface CordTensionParams {
   tensionNorm: number;
   flexNorm: number;
   maxIndentUnits: number;
+  /** «ليونة القماش الثقيل»: the cover hangs like heavy cloth — soft rolling folds toward the open edge and curling corners */
+  heavyFabric?: boolean;
 }
 
 /**
@@ -508,6 +510,15 @@ function applyCordTensionToPanelSkin(
       ? -(1 - ny * ny) * Math.pow(uFromSpine, 1.2) * drapeStrength * 0.38 * tension.tensionNorm
       : 0;
     let totalDz = (softBelly + edgeOpenFlare + waistHug) * spineLock;
+    if (tension.heavyFabric) {
+      // heavy cloth: weight pulls the free edge into two slow rolling folds and lifts the loose corners,
+      // all growing from nothing at the spine to their fullest at the opening edge
+      const reach = Math.pow(uFromSpine, 1.6) * spineLock;
+      const amp = 0.035 + 0.06 * tension.flexNorm;
+      const folds = Math.sin(ny * Math.PI * 1.25 + 0.6) * 0.55 + Math.sin(ny * Math.PI * 2.6 - 0.9) * 0.25;
+      const cornerCurl = Math.pow(Math.abs(ny), 5) * Math.pow(uFromSpine, 3) * 1.4;
+      totalDz += amp * reach * (folds + cornerCurl);
+    }
 
     let maxGroove = 0;
     let maxLip = 0;
@@ -1749,6 +1760,7 @@ export function buildBookModel(
     tensionNorm,
     flexNorm,
     maxIndentUnits,
+    heavyFabric: config.coverDrape === 'heavy-fabric',
   };
   const coreRecessT = tensionActive ? Math.min(leatherT * 0.55, maxIndentUnits * 1.15) : 0;
 
@@ -2283,6 +2295,12 @@ export function buildBookModel(
     const ringGeo = trackGeo(new THREE.TorusGeometry(ringR, tube, 20, 72));
     ringGeo.rotateX(Math.PI * 0.5);
     const rivetGeo = trackGeo(new THREE.CylinderGeometry(tube * 1.5, tube * 1.5, 0.03, 24));
+    // where the ring circle crosses the top/bottom sheet (inside the page block, just in from its spine edge)
+    const holeX = cx + Math.sqrt(Math.max(0, ringR * ringR - (pageT * 0.5) * (pageT * 0.5)));
+    const holeGeo = trackGeo(new THREE.CircleGeometry(tube * 1.9, 28));
+    const holeMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: '#2A2420', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
     rivetGeo.rotateZ(Math.PI * 0.5);
     for (let i = 0; i < ringCount; i++) {
       const y = ringCount === 1 ? 0 : -span * 0.5 + (span * i) / (ringCount - 1);
@@ -2292,6 +2310,14 @@ export function buildBookModel(
       ring.castShadow = true;
       ring.receiveShadow = true;
       ringGroup.add(ring);
+      // punched holes in the paper where the ring dives into the top and bottom sheets
+      for (const sz of [1, -1]) {
+        const hole = new THREE.Mesh(holeGeo, holeMat);
+        hole.position.set(holeX, y, sz * (pageT * 0.5 + 0.003));
+        if (sz < 0) hole.rotation.y = Math.PI;
+        hole.renderOrder = 2;
+        ringGroup.add(hole);
+      }
       const rivet = new THREE.Mesh(rivetGeo, steel);
       rivet.position.set(plateX - 0.012, y, 0);
       ringGroup.add(rivet);

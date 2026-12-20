@@ -890,6 +890,7 @@ export function BookStudio3D({
     extraFlapSuedeVisible: bookConfig.extraFlapSuedeVisible !== false,
     coverThicknessMm: bookConfig.coverThicknessMm ?? 2.6,
     coverFlexibility: bookConfig.coverFlexibility ?? 35,
+    coverDrape: bookConfig.coverDrape ?? 'leather',
     cordTension: bookConfig.cordTension ?? 45,
     coverColorHex: bookConfig.coverColorHex,
     suedeColorHex: bookConfig.suedeColorHex,
@@ -2096,6 +2097,16 @@ export function BookStudio3D({
                   step={0.2}
                   unit="مم"
                   onChange={(v) => updateConfig({ coverThicknessMm: v })}
+                />
+                <ToggleRow
+                  label="ليونة القماش الثقيل (ينسدل بطيّات ناعمة)"
+                  checked={bookConfig.coverDrape === 'heavy-fabric'}
+                  onChange={(v) =>
+                    updateConfig({
+                      coverDrape: v ? 'heavy-fabric' : 'leather',
+                      ...(v && (bookConfig.coverFlexibility ?? 35) < 70 ? { coverFlexibility: 80 } : {}),
+                    })
+                  }
                 />
                 <RangeRow
                   label="مرونة وليونة الجلد"
