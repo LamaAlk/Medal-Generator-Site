@@ -2956,6 +2956,16 @@ export function buildBookModel(
       const m = trackMat((partLeatherMats.front as THREE.MeshPhysicalMaterial).clone());
       m.name = 'حزام (جلد الغلاف)';
       m.vertexColors = false;
+      // the closure panel still governs the strap: its own image and its relief layer override the cover's
+      if (cordTexMap) {
+        m.map = cordTexMap;
+        m.color.set(config.cordColorHex || '#FFFFFF');
+      }
+      if (cordBumpMap && cordBumpStrength > 0.001) {
+        m.normalMap = null;
+        m.bumpMap = cordBumpMap;
+        m.bumpScale = 0.06 * cordBumpStrength * cordBumpSign;
+      }
       m.needsUpdate = true;
       strapMat = m;
     }

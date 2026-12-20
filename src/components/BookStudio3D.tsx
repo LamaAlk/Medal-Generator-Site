@@ -3293,7 +3293,7 @@ export function BookStudio3D({
                     cordTextureEnabled: true,
                     cordColorHex: '#FFFFFF',
                   });
-                  notify('تم تحديث خامة الخيط');
+                  notify('تم تحديث خامة الغالق');
                   e.target.value = '';
                 }}
               />
@@ -3310,14 +3310,14 @@ export function BookStudio3D({
                     cordBumpUrl: url,
                     cordBumpEnabled: true,
                   });
-                  notify('تم تحديث طبقة تضاريس الخيط');
+                  notify('تم تحديث خامة وتضاريس الغالق');
                   e.target.value = '';
                 }}
               />
 
               {/* ── CARD 4: خامة الخيط وسمكه وارتفاعه وتضاريسه وقوة ربطه ── */}
               <CollapsibleCard
-                title="خامة الخيط"
+                title={bookConfig.cordStyle === 'wide-strap' ? 'خامة الغالق (حزام)' : 'خامة الغالق (خيط)'}
                 tone="accent"
                 headerActions={
                   <>
@@ -3351,7 +3351,7 @@ export function BookStudio3D({
                   value={bookConfig.cordLayerTransform}
                   onChange={(next) => updateConfig({ cordLayerTransform: next })}
                   onPreviewClick={() => cordTexInputRef.current?.click()}
-                  previewTitle="اضغط لاختيار صورة خامة الخيط"
+                  previewTitle="اضغط لاختيار صورة خامة الغالق"
                 />
 
                 {bookConfig.cordTextureUrl && (
@@ -3443,7 +3443,7 @@ export function BookStudio3D({
                 {/* Cord Relief / Bump Layer */}
                 <div className="space-y-2 border-t border-[#1C1917]/10 pt-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#1C1917]">طبقة تضاريس الخيط</span>
+                    <span className="text-[11px] font-bold text-[#1C1917]">خامة وتضاريس الغالق</span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -3456,7 +3456,7 @@ export function BookStudio3D({
                         type="checkbox"
                         checked={bookConfig.cordBumpEnabled !== false}
                         onChange={(e) => updateConfig({ cordBumpEnabled: e.target.checked })}
-                        title="تفعيل تضاريس الخيط"
+                        title="تفعيل تضاريس الغالق"
                         className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
                       />
                     </div>
@@ -3468,12 +3468,12 @@ export function BookStudio3D({
                     value={bookConfig.cordBumpTransform}
                     onChange={(next) => updateConfig({ cordBumpTransform: next })}
                     onPreviewClick={() => cordBumpInputRef.current?.click()}
-                    previewTitle="اضغط لرفع صورة تضاريس الخيط"
+                    previewTitle="اضغط لرفع صورة تضاريس الغالق"
                   />
 
                   <div className="space-y-1.5">
                     <RangeRow
-                      label="عمق تضاريس الخيط"
+                      label="عمق تضاريس الغالق"
                       value={bookConfig.cordBumpScale ?? 0.7}
                       min={0}
                       max={2.5}
@@ -3482,7 +3482,7 @@ export function BookStudio3D({
                       onChange={(v) => updateConfig({ cordBumpScale: v })}
                     />
                     <ToggleRow
-                      label="عكس بروز تضاريس الخيط"
+                      label="عكس بروز تضاريس الغالق"
                       checked={Boolean(bookConfig.cordBumpInvert)}
                       onChange={(v) => updateConfig({ cordBumpInvert: v })}
                     />
