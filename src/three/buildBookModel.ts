@@ -1819,6 +1819,10 @@ export function buildBookModel(
   const reliefDepthMm = THREE.MathUtils.clamp(config.reliefDepthMm ?? 0.5, 0, 2.0);
   const dispPeakUnits = reliefTex && alphaActive && !useNormal ? reliefDepthMm * BOOK_UNITS_PER_MM : 0;
   const dispScale = dispPeakUnits * 2;
+  // real relief: when the leather is physically displaced, mesh it densely enough that the grain's highs and lows
+  // show in the silhouette when the book is turned edge-on (not just as shading)
+  const realRelief = dispPeakUnits > 0 || Boolean(precisionRelief?.physicalDisplacement && alphaActive);
+  const relSeg = (n: number) => Math.round(n * (realRelief ? 3 : 1));
   const dispBias = -dispPeakUnits;
 
   // Flat backing leather material (used inside cover cores so crevices never z-fight)
@@ -2139,7 +2143,7 @@ export function buildBookModel(
   // ── 1. BACK COVER (resting stably in X ∈ [0..backW], Z ∈ [-innerHalfT-leatherT .. -innerHalfT]) ──
   // Rotated 180° around Y so local -X (outerCornerR) lands at world +X and local +X (spineCornerR) at world -X
   const backSkinGeo = trackGeo(
-    createDisplacedPanelSkinGeometry(backW, h, backOuterCornerR, spineCornerR, 88, 116, leatherT)
+    createDisplacedPanelSkinGeometry(backW, h, backOuterCornerR, spineCornerR, relSeg(88), relSeg(116), leatherT)
   );
   applyCordTensionToPanelSkin(backSkinGeo, backW, h, cordTensionParams, 1);
   const backPanelMesh = new THREE.Mesh(backSkinGeo, [partLeatherMats.back, burnishedEdgeMat]);
@@ -2194,7 +2198,7 @@ export function buildBookModel(
   spineCoreMesh.receiveShadow = true;
   bookCenterOffset.add(spineCoreMesh);
 
-  const spineOuterGeo = trackGeo(createCurvedSpineOuterGeometry(spineOuterR, h, 64, 128));
+  const spineOuterGeo = trackGeo(createCurvedSpineOuterGeometry(spineOuterR, h, relSeg(64), relSeg(128)));
   applyCordTensionToSpine(spineOuterGeo, spineOuterR, h, cordTensionParams);
   const spineMesh = new THREE.Mesh(spineOuterGeo, partLeatherMats.spine);
   spineMesh.name = 'BookCurvedSpine';
@@ -2396,7 +2400,7 @@ export function buildBookModel(
 
   // Watertight displaced front cover panel (flush back cap at z=0, outer face at z=leatherT)
   const frontSkinGeo = trackGeo(
-    createDisplacedPanelSkinGeometry(innerFrontPanelW, h, spineCornerR, frontOuterCornerR, 116, 152, leatherT)
+    createDisplacedPanelSkinGeometry(innerFrontPanelW, h, spineCornerR, frontOuterCornerR, relSeg(116), relSeg(152), leatherT)
   );
   applyCordTensionToPanelSkin(frontSkinGeo, innerFrontPanelW, h, cordTensionParams, -1);
   const frontPanelMesh = new THREE.Mesh(frontSkinGeo, [partLeatherMats.front, burnishedEdgeMat]);
@@ -2489,8 +2493,8 @@ export function buildBookModel(
         flapT,
         extraFlapCornerR,
         flapTension,
-        76,
-        120,
+        relSeg(76),
+        relSeg(120),
         extraFlapFlareScale
       )
     );
