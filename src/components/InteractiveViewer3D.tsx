@@ -1756,6 +1756,62 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
   };
 
+  // «تقوّس الميدالية»: a light dome, or (leather) the right-hand edges lifting a little as real leather does
+  const [curve, setCurve] = useState<{ mode: 'none' | 'dome' | 'leather-right'; strength: number }>({ mode: 'none', strength: 40 });
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const meshes: THREE.Mesh[] = [];
+    root.traverse((n) => { if ((n as THREE.Mesh).isMesh) meshes.push(n as THREE.Mesh); });
+    // restore originals first
+    meshes.forEach((m) => {
+      const o = m.userData.__curveOrig as Float32Array | undefined;
+      if (o) {
+        (m.geometry.attributes.position.array as Float32Array).set(o);
+        m.geometry.attributes.position.needsUpdate = true;
+        m.geometry.computeVertexNormals();
+      }
+    });
+    if (curve.mode === 'none' || curve.strength <= 0) { requestRenderRef.current?.(); return; }
+    const box = new THREE.Box3().setFromObject(root);
+    const lb = box.clone().applyMatrix4(inv);
+    const cx = (lb.min.x + lb.max.x) / 2, cy = (lb.min.y + lb.max.y) / 2;
+    const hw = Math.max(1e-3, (lb.max.x - lb.min.x) / 2), hh = Math.max(1e-3, (lb.max.y - lb.min.y) / 2);
+    const amp = (curve.mode === 'dome' ? 3.5 : 3) * KEYCHAIN_UNITS_PER_MM * (curve.strength / 100);
+    const v = new THREE.Vector3();
+    meshes.forEach((m) => {
+      if (!m.userData.__curveOrig) {
+        m.geometry = m.geometry.clone(); // never bend a geometry shared with another mesh
+        m.userData.__curveOrig = Float32Array.from(m.geometry.attributes.position.array as Float32Array);
+      }
+      const pos = m.geometry.attributes.position as THREE.BufferAttribute;
+      const toRoot = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
+      const fromRoot = toRoot.clone().invert();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(toRoot);
+        const nx = (v.x - cx) / hw, ny = (v.y - cy) / hh;
+        let dz = 0;
+        if (curve.mode === 'dome') {
+          dz = amp * (1 - Math.min(1, nx * nx * 0.5 + ny * ny * 0.5)) - amp * 0.5; // gentle dome, centre up, rim down
+        } else {
+          const t = Math.max(0, (nx - 0.15) / 0.85); // right-hand side only, rising toward its edge
+          dz = amp * t * t * (0.75 + 0.25 * Math.abs(ny));
+        }
+        v.z += dz;
+        v.applyMatrix4(fromRoot);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+      m.geometry.computeVertexNormals();
+      m.geometry.computeBoundingBox();
+      m.geometry.computeBoundingSphere();
+    });
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curve, studioMode, proceduralStats, sculptStats]);
+
   // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
   useEffect(() => {
     const scene = sceneRef.current, kl = keyLightRef.current;
@@ -4437,6 +4493,47 @@ export function InteractiveViewer3D({
                   ))}
                 </div>
               </div>
+            </section>
+
+            {/* «تقوّس الميدالية» */}
+            <section className="rounded-2xl bg-white p-3.5 shadow-sm space-y-2">
+              <h2 className="text-xs font-bold text-[#1C1917]">تقوّس الميدالية</h2>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    ['none', 'مسطّحة'],
+                    ['dome', 'قبّة خفيفة'],
+                    ['leather-right', 'جلد: ارتفاع الأطراف اليمنى'],
+                  ] as Array<['none' | 'dome' | 'leather-right', string]>
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setCurve((c) => ({ ...c, mode: id }))}
+                    className={`rounded-md px-1 py-1.5 text-[10px] font-semibold leading-tight cursor-pointer ${
+                      curve.mode === id ? 'bg-[#1C1917] text-white' : 'bg-[#F3F0EA] text-[#44403C]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {curve.mode !== 'none' && (
+                <label className="block text-[10px] text-[#57534E]">
+                  <span className="flex justify-between">
+                    <span>مقدار التقوّس</span>
+                    <span className="tabular-nums font-semibold text-[#1C1917]">{curve.strength}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={curve.strength}
+                    onChange={(e) => setCurve((c) => ({ ...c, strength: Number(e.target.value) }))}
+                    className="w-full accent-[#7D3F4B] cursor-pointer"
+                  />
+                </label>
+              )}
             </section>
 
             {/* Mount directly onto active book in Stage 1/2 — with the book shown around the medal */}
