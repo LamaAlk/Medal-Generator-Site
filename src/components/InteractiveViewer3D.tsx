@@ -481,6 +481,8 @@ export function InteractiveViewer3D({
     scale: 100,
   });
   const [strapNone, setStrapNone] = useState(false);
+  // «الريزن»: glass-like cast resin with a chosen tint and tint strength
+  const [resin, setResin] = useState<{ on: boolean; color: string; opacity: number }>({ on: false, color: '#E9A6B8', opacity: 45 });
   const [gapReport, setGapReport] = useState<string | null>(null);
   const gapFixRef = useRef(false);
   const bookPreviewRef = useRef<{ group: THREE.Group; M: THREE.Matrix4; built: BuiltBookAssembly } | null>(null);
@@ -1751,6 +1753,53 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
   };
 
+  // «الريزن»: swap the medal's non-metal materials for clear resin (glass settings) tinted by the chosen colour
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const made: THREE.Material[] = [];
+    root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh) return;
+      const orig = (m.userData.__resinOrig ?? m.material) as THREE.Material | THREE.Material[];
+      if (!resin.on) {
+        if (m.userData.__resinOrig) { m.material = m.userData.__resinOrig; delete m.userData.__resinOrig; }
+        return;
+      }
+      const conv = (mat: THREE.Material) => {
+        const src = mat as THREE.MeshStandardMaterial;
+        if ((src.metalness ?? 0) > 0.5) return mat; // rings, pins, chains stay metal
+        const a = resin.opacity / 100;
+        const r = new THREE.MeshPhysicalMaterial({
+          name: 'ريزن',
+          color: new THREE.Color('#FFFFFF').lerp(new THREE.Color(resin.color), Math.min(1, 0.35 + a * 0.65)),
+          metalness: 0,
+          roughness: 0.04,
+          transmission: 1 - a * 0.75,
+          thickness: 0.6,
+          ior: 1.54,
+          attenuationColor: new THREE.Color(resin.color),
+          attenuationDistance: 0.4 + (1 - a) * 4,
+          clearcoat: 1,
+          clearcoatRoughness: 0.03,
+          specularIntensity: 1,
+          envMapIntensity: 1.2,
+          normalMap: src.normalMap ?? null,
+          bumpMap: src.bumpMap ?? null,
+          bumpScale: src.bumpScale ?? 1,
+          side: src.side,
+        });
+        made.push(r);
+        return r;
+      };
+      m.userData.__resinOrig = orig;
+      m.material = Array.isArray(orig) ? orig.map(conv) : conv(orig);
+    });
+    requestRenderRef.current?.();
+    return () => made.forEach((x) => x.dispose());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resin, studioMode, proceduralStats, sculptStats, materialEdition, palette, metalId]);
+
   // «بلا»: no strap head at all
   useEffect(() => {
     assemblyRef.current?.setLayerDeleted('strapGroup', strapNone || Boolean(procDeleted.strapGroup));
@@ -2396,6 +2445,37 @@ export function InteractiveViewer3D({
                     <Gem className="h-3.5 w-3.5 shrink-0" />
                     <span>ذهب وفضة</span>
                   </button>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setResin((r) => ({ ...r, on: !r.on }))}
+                    title="ريزن: إعدادات زجاج مع لون وشفافية لون"
+                    className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                      resin.on ? 'bg-[#B4577A] text-white' : 'bg-[#FBEFF3] text-[#8A3A5A]'
+                    }`}
+                  >
+                    الريزن
+                  </button>
+                  <input
+                    type="color"
+                    value={resin.color}
+                    onChange={(e) => setResin((r) => ({ ...r, color: e.target.value, on: true }))}
+                    title="لون الريزن"
+                    className="h-6 w-7 shrink-0 cursor-pointer rounded"
+                  />
+                  <label className="flex min-w-0 flex-1 items-center gap-1 text-[10px] text-[#57534E]" title="شفافية اللون: 0 شفاف كالزجاج، 100 لون كثيف">
+                    <span className="shrink-0">شفافية اللون</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={resin.opacity}
+                      onChange={(e) => setResin((r) => ({ ...r, opacity: Number(e.target.value), on: true }))}
+                      className="min-w-0 flex-1 accent-[#B4577A] cursor-pointer"
+                    />
+                    <span className="w-7 shrink-0 tabular-nums">{resin.opacity}%</span>
+                  </label>
                 </div>
               </div>
 
