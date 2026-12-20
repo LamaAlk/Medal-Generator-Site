@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { layerFxTexture } from './layerFx';
+import { layerFxTexture, applyLayerRotation } from './layerFx';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -659,6 +659,7 @@ export function buildLoadedBookAssembly(
       (ct.flipX ? 1 : 0),
       ct.flipY ? 1 : 0
     );
+    applyLayerRotation(finalObjAlbedo, ct);
     finalObjAlbedo.needsUpdate = true;
     coverMat.map = finalObjAlbedo;
     coverMat.needsUpdate = true;
@@ -684,6 +685,7 @@ export function buildLoadedBookAssembly(
       (st?.flipX ? 1 : 0),
       st?.flipY ? 1 : 0
     );
+    applyLayerRotation(suedeTexMap, st);
     suedeTexMap.needsUpdate = true;
   }
 

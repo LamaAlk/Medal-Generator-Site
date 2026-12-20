@@ -14,6 +14,10 @@ export interface LayerTransformConfig {
   flipY: boolean;
   /** Seamless mirrored tiling on both axes */
   mirrorMode: boolean;
+  /** «الاستدارة» degrees (-180..180) */
+  rotationDeg?: number;
+  /** «مقدار التداخل» 0..100 */
+  blendPct?: number;
 }
 
 export const DEFAULT_LAYER_TRANSFORM: LayerTransformConfig = {
@@ -23,6 +27,7 @@ export const DEFAULT_LAYER_TRANSFORM: LayerTransformConfig = {
   flipX: false,
   flipY: false,
   mirrorMode: false,
+  rotationDeg: 0,
 };
 
 /** Apply compact layer transform settings directly onto a Three.js Texture handle */
@@ -73,6 +78,23 @@ export const EdgeFadePctIcon: React.FC<{ className?: string }> = ({ className = 
   </svg>
 );
 
+/** الاستدارة — circular arrow */
+export const RotateIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+    <path d="M20 4v5h-5" />
+  </svg>
+);
+
+/** مقدار التداخل — two tiles sharing a soft band */
+export const BlendAmountIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect x="2.5" y="5" width="11" height="14" rx="2" />
+    <rect x="10.5" y="5" width="11" height="14" rx="2" strokeDasharray="2 2" />
+    <path d="M11 9v6M13 9v6" />
+  </svg>
+);
+
 /** 4. تعاكس أفقي — split vertical brackets across dashed axis */
 export const FlipXIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -101,11 +123,37 @@ export const MirrorModeIcon: React.FC<{ className?: string }> = ({ className = '
 );
 
 /**
- * Compact thumbnail + 6-icon transform bar matching the user's exact diagram layout:
- *  - Preview swatch box (click to upload/pick)
- *  - Numeric inputs for scale%, overlap%, edgeFade%
- *  - Toggle icon buttons for flipX, flipY, mirrorMode
+ * Layer panel: preview swatch + the repeat-blending controls
+ *  التكبير/التصغير · الاستدارة · الشفافية · مقدار التداخل · نعومة الحواف · نوع التداخل (تعاكس أفقي / رأسي / مرآة) + «تداخل ذكي»
  */
+const NumField: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  onChange: (v: number) => void;
+}> = ({ title, icon, value, min, max, step, unit, onChange }) => (
+  <label title={title} className="flex min-w-0 items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[#1C1917]">
+    <span className="shrink-0 text-[#57534E]">{icon}</span>
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => {
+        const n = Number(e.target.value);
+        onChange(THREE.MathUtils.clamp(Number.isFinite(n) ? n : 0, min, max));
+      }}
+      className="w-full min-w-0 bg-transparent text-[10px] font-semibold tabular-nums outline-none"
+    />
+    {unit && <span className="shrink-0 text-[9px] text-[#A8A29E]">{unit}</span>}
+  </label>
+);
+
 export const LayerTransformPanel: React.FC<{
   previewUrl?: string | null;
   fallbackColor?: string;
@@ -116,108 +164,62 @@ export const LayerTransformPanel: React.FC<{
 }> = ({ previewUrl, fallbackColor = '#78716C', value, onChange, onPreviewClick, previewTitle }) => {
   const cfg: LayerTransformConfig = { ...DEFAULT_LAYER_TRANSFORM, ...value };
   const patch = (p: Partial<LayerTransformConfig>) => onChange({ ...cfg, ...p });
+  // older settings had no separate amount: the edge field was the band itself
+  const blend = cfg.blendPct ?? cfg.edgeFadePct;
+  const soft = cfg.blendPct === undefined ? (cfg.edgeFadePct ? 100 : 60) : cfg.edgeFadePct;
+  const setBlend = (p: Partial<{ blend: number; soft: number }>) =>
+    patch({ blendPct: p.blend ?? blend, edgeFadePct: p.soft ?? soft });
+  const ic = 'h-3.5 w-3.5';
+  const tog = (on: boolean) =>
+    `flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer ${
+      on ? 'bg-[#7D3F4B] text-white' : 'bg-white text-[#57534E] hover:bg-[#FAF8F5]'
+    }`;
 
   return (
-    <div className="flex items-start gap-2.5 rounded-lg border border-[#1C1917]/10 bg-[#F3F0EA] p-2">
-      {/* Compact 2-row icon + numeric grid */}
+    <div className="flex items-start gap-2.5 rounded-lg bg-[#F3F0EA] p-2">
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="grid grid-cols-2 gap-1.5">
-          <label
-            title="نسبة التصغير (%)"
-            className="flex items-center gap-1 rounded-md border border-[#1C1917]/15 bg-white px-1.5 py-0.5 text-[#1C1917]"
-          >
-            <ScalePctIcon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
-            <input
-              type="number"
-              min={20}
-              max={400}
-              step={5}
-              value={cfg.scalePct}
-              onChange={(e) => patch({ scalePct: THREE.MathUtils.clamp(Number(e.target.value) || 100, 20, 400) })}
-              className="w-full bg-transparent text-[10px] font-semibold tabular-nums outline-none"
-            />
-          </label>
-          <label
-            title="نسبة الشفافية (%)"
-            className="flex items-center gap-1 rounded-md border border-[#1C1917]/15 bg-white px-1.5 py-0.5 text-[#1C1917]"
-          >
-            <OverlapPctIcon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={5}
-              value={cfg.overlapPct}
-              onChange={(e) => patch({ overlapPct: THREE.MathUtils.clamp(Number(e.target.value) || 0, 0, 100) })}
-              className="w-full bg-transparent text-[10px] font-semibold tabular-nums outline-none"
-            />
-          </label>
+          <NumField title="التكبير والتصغير (%)" icon={<ScalePctIcon className={ic} />} value={cfg.scalePct} min={20} max={400} step={5}
+            onChange={(v) => patch({ scalePct: v || 100 })} />
+          <NumField title="الاستدارة (درجة)" icon={<RotateIcon className={ic} />} value={cfg.rotationDeg ?? 0} min={-180} max={180} step={5} unit="°"
+            onChange={(v) => patch({ rotationDeg: v })} />
+          <NumField title="مستوى الشفافية (%)" icon={<OverlapPctIcon className={ic} />} value={cfg.overlapPct} min={0} max={100} step={5}
+            onChange={(v) => patch({ overlapPct: v })} />
+          <NumField title="مقدار التداخل بين التكرارات (%)" icon={<BlendAmountIcon className={ic} />} value={blend} min={0} max={100} step={5}
+            onChange={(v) => setBlend({ blend: v })} />
         </div>
 
         <div className="flex items-center gap-1">
-          <label
-            title="مدى زحف الشفافية في أطراف الخامة عند التكرار لدعم التداخل (%)"
-            className="flex flex-1 min-w-0 items-center gap-1 rounded-md border border-[#1C1917]/15 bg-white px-1.5 py-0.5 text-[#1C1917]"
-          >
-            <EdgeFadePctIcon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={5}
-              value={cfg.edgeFadePct}
-              onChange={(e) => patch({ edgeFadePct: THREE.MathUtils.clamp(Number(e.target.value) || 0, 0, 100) })}
-              className="w-full bg-transparent text-[10px] font-semibold tabular-nums outline-none"
-            />
-          </label>
-
-          <button
-            type="button"
-            title="تعاكس أفقي"
-            onClick={() => patch({ flipX: !cfg.flipX })}
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
-              cfg.flipX
-                ? 'border-[#7D3F4B] bg-[#7D3F4B] text-white'
-                : 'border-[#1C1917]/15 bg-white text-[#57534E] hover:bg-[#FAF8F5]'
-            }`}
-          >
-            <FlipXIcon className="h-3.5 w-3.5" />
+          <div className="flex-1 min-w-0">
+            <NumField title="مستوى نعومة الحواف (%)" icon={<EdgeFadePctIcon className={ic} />} value={soft} min={0} max={100} step={5}
+              onChange={(v) => setBlend({ soft: v })} />
+          </div>
+          <button type="button" title="نوع التداخل: تعاكس أفقي" onClick={() => patch({ flipX: !cfg.flipX })} className={tog(cfg.flipX)}>
+            <FlipXIcon className={ic} />
           </button>
-
-          <button
-            type="button"
-            title="تعاكس رأسي"
-            onClick={() => patch({ flipY: !cfg.flipY })}
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
-              cfg.flipY
-                ? 'border-[#7D3F4B] bg-[#7D3F4B] text-white'
-                : 'border-[#1C1917]/15 bg-white text-[#57534E] hover:bg-[#FAF8F5]'
-            }`}
-          >
-            <FlipYIcon className="h-3.5 w-3.5" />
+          <button type="button" title="نوع التداخل: تعاكس رأسي" onClick={() => patch({ flipY: !cfg.flipY })} className={tog(cfg.flipY)}>
+            <FlipYIcon className={ic} />
           </button>
-
-          <button
-            type="button"
-            title="تعاكس مرآتي"
-            onClick={() => patch({ mirrorMode: !cfg.mirrorMode })}
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
-              cfg.mirrorMode
-                ? 'border-[#7D3F4B] bg-[#7D3F4B] text-white'
-                : 'border-[#1C1917]/15 bg-white text-[#57534E] hover:bg-[#FAF8F5]'
-            }`}
-          >
-            <MirrorModeIcon className="h-3.5 w-3.5" />
+          <button type="button" title="نوع التداخل: مرآة (كل تكرار يقابل جاره)" onClick={() => patch({ mirrorMode: !cfg.mirrorMode })} className={tog(cfg.mirrorMode)}>
+            <MirrorModeIcon className={ic} />
           </button>
         </div>
+
+        <button
+          type="button"
+          title="يضبط التداخل تلقائياً: تداخل متوسط بحواف ناعمة، بدون مرآة، والشفافية كما هي"
+          onClick={() => patch({ blendPct: 30, edgeFadePct: 85, mirrorMode: false })}
+          className="w-full rounded-md bg-white py-0.5 text-[10px] font-bold text-[#7D3F4B] hover:bg-[#FAF8F5] cursor-pointer"
+        >
+          ✦ تداخل ذكي بلا خطوط
+        </button>
       </div>
 
-      {/* Preview thumbnail swatch */}
       <button
         type="button"
         onClick={onPreviewClick}
         title={previewTitle || 'تغيير الصورة'}
-        className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#1C1917]/18 shadow-xs cursor-pointer hover:ring-2 hover:ring-[#7D3F4B]/30"
+        className="h-12 w-12 shrink-0 overflow-hidden rounded-lg shadow-xs cursor-pointer hover:ring-2 hover:ring-[#7D3F4B]/30"
         style={{ backgroundColor: fallbackColor }}
       >
         {previewUrl && (
@@ -226,7 +228,7 @@ export const LayerTransformPanel: React.FC<{
             alt=""
             className="h-full w-full object-cover"
             style={{
-              transform: `scale(${cfg.flipX ? -1 : 1}, ${cfg.flipY ? -1 : 1})`,
+              transform: `scale(${cfg.flipX ? -1 : 1}, ${cfg.flipY ? -1 : 1}) rotate(${cfg.rotationDeg ?? 0}deg)`,
             }}
           />
         )}

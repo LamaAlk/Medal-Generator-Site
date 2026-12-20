@@ -9,17 +9,34 @@ import * as THREE from 'three';
  */
 const cache = new Map<string, THREE.CanvasTexture>();
 
+export type LayerFxCfg = { overlapPct?: number; edgeFadePct?: number; blendPct?: number; rotationDeg?: number };
+
+/** «مقدار التداخل» (blendPct) sets the band; «نعومة الحواف» (edgeFadePct) its softness.
+ *  Older settings had only edgeFadePct, which then meant the band itself (fully soft). */
+export function blendOf(cfg: LayerFxCfg | undefined): { band: number; soft: number } {
+  const b = cfg?.blendPct, e = cfg?.edgeFadePct ?? 0;
+  if (b === undefined || b === null) return { band: Math.min(1, Math.max(0, e / 100)), soft: 1 };
+  return { band: Math.min(1, Math.max(0, b / 100)), soft: Math.min(1, Math.max(0, e / 100)) };
+}
+
+/** «الاستدارة»: rotate a repeating texture about its centre */
+export function applyLayerRotation(tex: THREE.Texture | null, cfg: LayerFxCfg | undefined) {
+  if (!tex) return;
+  tex.center.set(0.5, 0.5);
+  tex.rotation = ((cfg?.rotationDeg ?? 0) * Math.PI) / 180;
+}
+
 export function layerFxTexture(
   src: THREE.Texture | null,
-  cfg: { overlapPct?: number; edgeFadePct?: number } | undefined,
+  cfg: LayerFxCfg | undefined,
   mixTo: [number, number, number] = [255, 255, 255]
 ): THREE.Texture | null {
   if (!src) return src;
   const transp = THREE.MathUtils.clamp((cfg?.overlapPct ?? 0) / 100, 0, 1);
-  const edge = THREE.MathUtils.clamp((cfg?.edgeFadePct ?? 0) / 100, 0, 1);
+  const { band: edge, soft } = blendOf(cfg);
   const img = src.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if ((!transp && !edge) || !img || !img.width || !img.height) return src;
-  const key = `${src.uuid}|${transp}|${edge}|${mixTo.join(',')}`;
+  const key = `${src.uuid}|${transp}|${edge}|${soft}|${mixTo.join(',')}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -33,8 +50,10 @@ export function layerFxTexture(
 
   if (edge > 0) {
     const s = new Uint8ClampedArray(d);
-    const bx = Math.max(1, edge * 0.5 * W), by = Math.max(1, edge * 0.5 * H);
-    const sm = (t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+    // band = how far the overlap reaches in from each border; softness = how gradual the hand-over is inside that band
+    // (0 → a short ramp at the band's inner edge, 1 → a full smooth ramp across the whole band)
+    const bx = Math.max(1, edge * 0.5 * W), by = Math.max(1, edge * 0.5 * H), ramp = Math.max(0.04, soft);
+    const sm = (t: number) => { t = (t - (1 - ramp)) / ramp; t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
     const mx = new Float32Array(W), hx = W >> 1, hy = H >> 1;
     for (let x = 0; x < W; x++) mx[x] = sm(Math.min(x + 0.5, W - x - 0.5) / bx);
     for (let y = 0; y < H; y++) {
@@ -68,12 +87,12 @@ const srcCache = new Map<string, HTMLCanvasElement>();
 /** Same effects applied to a plain <img> (used by the per-part leather composer); returns the image itself when nothing to do. */
 export function layerFxImage(
   img: HTMLImageElement | null,
-  cfg: { overlapPct?: number; edgeFadePct?: number } | undefined
+  cfg: LayerFxCfg | undefined
 ): HTMLImageElement | HTMLCanvasElement | null {
   if (!img || !img.naturalWidth) return img;
-  const transp = (cfg?.overlapPct ?? 0), edge = (cfg?.edgeFadePct ?? 0);
-  if (!transp && !edge) return img;
-  const key = `${img.src}|${transp}|${edge}`;
+  const transp = (cfg?.overlapPct ?? 0), { band, soft } = blendOf(cfg);
+  if (!transp && !band) return img;
+  const key = `${img.src}|${transp}|${band}|${soft}`;
   const hit = srcCache.get(key);
   if (hit) return hit;
   const t = new THREE.Texture(img);

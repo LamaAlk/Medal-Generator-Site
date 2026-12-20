@@ -9,6 +9,10 @@ export interface BookLayerTransform {
   flipX: boolean;
   flipY: boolean;
   mirrorMode: boolean;
+  /** «الاستدارة» degrees */
+  rotationDeg?: number;
+  /** «مقدار التداخل» 0..100 — how far neighbouring repeats overlap in from each border */
+  blendPct?: number;
 }
 
 export interface ExtraReliefLayer {

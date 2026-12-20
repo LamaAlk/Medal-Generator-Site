@@ -3550,6 +3550,22 @@ export function BookStudio3D({
                 title="خريطة النورمال"
                 defaultOpen={false}
                 headerActions={
+                  <>
+                  <label className="flex items-center gap-1 text-[10px] font-medium text-[#57534E] cursor-pointer">
+                    <span>تفعيل</span>
+                    <input
+                      type="checkbox"
+                      checked={precisionReliefActive}
+                      onChange={(e) => {
+                        const on = e.target.checked;
+                        setPrecisionReliefActive(on);
+                        precisionReliefActiveRef.current = on;
+                        if (on) updateConfig({ alphaEnabled: true });
+                        else rebuildBook();
+                      }}
+                      className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={handleResetPrecisionRelief}
@@ -3557,6 +3573,7 @@ export function BookStudio3D({
                   >
                     +0.20 / -0.10 مم
                   </button>
+                  </>
                 }
               >
                 <input
@@ -3589,30 +3606,6 @@ export function BookStudio3D({
                     </div>
                   )}
                   <div className="flex flex-1 flex-col gap-1.5">
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleSetPrecisionReliefMode('creased')}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                          precisionReliefActive && reliefConfig.mode === 'creased'
-                            ? 'bg-[#1C1917] text-[#F5F3EF]'
-                            : 'bg-[#ECE8E0] text-[#44403C] hover:bg-[#DDD7CC]'
-                        }`}
-                      >
-                        جلد مجعّد
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSetPrecisionReliefMode('pebbled')}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                          precisionReliefActive && reliefConfig.mode === 'pebbled'
-                            ? 'bg-[#1C1917] text-[#F5F3EF]'
-                            : 'bg-[#ECE8E0] text-[#44403C] hover:bg-[#DDD7CC]'
-                        }`}
-                      >
-                        جلد محبّب
-                      </button>
-                    </div>
                     <button
                       type="button"
                       onClick={() => reliefFileInputRef.current?.click()}

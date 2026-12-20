@@ -120,14 +120,17 @@ function drawTransformedImage(
   transform: BookPartMaterialTransform,
   globalLayerScale = 1,
   globalFlipX = false,
-  globalFlipY = false
+  globalFlipY = false,
+  globalRotDeg = 0,
+  globalMirror = false
 ) {
   ctx.save();
   const cx = dstW * 0.5 + transform.offsetX * dstW;
   const cy = dstH * 0.5 + transform.offsetY * dstH;
   ctx.translate(cx, cy);
-  if (transform.rotationDeg) {
-    ctx.rotate((transform.rotationDeg * Math.PI) / 180);
+  const rot = (transform.rotationDeg || 0) + globalRotDeg;
+  if (rot) {
+    ctx.rotate((rot * Math.PI) / 180);
   }
   const s = Math.max(0.2, transform.scale * globalLayerScale);
   const fx = transform.flipX !== globalFlipX ? -1 : 1;
@@ -135,9 +138,19 @@ function drawTransformedImage(
   ctx.scale(s * fx, s * fy);
 
   // Tile 3x3 when zoomed out or panned so no blank background edge ever exposes
-  const tiles = s < 1.05 || Math.abs(transform.offsetX) > 0.02 || Math.abs(transform.offsetY) > 0.02 ? 1 : 0;
+  const tiles = Math.min(6, Math.ceil((rot ? 1.42 : 1) / s / 2 + 0.5)) + (Math.abs(transform.offsetX) > 0.02 || Math.abs(transform.offsetY) > 0.02 ? 1 : 0);
   for (let ty = -tiles; ty <= tiles; ty++) {
     for (let tx = -tiles; tx <= tiles; tx++) {
+      // «مرآة»: every other repeat is mirrored so neighbours meet edge-to-edge
+      const mx = globalMirror && (tx & 1) ? -1 : 1, my = globalMirror && (ty & 1) ? -1 : 1;
+      if (mx < 0 || my < 0) {
+        ctx.save();
+        ctx.translate(tx * dstW, ty * dstH);
+        ctx.scale(mx, my);
+        ctx.drawImage(img, srcX, srcY, srcW, srcH, -dstW * 0.5, -dstH * 0.5, dstW, dstH);
+        ctx.restore();
+        continue;
+      }
       ctx.drawImage(
         img,
         srcX,
@@ -213,7 +226,9 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         pTr,
         wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),
-        Boolean(colorTransform?.flipY)
+        Boolean(colorTransform?.flipY),
+        (colorTransform as { rotationDeg?: number } | undefined)?.rotationDeg ?? 0,
+        !wrapWhole && Boolean(colorTransform?.mirrorMode)
       );
       ctx.globalCompositeOperation = 'multiply';
       ctx.fillStyle = baseColorHex;
@@ -232,7 +247,9 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         pTr,
         wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),
-        Boolean(colorTransform?.flipY)
+        Boolean(colorTransform?.flipY),
+        (colorTransform as { rotationDeg?: number } | undefined)?.rotationDeg ?? 0,
+        !wrapWhole && Boolean(colorTransform?.mirrorMode)
       );
     }
   }

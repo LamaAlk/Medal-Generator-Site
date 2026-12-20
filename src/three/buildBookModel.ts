@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { layerFxTexture, layerFxImage } from './layerFx';
+import { layerFxTexture, layerFxImage, applyLayerRotation } from './layerFx';
 import {
   BUMP_MAP_LIBRARY,
   HARDWARE_FINISH_PRESETS,
@@ -1890,6 +1890,7 @@ export function buildBookModel(
       (st?.flipX ? 1 : 0),
       st?.flipY ? 1 : 0
     );
+    applyLayerRotation(suedeTexMap, st);
     suedeTexMap.needsUpdate = true;
   }
 
@@ -1908,6 +1909,7 @@ export function buildBookModel(
       (ct.flipX ? 1 : 0),
       ct.flipY ? 1 : 0
     );
+    applyLayerRotation(finalAlbedoMap, ct);
     finalAlbedoMap.needsUpdate = true;
   }
   if (finalAlbedoMap) {
@@ -2897,7 +2899,8 @@ export function buildBookModel(
       cordTexMap.wrapT = cl?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
       cordTexMap.repeat.set(cl?.flipX ? -rep * (isWide ? 1 : 4) : rep * (isWide ? 1 : 4), cl?.flipY ? -rep : rep);
       cordTexMap.offset.set((cl?.flipX ? 1 : 0), cl?.flipY ? 1 : 0);
-      cordTexMap.needsUpdate = true;
+      applyLayerRotation(cordTexMap, cl);
+    cordTexMap.needsUpdate = true;
     }
 
     const useCordBump = config.cordBumpEnabled !== false && Boolean(config.cordBumpUrl);
