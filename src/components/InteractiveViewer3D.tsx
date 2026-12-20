@@ -1013,6 +1013,7 @@ export function InteractiveViewer3D({
     const plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
     plinthMesh.position.set(0, -3.55, 0);
     plinthMesh.receiveShadow = true;
+    plinthMesh.name = 'StagePlinth';
     scene.add(plinthMesh);
 
     const shadowTex = createContactShadowTexture();
@@ -1026,6 +1027,7 @@ export function InteractiveViewer3D({
     });
     const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
     shadowPlane.position.set(0, -3.35, 0);
+    shadowPlane.name = 'StageContactShadow';
     scene.add(shadowPlane);
 
     // Subtle seamless backdrop floor beneath plinth
@@ -1039,6 +1041,7 @@ export function InteractiveViewer3D({
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.y = -3.73;
     floorMesh.receiveShadow = true;
+    floorMesh.name = 'StageFloor';
     scene.add(floorMesh);
 
     // Build initial ultra-sharp 1024×1024 calibrated leather relief maps (-0.10 mm .. +0.20 mm)
@@ -1752,6 +1755,49 @@ export function InteractiveViewer3D({
     }
     requestRenderRef.current?.();
   };
+
+  // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
+  useEffect(() => {
+    const scene = sceneRef.current, kl = keyLightRef.current;
+    if (!scene || !resin.on) return;
+    const plinth = scene.getObjectByName('StagePlinth'), contact = scene.getObjectByName('StageContactShadow');
+    const floor = scene.getObjectByName('StageFloor') as THREE.Mesh | undefined;
+    const prevBg = scene.background, prevKl = kl?.position.clone();
+    const fMat = floor?.material as THREE.MeshStandardMaterial | undefined;
+    const prevFloor = floor ? { y: floor.position.y, color: fMat!.color.clone(), rough: fMat!.roughness } : null;
+    const cv = document.createElement('canvas');
+    cv.width = 16; cv.height = 512;
+    const g = cv.getContext('2d')!;
+    const grd = g.createLinearGradient(0, 0, 0, 512);
+    grd.addColorStop(0, '#3A3A40');
+    grd.addColorStop(0.55, '#1C1C20');
+    grd.addColorStop(1, '#09090B');
+    g.fillStyle = grd; g.fillRect(0, 0, 16, 512);
+    const bg = new THREE.CanvasTexture(cv);
+    bg.colorSpace = THREE.SRGBColorSpace;
+    scene.background = bg;
+    if (plinth) plinth.visible = false;
+    if (contact) contact.visible = false;
+    const root = getActiveExportTarget();
+    if (floor && fMat) {
+      const minY = root ? new THREE.Box3().setFromObject(root).min.y : -3.37;
+      floor.position.y = minY - 0.002;
+      fMat.color.set('#141416');
+      fMat.roughness = 0.55;
+    }
+    if (kl) kl.position.set(-5.5, 7.5, 6.5); // upper-left, in front
+    requestRenderRef.current?.();
+    return () => {
+      scene.background = prevBg;
+      bg.dispose();
+      if (plinth) plinth.visible = true;
+      if (contact) contact.visible = true;
+      if (floor && fMat && prevFloor) { floor.position.y = prevFloor.y; fMat.color.copy(prevFloor.color); fMat.roughness = prevFloor.rough; }
+      if (kl && prevKl) kl.position.copy(prevKl);
+      requestRenderRef.current?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resin.on, studioMode, proceduralStats, sculptStats]);
 
   // the resin's reflection image (striped studio softboxes), wrapped round the medal as its environment
   const resinEnvRef = useRef<THREE.Texture | null>(null);
