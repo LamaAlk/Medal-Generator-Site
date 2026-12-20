@@ -1232,6 +1232,66 @@ function createCurvedWrapFlapGeometry(
 }
 
 /**
+ * Makes saddle-stitching read as real thread sitting in the leather: each stitch gets a soft contact shadow cast down-and-away
+ * from the key light, a darker needle hole at each end, and the thread itself a satin sheen and real shadow casting.
+ * `xf` = each stitch's centre and orientation (local +X along the stitch), all lying on a surface facing +Z.
+ */
+function addStitchDepth(grp: THREE.Group, xf: { p: THREE.Vector3; q: THREE.Quaternion }[], dashLen: number, r: number) {
+  if (!xf.length) return;
+  const mk = (alpha: Uint8Array, w: number, h: number) => {
+    const t = new THREE.DataTexture(alpha, w, h, THREE.RedFormat);
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  };
+  // soft rounded-rectangle shadow
+  const SW = 64, SH = 32, sa = new Uint8Array(SW * SH);
+  for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) {
+    const dx = Math.max(0, Math.abs((i + 0.5) / SW - 0.5) * 2 - 0.55) / 0.45, dy = Math.abs((j + 0.5) / SH - 0.5) * 2;
+    const d = Math.min(1, Math.hypot(dx, dy));
+    sa[j * SW + i] = Math.round(255 * Math.pow(1 - d, 1.6));
+  }
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x000000, transparent: true, opacity: 0.55, alphaMap: mk(sa, SW, SH), depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const shadowGeo = new THREE.PlaneGeometry(dashLen + r * 5, r * 4.2);
+  const sh = new THREE.InstancedMesh(shadowGeo, shadowMat, xf.length);
+  // needle holes: small dark dots at both ends
+  const HW = 32, ha = new Uint8Array(HW * HW);
+  for (let j = 0; j < HW; j++) for (let i = 0; i < HW; i++) {
+    const d = Math.min(1, Math.hypot((i + 0.5) / HW - 0.5, (j + 0.5) / HW - 0.5) * 2);
+    ha[j * HW + i] = Math.round(255 * (d < 0.45 ? 1 : Math.max(0, 1 - (d - 0.45) / 0.55)));
+  }
+  const holeMat = new THREE.MeshBasicMaterial({
+    color: 0x120a08, transparent: true, opacity: 0.8, alphaMap: mk(ha, HW, HW), depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const holeGeo = new THREE.PlaneGeometry(r * 3.2, r * 3.2);
+  const holes = new THREE.InstancedMesh(holeGeo, holeMat, xf.length * 2);
+  const m = new THREE.Matrix4(), off = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  xf.forEach(({ p, q }, i) => {
+    // shadow falls toward -x/-y (key light sits up and to the right) and lies on the leather just under the thread
+    m.compose(off.set(p.x - r * 0.45, p.y - r * 0.9, p.z - r * 0.95), q, one);
+    sh.setMatrixAt(i, m);
+    const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(q).multiplyScalar(dashLen * 0.5 + r * 0.9);
+    m.compose(off.set(p.x + ax.x, p.y + ax.y, p.z - r * 0.9), q, one); holes.setMatrixAt(i * 2, m);
+    m.compose(off.set(p.x - ax.x, p.y - ax.y, p.z - r * 0.9), q, one); holes.setMatrixAt(i * 2 + 1, m);
+  });
+  sh.instanceMatrix.needsUpdate = true;
+  holes.instanceMatrix.needsUpdate = true;
+  sh.renderOrder = 2; holes.renderOrder = 3;
+  sh.name = 'StitchShadow'; holes.name = 'StitchHoles';
+  grp.add(sh, holes);
+}
+
+function stitchThreadMaterial(colorHex: string) {
+  return new THREE.MeshPhysicalMaterial({
+    color: colorHex, roughness: 0.5, metalness: 0, sheen: 0.8, sheenRoughness: 0.35,
+    sheenColor: new THREE.Color(colorHex).lerp(new THREE.Color('#FFFFFF'), 0.5),
+  });
+}
+
+/**
  * Adds a sleek perimeter saddle-stitch loop slightly raised above the front cover panel.
  */
 function buildPerimeterStitchGroup(
@@ -1246,17 +1306,16 @@ function buildPerimeterStitchGroup(
   const grp = new THREE.Group();
   const shape = createRoundedPanelShape(w - inset * 2, h - inset * 2, cornerL, cornerR);
   const pts = shape.getSpacedPoints(180);
-  const dashMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.78,
-    metalness: 0.0,
-  });
-  const dashGeo = new THREE.CapsuleGeometry(0.013, 0.055, 8, 16);
+  const dashMat = stitchThreadMaterial(colorHex);
+  const dashGeo = new THREE.CapsuleGeometry(0.015, 0.055, 8, 16);
   dashGeo.rotateZ(Math.PI * 0.5);
+  dashGeo.scale(1, 1, 0.75); // thread pulled flat into the leather
 
   const count = pts.length - 1;
   const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
+  inst.castShadow = true;
   const dummy = new THREE.Object3D();
+  const xf: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
   for (let i = 0; i < count; i++) {
     const p0 = pts[i];
     const p1 = pts[i + 1];
@@ -1267,9 +1326,11 @@ function buildPerimeterStitchGroup(
     dummy.rotation.set(0, 0, ang);
     dummy.updateMatrix();
     inst.setMatrixAt(i, dummy.matrix);
+    xf.push({ p: dummy.position.clone(), q: dummy.quaternion.clone() });
   }
   inst.instanceMatrix.needsUpdate = true;
   grp.add(inst);
+  addStitchDepth(grp, xf, 0.055, 0.015);
   return grp;
 }
 
@@ -1314,16 +1375,15 @@ function buildCurvedFlapStitchGroup(
     return new THREE.Vector3(s.xLocal, s.y, zOffset + s.zOuter + zLift);
   });
 
-  const dashMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.78,
-    metalness: 0.0,
-  });
-  const dashGeo = new THREE.CapsuleGeometry(0.012, 0.052, 8, 16);
+  const dashMat = stitchThreadMaterial(colorHex);
+  const dashGeo = new THREE.CapsuleGeometry(0.014, 0.052, 8, 16);
   dashGeo.rotateZ(Math.PI * 0.5);
+  dashGeo.scale(1, 1, 0.75);
 
   const count = pts3d.length - 1;
   const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
+  inst.castShadow = true;
+  const xf: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
   const dummy = new THREE.Object3D();
   const xAxis = new THREE.Vector3(1, 0, 0);
   const dir = new THREE.Vector3();
@@ -1345,9 +1405,11 @@ function buildCurvedFlapStitchGroup(
     }
     dummy.updateMatrix();
     inst.setMatrixAt(i, dummy.matrix);
+    xf.push({ p: dummy.position.clone(), q: dummy.quaternion.clone() });
   }
   inst.instanceMatrix.needsUpdate = true;
   grp.add(inst);
+  addStitchDepth(grp, xf, 0.052, 0.014);
   return grp;
 }
 
@@ -2129,7 +2191,15 @@ export function buildBookModel(
   bookCenterOffset.add(spineMesh);
 
   // ── 3. SOFT SIGNATURE PAGE BLOCK (breathing naturally inside the curved supple leather pocket!) ──
-  const pageSpineGap = Math.max(0.24, spineOuterR * 0.28 + 0.1 * flexNorm);
+  // «سستة حلق»: with steel rings the page block hangs away from the spine so the rings show between them
+  const ringCount = Math.max(0, Math.round(config.ringBinderCount ?? 0));
+  const pageTpre = Math.max(0.28, innerHalfT * 1.56);
+  const ringR = pageTpre * 0.5 + 0.05;
+  const ringPlateX = 0.05;
+  const ringCx = ringPlateX + 0.03 + ringR;
+  const pageSpineGap = ringCount > 0
+    ? ringCx + ringR * 0.3
+    : Math.max(0.24, spineOuterR * 0.28 + 0.1 * flexNorm);
   const pageForeInset = 0.26 + 0.06 * flexNorm;
   const pageInsetY = 0.24;
   const pageW = Math.max(1.2, w - pageSpineGap - pageForeInset);
@@ -2200,17 +2270,15 @@ export function buildBookModel(
   bookCenterOffset.add(pageMesh);
 
   // «سستة حلق»: round steel ring-binder mechanism — rings through the pages' spine edge, riveted to a steel plate on the spine
-  const ringCount = Math.max(0, Math.round(config.ringBinderCount ?? 0));
   if (ringCount > 0) {
     const ringGroup = new THREE.Group();
     ringGroup.name = 'BookRingBinder';
     const steel = trackMat(
-      new THREE.MeshPhysicalMaterial({ color: '#C9CDD2', metalness: 1, roughness: 0.22, clearcoat: 0.4, envMapIntensity: 1.25 })
+      new THREE.MeshPhysicalMaterial({ color: '#AEB3B9', metalness: 1, roughness: 0.18, clearcoat: 0.5, envMapIntensity: 1.4 })
     );
-    const ringR = pageT * 0.5 + 0.1;
-    const tube = Math.max(0.022, Math.min(0.05, ringR * 0.11));
-    const cx = pageSpineGap + ringR * 0.45;
-    const plateX = Math.max(0.03, cx - ringR - tube * 0.6);
+    const tube = Math.max(0.024, Math.min(0.05, ringR * 0.12));
+    const cx = ringCx;
+    const plateX = ringPlateX;
     const span = pageH * (ringCount === 1 ? 0 : ringCount === 2 ? 0.5 : 0.72);
     const ringGeo = trackGeo(new THREE.TorusGeometry(ringR, tube, 20, 72));
     ringGeo.rotateX(Math.PI * 0.5);
@@ -2228,8 +2296,9 @@ export function buildBookModel(
       rivet.position.set(plateX - 0.012, y, 0);
       ringGroup.add(rivet);
     }
-    const plateH = Math.min(pageH * 0.96, span + ringR * 2.4);
-    const plateGeo = trackGeo(new THREE.BoxGeometry(0.028, plateH, Math.max(ringR * 1.25, pageT * 0.7)));
+    // low-profile mechanism plate riveted flat against the inside of the spine
+    const plateH = Math.min(pageH * 0.92, span + ringR * 2.2);
+    const plateGeo = trackGeo(new THREE.BoxGeometry(0.02, plateH, ringR * 0.9, 1, 1, 1));
     const plate = new THREE.Mesh(plateGeo, steel);
     plate.name = 'BookRingPlate';
     plate.position.set(plateX, 0, 0);
@@ -2569,6 +2638,7 @@ export function buildBookModel(
     }
   }
 
+  let closureTabMesh: THREE.Mesh | null = null;
   // Optional side tab clasp + snap stud for `tab_buckle` style (styles #8 & #10)
   if (config.flapStyle === 'tab_buckle') {
     const tabLen = 1.45;
@@ -2585,7 +2655,10 @@ export function buildBookModel(
       })
     );
     applyPlanarPanelUVs(tabGeo, tabLen, tabW);
-    const tabMesh = new THREE.Mesh(tabGeo, [outerLeatherMat, burnishedEdgeMat]);
+    // flat leather (the vertex-colour shaded cover material turns black on a mesh without vertex colours);
+    // re-dressed below with the closure («الغالق») material once that is built
+    const tabMesh = new THREE.Mesh(tabGeo, [outerLeatherFlatMat, burnishedEdgeMat]);
+    closureTabMesh = tabMesh;
     tabMesh.name = 'BookTabBuckle';
     tabMesh.position.set(frontW - tabLen * 0.56, 0, frontSurfaceLocalZ - 0.005);
     tabMesh.castShadow = true;
@@ -2747,7 +2820,7 @@ export function buildBookModel(
   }
 
   // ── 5B. THREE INNER SPINE ELASTIC CORDS (السستة) WITH MATCHED OUTER & INNER PUNCHED EYELETS (الخروم) ──
-  if (config.spineElasticBandsEnabled !== false) {
+  if (config.spineElasticBandsEnabled !== false && !((config.ringBinderCount ?? 0) > 0)) {
     const elasticGroup = new THREE.Group();
     elasticGroup.name = 'BookInnerSpineElastics';
     const hhSpine = h * 0.5;
@@ -2969,6 +3042,9 @@ export function buildBookModel(
       m.needsUpdate = true;
       strapMat = m;
     }
+
+    // the clasp tab belongs to the closure: same material as the strap/cord, managed from «خامة وتضاريس الغالق»
+    if (closureTabMesh) closureTabMesh.material = [strapMat, burnishedEdgeMat];
 
     const buildBandAtY = (yPos: number) => {
       const halfThick = isWide ? cordDia * 0.52 : cordRad * 0.96;
