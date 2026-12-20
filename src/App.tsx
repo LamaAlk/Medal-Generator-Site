@@ -143,7 +143,7 @@ export default function App() {
           onClick={() => setViewMode('books')}
           className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 cursor-pointer"
         >
-          ميدالية البلد الأمين
+          استديو الكتب
         </button>
 
         {/* Zone 2: Clean text navigation links for Stage 1, Stage 2, Showcase */}

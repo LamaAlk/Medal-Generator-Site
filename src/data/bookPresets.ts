@@ -249,6 +249,8 @@ export interface BookStylePreset {
   structureKind?: string;
   materialLabelAr?: string;
   config: Omit<BookConfig, 'presetId' | 'nameAr'>;
+  /** a book made in «مولّد الكتب بالمسارات»: its project in «مشاريعي», to open it there again for editing */
+  sourceProjectId?: string;
 }
 
 export interface MountedCharmItem {
