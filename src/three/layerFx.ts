@@ -63,3 +63,24 @@ export function layerFxTexture(
   cache.set(key, t);
   return t;
 }
+
+const srcCache = new Map<string, HTMLCanvasElement>();
+/** Same effects applied to a plain <img> (used by the per-part leather composer); returns the image itself when nothing to do. */
+export function layerFxImage(
+  img: HTMLImageElement | null,
+  cfg: { overlapPct?: number; edgeFadePct?: number } | undefined
+): HTMLImageElement | HTMLCanvasElement | null {
+  if (!img || !img.naturalWidth) return img;
+  const transp = (cfg?.overlapPct ?? 0), edge = (cfg?.edgeFadePct ?? 0);
+  if (!transp && !edge) return img;
+  const key = `${img.src}|${transp}|${edge}`;
+  const hit = srcCache.get(key);
+  if (hit) return hit;
+  const t = new THREE.Texture(img);
+  const out = layerFxTexture(t, cfg) as THREE.CanvasTexture;
+  const cv = (out && (out as THREE.CanvasTexture).image) as HTMLCanvasElement;
+  if (!cv || !(cv instanceof HTMLCanvasElement)) return img;
+  if (srcCache.size > 12) { const f = srcCache.keys().next().value; if (f) srcCache.delete(f); }
+  srcCache.set(key, cv);
+  return cv;
+}

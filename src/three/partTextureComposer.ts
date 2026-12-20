@@ -95,7 +95,9 @@ export interface ComposePartTextureParams {
   canvas: HTMLCanvasElement;
   partId: BookPartId;
   hasExtraFlap: boolean;
-  albedoImg: HTMLImageElement | null;
+  albedoImg: HTMLImageElement | HTMLCanvasElement | null;
+  /** «التفاف الخامة على كامل الهيكل»: one image spread over the unfolded cover (back | spine | front | flap) instead of repeating per part */
+  wrapWhole?: boolean;
   baseColorHex: string;
   colorTransform?: BookLayerTransform;
   partTransform?: BookPartMaterialTransform;
@@ -108,7 +110,7 @@ export interface ComposePartTextureParams {
 
 function drawTransformedImage(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  img: HTMLImageElement | HTMLCanvasElement,
   dstW: number,
   dstH: number,
   srcX: number,
@@ -170,7 +172,13 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
     overlayBlendMode,
     overlayOpacityPct,
     partOverlayTransform,
+    wrapWhole,
   } = params;
+  const aW = albedoImg ? ((albedoImg as HTMLImageElement).naturalWidth || albedoImg.width) : 0;
+  const aH = albedoImg ? ((albedoImg as HTMLImageElement).naturalHeight || albedoImg.height) : 0;
+  const aSlice = getPartUnfoldedSlice(partId, hasExtraFlap);
+  const aSrcX = wrapWhole ? Math.floor(aSlice.uStart * aW) : 0;
+  const aSrcW = wrapWhole ? Math.max(1, Math.floor((aSlice.uEnd - aSlice.uStart) * aW)) : aW;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -190,7 +198,7 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
   ctx.fillRect(0, 0, w, h);
 
   // 2. Base leather texture image tinted cleanly by baseColorHex
-  if (albedoImg && albedoImg.naturalWidth > 0) {
+  if (albedoImg && aW > 0) {
     if (baseColorHex && baseColorHex.toUpperCase() !== '#FFFFFF') {
       // Draw texture onto screen, then multiply tint on top
       drawTransformedImage(
@@ -198,12 +206,12 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         albedoImg,
         w,
         h,
+        aSrcX,
         0,
-        0,
-        albedoImg.naturalWidth,
-        albedoImg.naturalHeight,
+        aSrcW,
+        aH,
         pTr,
-        gScale,
+        wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),
         Boolean(colorTransform?.flipY)
       );
@@ -217,12 +225,12 @@ export function composePartLeatherCanvas(params: ComposePartTextureParams): void
         albedoImg,
         w,
         h,
+        aSrcX,
         0,
-        0,
-        albedoImg.naturalWidth,
-        albedoImg.naturalHeight,
+        aSrcW,
+        aH,
         pTr,
-        gScale,
+        wrapWhole ? 1 : gScale,
         Boolean(colorTransform?.flipX),
         Boolean(colorTransform?.flipY)
       );

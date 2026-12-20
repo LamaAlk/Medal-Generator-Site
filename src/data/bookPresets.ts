@@ -221,6 +221,10 @@ export interface BookConfig {
   /** Front cover edge stitching */
   stitchEnabled: boolean;
   stitchColorHex: string;
+  /** «سستة حلق»: number of round steel binder rings on the spine (0 = none) */
+  ringBinderCount?: number;
+  /** «التفاف الخامة على كامل الهيكل»: the colour image covers the unfolded cover once instead of repeating */
+  colorWrapWhole?: boolean;
   /** Paper block styling */
   paperId: string;
   paperUrl: string;

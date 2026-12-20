@@ -822,6 +822,9 @@ export function BookStudio3D({
     extraFlapWidthPct: bookConfig.extraFlapWidthPct ?? 68,
     extraFlapCornerMm: bookConfig.extraFlapCornerMm ?? 10,
     extraFlapFlarePct: bookConfig.extraFlapFlarePct ?? 50,
+    foldShadowStrength: bookConfig.foldShadowStrength ?? 0.7,
+    ringBinderCount: bookConfig.ringBinderCount ?? 0,
+    colorWrapWhole: Boolean(bookConfig.colorWrapWhole),
     extraFlapSuedeVisible: bookConfig.extraFlapSuedeVisible !== false,
     coverThicknessMm: bookConfig.coverThicknessMm ?? 2.6,
     coverFlexibility: bookConfig.coverFlexibility ?? 35,
@@ -2058,6 +2061,23 @@ export function BookStudio3D({
                   checked={bookConfig.stitchEnabled}
                   onChange={(v) => updateConfig({ stitchEnabled: v })}
                 />
+                <div className="flex items-center justify-between text-[11px] text-[#44403C]">
+                  <span>سستة حلق دائرية حديد</span>
+                  <span className="flex items-center gap-1">
+                    {[0, 2, 3, 4].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => updateConfig({ ringBinderCount: n })}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+                          (bookConfig.ringBinderCount ?? 0) === n ? 'bg-[#7D3F4B] text-white' : 'bg-[#F3EFE9] text-[#57534E]'
+                        }`}
+                      >
+                        {n === 0 ? 'بدون' : n}
+                      </button>
+                    ))}
+                  </span>
+                </div>
                 <ToggleRow
                   label="حواف أوراق ممزقة (أثرية)"
                   checked={bookConfig.deckleEdges}
@@ -2561,6 +2581,19 @@ export function BookStudio3D({
                     textureEnabled: true,
                     coverColorHex: '#FFFFFF',
                   });
+                  // an image with the unfolded cover's proportions (back + spine + front [+ flap]) is spread over the whole body
+                  const probe = new Image();
+                  probe.onload = () => {
+                    const W = bookConfig.widthMm || 148, H = bookConfig.heightMm || 210, T = bookConfig.thicknessMm || 28;
+                    const flap = bookConfig.extraFlapEnabled && bookConfig.extraFlapMode !== 'top'
+                      ? W * ((bookConfig.extraFlapWidthPct ?? 68) / 100) : 0;
+                    const want = (2 * W + T + flap) / H;
+                    const got = probe.naturalWidth / Math.max(1, probe.naturalHeight);
+                    const whole = Math.abs(got / want - 1) < 0.15;
+                    updateConfig({ colorWrapWhole: whole });
+                    if (whole) notify('الصورة بمقاس الغلاف مفرود — انلفّت على كامل الهيكل');
+                  };
+                  probe.src = url;
                   notify('تم تحديث صورة الطبقة اللونية');
                   e.target.value = '';
                 }}
@@ -2629,6 +2662,23 @@ export function BookStudio3D({
                     >
                       صورة
                     </button>
+                    {bookConfig.textureEnabled !== false && bookConfig.textureUrl && (
+                      <button
+                        type="button"
+                        title="إزالة الصورة والاكتفاء باللون"
+                        onClick={() => {
+                          updateConfig({
+                            textureEnabled: false,
+                            coverColorHex:
+                              (bookConfig.coverColorHex || '#FFFFFF').toUpperCase() === '#FFFFFF' ? '#6B2D29' : bookConfig.coverColorHex,
+                          });
+                          notify('أُزيلت الصورة — اللون وحده');
+                        }}
+                        className="rounded bg-[#F7F4EF] px-1.5 py-0.5 text-[10px] font-semibold text-[#991B1B] hover:bg-red-50 cursor-pointer"
+                      >
+                        بدون صورة
+                      </button>
+                    )}
                   </>
                 }
               >
@@ -2640,6 +2690,11 @@ export function BookStudio3D({
                   onChange={(next) => updateConfig({ colorLayerTransform: next })}
                   onPreviewClick={() => colorTexInputRef.current?.click()}
                   previewTitle="اضغط لاختيار صورة الطبقة اللونية"
+                />
+                <ToggleRow
+                  label="التفاف الخامة على كامل الهيكل (صورة الغلاف مفرود)"
+                  checked={Boolean(bookConfig.colorWrapWhole)}
+                  onChange={(v) => updateConfig({ colorWrapWhole: v })}
                 />
 
                 <div className="grid grid-cols-2 gap-2">

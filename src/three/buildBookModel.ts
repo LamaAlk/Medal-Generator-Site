@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { layerFxTexture } from './layerFx';
+import { layerFxTexture, layerFxImage } from './layerFx';
 import {
   BUMP_MAP_LIBRARY,
   HARDWARE_FINISH_PRESETS,
@@ -1972,6 +1972,7 @@ export function buildBookModel(
 
   // Per-part composited leather materials (overlay deep/light blend + unfolded flat-book transforms)
   const usePerPartLeather =
+    Boolean(config.colorWrapWhole && config.textureEnabled !== false && config.textureUrl) ||
     Boolean(config.overlayLayerEnabled) ||
     hasCustomPartTransforms(config.partTransforms) ||
     hasCustomPartTransforms(config.partOverlayTransforms);
@@ -2003,7 +2004,7 @@ export function buildBookModel(
     };
 
     const getAlbedoImg = () =>
-      useAlbedoImg ? loadHtmlImageCached(config.textureUrl, handlePartImageReady) : null;
+      useAlbedoImg ? layerFxImage(loadHtmlImageCached(config.textureUrl, handlePartImageReady), config.colorLayerTransform) : null;
     const getOverlayImg = () =>
       config.overlayLayerEnabled ? loadHtmlImageCached(overlayUrl, handlePartImageReady) : null;
 
@@ -2018,6 +2019,7 @@ export function buildBookModel(
           albedoImg,
           baseColorHex: baseHex,
           colorTransform: config.colorLayerTransform,
+          wrapWhole: Boolean(config.colorWrapWhole),
           partTransform: config.partTransforms?.[entry.partId],
           overlayEnabled: Boolean(config.overlayLayerEnabled),
           overlayImg,
@@ -2192,6 +2194,46 @@ export function buildBookModel(
   pageMesh.castShadow = true;
   pageMesh.receiveShadow = true;
   bookCenterOffset.add(pageMesh);
+
+  // «سستة حلق»: round steel ring-binder mechanism — rings through the pages' spine edge, riveted to a steel plate on the spine
+  const ringCount = Math.max(0, Math.round(config.ringBinderCount ?? 0));
+  if (ringCount > 0) {
+    const ringGroup = new THREE.Group();
+    ringGroup.name = 'BookRingBinder';
+    const steel = trackMat(
+      new THREE.MeshPhysicalMaterial({ color: '#C9CDD2', metalness: 1, roughness: 0.22, clearcoat: 0.4, envMapIntensity: 1.25 })
+    );
+    const ringR = pageT * 0.5 + 0.1;
+    const tube = Math.max(0.022, Math.min(0.05, ringR * 0.11));
+    const cx = pageSpineGap + ringR * 0.45;
+    const plateX = Math.max(0.03, cx - ringR - tube * 0.6);
+    const span = pageH * (ringCount === 1 ? 0 : ringCount === 2 ? 0.5 : 0.72);
+    const ringGeo = trackGeo(new THREE.TorusGeometry(ringR, tube, 20, 72));
+    ringGeo.rotateX(Math.PI * 0.5);
+    const rivetGeo = trackGeo(new THREE.CylinderGeometry(tube * 1.5, tube * 1.5, 0.03, 24));
+    rivetGeo.rotateZ(Math.PI * 0.5);
+    for (let i = 0; i < ringCount; i++) {
+      const y = ringCount === 1 ? 0 : -span * 0.5 + (span * i) / (ringCount - 1);
+      const ring = new THREE.Mesh(ringGeo, steel);
+      ring.name = `BookRing${i + 1}`;
+      ring.position.set(cx, y, 0);
+      ring.castShadow = true;
+      ring.receiveShadow = true;
+      ringGroup.add(ring);
+      const rivet = new THREE.Mesh(rivetGeo, steel);
+      rivet.position.set(plateX - 0.012, y, 0);
+      ringGroup.add(rivet);
+    }
+    const plateH = Math.min(pageH * 0.96, span + ringR * 2.4);
+    const plateGeo = trackGeo(new THREE.BoxGeometry(0.028, plateH, Math.max(ringR * 1.25, pageT * 0.7)));
+    const plate = new THREE.Mesh(plateGeo, steel);
+    plate.name = 'BookRingPlate';
+    plate.position.set(plateX, 0, 0);
+    plate.castShadow = true;
+    plate.receiveShadow = true;
+    ringGroup.add(plate);
+    bookCenterOffset.add(ringGroup);
+  }
 
   // Optional organic deckle-edge paper layers along the fore-edge (styles #8 & #10)
   if (config.deckleEdges) {
@@ -2567,6 +2609,9 @@ export function buildBookModel(
       frontSurfaceLocalZ + dispLift + 0.012,
       config.stitchColorHex || '#EFE2CB'
     );
+    // the stitch loop is built around its own centre: sit it on the panel's centre (the panel spans x 0..innerFrontPanelW from the hinge),
+    // otherwise one of its long sides runs down the middle of the cover and the other floats past the hinge
+    stitchGrp.position.x = innerFrontPanelW * 0.5;
     frontCoverPivot.add(stitchGrp);
   }
 
