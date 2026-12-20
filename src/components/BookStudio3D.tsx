@@ -871,6 +871,7 @@ export function BookStudio3D({
     cordBumpInvert: Boolean(bookConfig.cordBumpInvert),
     cordBumpTransform: bookConfig.cordBumpTransform ?? null,
     strapWidthMm: bookConfig.strapWidthMm,
+    strapMatchCover: bookConfig.strapMatchCover !== false,
     cordOffsetYRatio: bookConfig.cordOffsetYRatio,
     spineEyeletPairs: bookConfig.spineEyeletPairs,
     spineElasticBandsEnabled: bookConfig.spineElasticBandsEnabled !== false,
@@ -3234,6 +3235,12 @@ export function BookStudio3D({
 
                 <div className="space-y-1.5">
                   {bookConfig.cordStyle === 'wide-strap' ? (
+                    <>
+                    <ToggleRow
+                      label="الحزام بنفس جلد الغلاف (الخامة ونوع الجلد)"
+                      checked={bookConfig.strapMatchCover !== false}
+                      onChange={(v) => updateConfig({ strapMatchCover: v })}
+                    />
                     <RangeRow
                       label="عرض الشريط"
                       value={bookConfig.strapWidthMm}
@@ -3242,6 +3249,7 @@ export function BookStudio3D({
                       unit="مم"
                       onChange={(v) => updateConfig({ strapWidthMm: v })}
                     />
+                    </>
                   ) : (
                     <RangeRow
                       label="سمك الخيط"

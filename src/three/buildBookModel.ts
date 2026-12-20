@@ -2948,6 +2948,16 @@ export function buildBookModel(
       })
     );
 
+    // «الحزام بنفس جلد الغلاف»: a wide strap is cut from the cover leather — same colour image, colour and relief type
+    let strapMat: THREE.Material = cordMat;
+    if (isWide && config.strapMatchCover !== false) {
+      const m = trackMat((partLeatherMats.front as THREE.MeshPhysicalMaterial).clone());
+      m.name = 'حزام (جلد الغلاف)';
+      m.vertexColors = false;
+      m.needsUpdate = true;
+      strapMat = m;
+    }
+
     const buildBandAtY = (yPos: number) => {
       const halfThick = isWide ? cordDia * 0.52 : cordRad * 0.96;
       const cordOnTopFlap = isTopExtraFlap && yPos > h * 0.5 - topFlapLen;
@@ -2961,7 +2971,7 @@ export function buildBookModel(
       if (isWide) {
         // Front flat wide leather strap
         const fGeo = trackGeo(new THREE.BoxGeometry(rightEdgeX, strapW, cordDia));
-        const fMesh = new THREE.Mesh(fGeo, cordMat);
+        const fMesh = new THREE.Mesh(fGeo, strapMat);
         fMesh.position.set(rightEdgeX * 0.5, yPos, zF);
         fMesh.castShadow = true;
         fMesh.receiveShadow = true;
@@ -2969,7 +2979,7 @@ export function buildBookModel(
 
         // Back flat wide leather strap (anchored to true back cover face in pivot space)
         const bGeo = trackGeo(new THREE.BoxGeometry(rightEdgeX, strapW, cordDia));
-        const bMesh = new THREE.Mesh(bGeo, cordMat);
+        const bMesh = new THREE.Mesh(bGeo, strapMat);
         bMesh.position.set(rightEdgeX * 0.5, yPos, zB);
         bMesh.castShadow = true;
         cordGroup.add(bMesh);
@@ -2982,7 +2992,7 @@ export function buildBookModel(
         if (isSideExtraFlap) {
           sideBendGeo.scale((wrapOuterApexR + halfThick) / Math.max(0.1, bendR), 1, 1);
         }
-        const sideBend = new THREE.Mesh(sideBendGeo, cordMat);
+        const sideBend = new THREE.Mesh(sideBendGeo, strapMat);
         sideBend.position.set(rightEdgeX, yPos, (zF + zB) * 0.5);
         sideBend.castShadow = true;
         cordGroup.add(sideBend);
@@ -2992,7 +3002,7 @@ export function buildBookModel(
           new THREE.CylinderGeometry(spineWrapR, spineWrapR, strapW, 48, 1, false, 0, Math.PI)
         );
         spBendGeo.rotateY(Math.PI);
-        const spBend = new THREE.Mesh(spBendGeo, cordMat);
+        const spBend = new THREE.Mesh(spBendGeo, strapMat);
         spBend.position.set(spineXOffset, yPos, spineLocalZ);
         spBend.castShadow = true;
         cordGroup.add(spBend);
@@ -3001,7 +3011,7 @@ export function buildBookModel(
         const keeperGeo = trackGeo(
           new THREE.BoxGeometry(strapW * 0.42, strapW * 1.18, cordDia * 1.85)
         );
-        const keeper = new THREE.Mesh(keeperGeo, cordMat);
+        const keeper = new THREE.Mesh(keeperGeo, strapMat);
         keeper.position.set(frontW * 0.72, yPos, zF + cordDia * 0.25);
         keeper.castShadow = true;
         cordGroup.add(keeper);

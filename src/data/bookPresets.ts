@@ -227,6 +227,8 @@ export interface BookConfig {
   stitchColorHex: string;
   /** «سستة حلق»: number of round steel binder rings on the spine (0 = none) */
   ringBinderCount?: number;
+  /** wide strap uses the cover leather (image, colour, relief); default true */
+  strapMatchCover?: boolean;
   /** «التفاف الخامة على كامل الهيكل»: the colour image covers the unfolded cover once instead of repeating */
   colorWrapWhole?: boolean;
   /** Paper block styling */
