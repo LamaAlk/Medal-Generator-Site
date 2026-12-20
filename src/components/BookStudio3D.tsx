@@ -190,6 +190,7 @@ export function BookStudio3D({
   const activeBookConfigRef = useRef<BookConfig>(bookConfig);
   activeBookConfigRef.current = bookConfig;
   const activeCharmsRef = useRef<MountedCharmItem[]>(mountedCharms);
+  const lastTensionRef = useRef<number | null>(null);
   activeCharmsRef.current = mountedCharms;
 
   const composerRef = useRef<AlphaReliefComposer | null>(null);
@@ -451,6 +452,26 @@ export function BookStudio3D({
 
     holder.add(built.root);
     builtBookRef.current = built;
+
+    // springy, realistic settle when the cord's pull changes: the leather and pages overshoot a little and settle
+    {
+      const t = activeBookConfigRef.current.cordTension ?? 45;
+      const prev = lastTensionRef.current;
+      lastTensionRef.current = t;
+      if (prev !== null && prev !== t && t > 0 && built.setTensionScale) {
+        const k0 = prev / t;
+        const t0 = performance.now();
+        const step = () => {
+          if (builtBookRef.current !== built) return;
+          const el = (performance.now() - t0) / 1000;
+          const k = 1 + (k0 - 1) * Math.exp(-5.5 * el) * Math.cos(15 * el);
+          built.setTensionScale!(el > 1.1 ? 1 : k);
+          requestRenderRef.current();
+          if (el <= 1.1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
 
     // Update contact shadow footprint smoothly below book bottom edge
     if (shadowMeshRef.current) {

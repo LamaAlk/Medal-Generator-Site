@@ -493,6 +493,8 @@ function applyCordTensionToPanelSkin(
   // Supple cloth-like wrap drape: locked flush at spine seam (uFromSpine = 0),
   // gently cradling the paper block near center height and softly relaxing outward at top/bottom openings.
   const drapeStrength = 0.032 + 0.075 * tension.flexNorm;
+  // the part of the displacement that comes from the cord's pull alone (for the springy settle animation)
+  const tensionDz = new Float32Array(count);
 
   for (let i = 0; i < frontVertCount; i++) {
     const x = posAttr.getX(i);
@@ -536,7 +538,9 @@ function applyCordTensionToPanelSkin(
             ? Math.sin(d * 17.0) * Math.exp(-d / (sigmaBase * 6.5)) * edgeFrac * 0.09 * tension.flexNorm
             : 0;
 
-        totalDz += tension.maxIndentUnits * (-groove * (0.68 + 0.52 * edgeFrac) + lip - waist + ripple);
+        const tdz = tension.maxIndentUnits * (-groove * (0.68 + 0.52 * edgeFrac) + lip - waist + ripple);
+        totalDz += tdz;
+        tensionDz[i] += tdz;
         if (groove * (0.65 + 0.35 * edgeFrac) > maxGroove) {
           maxGroove = groove * (0.65 + 0.35 * edgeFrac);
         }
@@ -558,11 +562,14 @@ function applyCordTensionToPanelSkin(
   for (let k = 0; k < skirtLinks.length; k++) {
     const [skirtFrontIdx, srcIdx] = skirtLinks[k];
     posAttr.setZ(skirtFrontIdx, posAttr.getZ(srcIdx));
+    tensionDz[skirtFrontIdx] = tensionDz[srcIdx];
   }
 
   posAttr.needsUpdate = true;
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  geo.userData.tensionAxis = 2;
+  geo.userData.tensionDelta = tensionDz;
 }
 
 /**
@@ -634,6 +641,45 @@ function applyCordTensionToSpine(
  *  - θ = +π/2 -> x = 0, z = +outerR  (meets front cover outer face seamlessly)
  * Also adds a gentle top/bottom organic pillow flare so the spine feels alive in leather.
  */
+/**
+ * Real relief fades out toward the leather's edges: a per-vertex `reliefKeep` (1 inside → 0 at the edge, smooth ramp over
+ * `fade` units) that scales the displacement, so edges stay clean while the grain stands up everywhere else.
+ * `axes` = 'xy' for flat panels/flaps (all four sides), 'y' for spine/hinge shells (top and bottom only).
+ */
+function addReliefEdgeMask(geo: THREE.BufferGeometry, fade: number, axes: 'xy' | 'y') {
+  geo.computeBoundingBox();
+  const b = geo.boundingBox!, pos = geo.attributes.position as THREE.BufferAttribute;
+  const keep = new Float32Array(pos.count);
+  const f = Math.max(1e-4, fade);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    let d = Math.min(y - b.min.y, b.max.y - y);
+    if (axes === 'xy') d = Math.min(d, x - b.min.x, b.max.x - x);
+    const t = Math.min(1, Math.max(0, d / f));
+    keep[i] = t * t * (3 - 2 * t);
+  }
+  geo.setAttribute('reliefKeep', new THREE.BufferAttribute(keep, 1));
+}
+
+/** makes a leather material scale its displacement by the mesh's `reliefKeep` (meshes without it stay flat) */
+function useReliefEdgeMask(mat: THREE.Material) {
+  if ((mat as THREE.MeshStandardMaterial).displacementMap == null) return;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float reliefKeep;')
+      .replace(
+        '#include <displacementmap_vertex>',
+        `#ifdef USE_DISPLACEMENTMAP
+  transformed += normalize( objectNormal ) * ( texture2D( displacementMap, vDisplacementMapUv ).x * displacementScale + displacementBias ) * reliefKeep;
+#endif`
+      );
+  };
+  mat.customProgramCacheKey = () => 'relief-edge-mask';
+  mat.needsUpdate = true;
+}
+
 function createCurvedSpineOuterGeometry(
   outerR: number,
   height: number,
@@ -1671,6 +1717,8 @@ export interface BuiltBookAssembly {
   bookThickness: number;
   /** width of the front cover panel measured from the hinge (x = 0 in frontCoverPivot) */
   frontCoverWidth?: number;
+  /** springy settle of the cord pull: 1 = final; e.g. animate from previous/next ratio back to 1 */
+  setTensionScale?: (k: number) => void;
   spineEyeletAnchors: SpineEyeletAnchor[];
   getMountedCharmWorldAnchor: (item: MountedCharmItem) => {
     parent: THREE.Object3D;
@@ -2146,6 +2194,8 @@ export function buildBookModel(
     createDisplacedPanelSkinGeometry(backW, h, backOuterCornerR, spineCornerR, relSeg(88), relSeg(116), leatherT)
   );
   applyCordTensionToPanelSkin(backSkinGeo, backW, h, cordTensionParams, 1);
+  addReliefEdgeMask(backSkinGeo, BOOK_UNITS_PER_MM * 3, 'xy');
+  [outerLeatherMat, outerLeatherFlatMat, ...Object.values(partLeatherMats)].forEach(useReliefEdgeMask);
   const backPanelMesh = new THREE.Mesh(backSkinGeo, [partLeatherMats.back, burnishedEdgeMat]);
   backPanelMesh.name = 'BookBackCover';
   backPanelMesh.rotation.y = Math.PI; // Faces straight out -Z
@@ -2200,6 +2250,7 @@ export function buildBookModel(
 
   const spineOuterGeo = trackGeo(createCurvedSpineOuterGeometry(spineOuterR, h, relSeg(64), relSeg(128)));
   applyCordTensionToSpine(spineOuterGeo, spineOuterR, h, cordTensionParams);
+  addReliefEdgeMask(spineOuterGeo, BOOK_UNITS_PER_MM * 3, 'y');
   const spineMesh = new THREE.Mesh(spineOuterGeo, partLeatherMats.spine);
   spineMesh.name = 'BookCurvedSpine';
   spineMesh.position.set(spineXOffset, 0, 0);
@@ -2245,7 +2296,9 @@ export function buildBookModel(
   );
 
   // Subdivided page block with soft rounded sewn spine edge (-X) & subtle organic fore-edge softness (+X)
-  const pageBoxGeo = trackGeo(new THREE.BoxGeometry(pageW, pageH, pageT, 14, 16, 10));
+  const pageBoxGeo = trackGeo(new THREE.BoxGeometry(pageW, pageH, pageT, 28, 72, 10));
+  // the cord's pull reaches through both covers and pinches the page block too — most at the free fore-edge, none at the sewn spine
+  const pageSqueeze = new Float32Array(pageBoxGeo.getAttribute('position').count);
   {
     const pp = pageBoxGeo.getAttribute('position') as THREE.BufferAttribute;
     const roundZone = Math.min(0.45, pageW * 0.14);
@@ -2264,12 +2317,25 @@ export function buildBookModel(
         const ft = 1 - Math.max(0, distFromFore / 0.08);
         vz *= 1 - ft * ft * 0.06;
       }
+      if (cordTensionParams.active && cordTensionParams.maxIndentUnits > 0.0005) {
+        const sig = Math.max(0.1, cordTensionParams.bandHalfH * 2.2);
+        let g = 0;
+        for (const by of cordTensionParams.bandYs) g = Math.max(g, Math.exp(-((vy - by) * (vy - by)) / (2 * sig * sig)));
+        const fx = Math.min(1, Math.max(0, (vx + halfPW) / Math.max(1e-4, pageW)));
+        const fore = fx * fx * (3 - 2 * fx);
+        const pinch = Math.min(Math.abs(vz) * 0.35, cordTensionParams.maxIndentUnits * 1.3 * g * fore * (0.6 + 0.6 * flexNorm));
+        const d = -Math.sign(vz) * pinch;
+        vz += d;
+        pageSqueeze[i] = d;
+      }
       // Gentle natural page stack crown wave
       const fanWave = Math.sin((vy / Math.max(0.1, pageH)) * Math.PI * 2.0) * 0.008 * flexNorm;
       pp.setXYZ(i, vx + fanWave * Math.sign(vx || 1) * 0.4, vy, vz);
     }
     pp.needsUpdate = true;
     pageBoxGeo.computeVertexNormals();
+    pageBoxGeo.userData.tensionAxis = 2;
+    pageBoxGeo.userData.tensionDelta = pageSqueeze;
   }
 
   const pageMesh = new THREE.Mesh(pageBoxGeo, [
@@ -2403,6 +2469,7 @@ export function buildBookModel(
     createDisplacedPanelSkinGeometry(innerFrontPanelW, h, spineCornerR, frontOuterCornerR, relSeg(116), relSeg(152), leatherT)
   );
   applyCordTensionToPanelSkin(frontSkinGeo, innerFrontPanelW, h, cordTensionParams, -1);
+  addReliefEdgeMask(frontSkinGeo, BOOK_UNITS_PER_MM * 3, 'xy');
   const frontPanelMesh = new THREE.Mesh(frontSkinGeo, [partLeatherMats.front, burnishedEdgeMat]);
   frontPanelMesh.name = 'BookFrontCover';
   frontPanelMesh.position.set(innerFrontPanelW * 0.5, 0, frontSurfaceLocalZ);
@@ -2498,6 +2565,7 @@ export function buildBookModel(
         extraFlapFlareScale
       )
     );
+    addReliefEdgeMask(flapGeo, BOOK_UNITS_PER_MM * 3, 'xy');
     const flapMesh = new THREE.Mesh(flapGeo, [partLeatherMats.flap, extraFlapInnerMat, burnishedEdgeMat]);
     flapMesh.name = 'BookTrifoldOverlapFlap';
     flapMesh.castShadow = true;
@@ -2562,6 +2630,7 @@ export function buildBookModel(
           96
         )
       );
+      addReliefEdgeMask(topHingeOuterGeo, BOOK_UNITS_PER_MM * 3, 'y');
       const topHingeOuterMesh = new THREE.Mesh(topHingeOuterGeo, partLeatherMats.flap);
       topHingeOuterMesh.name = 'BookTopWrapHinge';
       topHingeOuterMesh.castShadow = true;
@@ -2620,6 +2689,7 @@ export function buildBookModel(
         h,
         flapTension
       );
+      addReliefEdgeMask(foreHingeOuterGeo, BOOK_UNITS_PER_MM * 3, 'y');
       const foreHingeOuterMesh = new THREE.Mesh(foreHingeOuterGeo, partLeatherMats.flap);
       foreHingeOuterMesh.name = 'BookForeEdgeWrapHinge';
       foreHingeOuterMesh.castShadow = true;
@@ -3254,6 +3324,24 @@ export function buildBookModel(
     };
   };
 
+  // springy settle: scale only the cord-pull part of every deformed surface (1 = the built, final state)
+  const tensionGeos: THREE.BufferGeometry[] = [];
+  root.traverse((n) => {
+    const g = (n as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+    if (g && g.userData && g.userData.tensionDelta && !tensionGeos.includes(g)) tensionGeos.push(g);
+  });
+  const tensionFinal = tensionGeos.map((g) => Float32Array.from(g.getAttribute('position').array as Float32Array));
+  const setTensionScale = (k: number) => {
+    tensionGeos.forEach((g, gi) => {
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      const arr = pos.array as Float32Array, fin = tensionFinal[gi], dz = g.userData.tensionDelta as Float32Array;
+      const ax = g.userData.tensionAxis as number;
+      for (let i = 0; i < pos.count; i++) arr[i * 3 + ax] = fin[i * 3 + ax] + dz[i] * (k - 1);
+      pos.needsUpdate = true;
+      g.computeVertexNormals();
+    });
+  };
+
   const paintableMeshes: THREE.Mesh[] = [frontPanelMesh, backPanelMesh, spineMesh];
   frontCoverPivot.traverse((n) => {
     if (n instanceof THREE.Mesh && n.name === 'BookTrifoldOverlapFlap') {
@@ -3274,6 +3362,7 @@ export function buildBookModel(
     bookHeight: h,
     bookThickness: thick,
     frontCoverWidth: frontW,
+    setTensionScale,
     spineEyeletAnchors,
     getMountedCharmWorldAnchor,
     dispose: () => {
