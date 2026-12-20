@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { layerFxTexture } from './layerFx';
 import {
   BUMP_MAP_LIBRARY,
   HARDWARE_FINISH_PRESETS,
@@ -1051,6 +1052,28 @@ function evalCurvedWrapFlapSurface(
   return { xLocal, y, zOuter, zInner, maxGroove };
 }
 
+/** alpha of the fold's contact shadow: across (u) it peaks at the flap edge (at `edgeU`) and fades out over the cover with a soft ease,
+ *  and fades in at both ends (v) over the rounded corners (`endFade` of the length) */
+function createFoldShadowAlphaTexture(edgeU: number, endFade: number): THREE.DataTexture {
+  const W = 128, H = 64, data = new Uint8Array(W * H * 4);
+  const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < H; j++) {
+    const v = (j + 0.5) / H, ends = smooth(0, Math.max(0.001, endFade), v) * smooth(0, Math.max(0.001, endFade), 1 - v);
+    for (let i = 0; i < W; i++) {
+      const u = (i + 0.5) / W;   // 0 = outer reach on the cover, edgeU = the flap's edge, 1 = hidden under the flap
+      const out = u <= edgeU ? Math.pow(smooth(0, edgeU, u), 1.6) : 1 - 0.6 * smooth(edgeU, 1, u);
+      const a = Math.round(255 * out * ends), q = (j * W + i) * 4;
+      data[q] = data[q + 1] = data[q + 2] = a;
+      data[q + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 function createCurvedWrapFlapGeometry(
   flapW: number,
   flapH: number,
@@ -1855,15 +1878,16 @@ export function buildBookModel(
       : null;
   let suedeTexMap: THREE.Texture | null = null;
   if (rawSuedeMap) {
-    suedeTexMap = trackTex(rawSuedeMap.clone());
-    if (rawSuedeMap.image) suedeTexMap.image = rawSuedeMap.image;
     const st = config.suedeLayerTransform;
+    const fxS = layerFxTexture(rawSuedeMap, st)!;
+    suedeTexMap = trackTex(fxS.clone());
+    if (fxS.image) suedeTexMap.image = fxS.image;
     const repS = THREE.MathUtils.clamp(100 / Math.max(15, st?.scalePct ?? 100), 0.25, 5);
     suedeTexMap.wrapS = st?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     suedeTexMap.wrapT = st?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     suedeTexMap.repeat.set(st?.flipX ? -repS : repS, st?.flipY ? -repS : repS);
     suedeTexMap.offset.set(
-      (st?.flipX ? 1 : 0) + ((st?.overlapPct ?? 0) / 100) * 0.5,
+      (st?.flipX ? 1 : 0),
       st?.flipY ? 1 : 0
     );
     suedeTexMap.needsUpdate = true;
@@ -1873,14 +1897,15 @@ export function buildBookModel(
   let finalAlbedoMap: THREE.Texture | null = albedoMap;
   if (albedoMap && config.colorLayerTransform) {
     const ct = config.colorLayerTransform;
-    finalAlbedoMap = trackTex(albedoMap.clone());
-    if (albedoMap.image) finalAlbedoMap.image = albedoMap.image;
+    const fxA = layerFxTexture(albedoMap, ct)!;
+    finalAlbedoMap = trackTex(fxA.clone());
+    if (fxA.image) finalAlbedoMap.image = fxA.image;
     const repC = THREE.MathUtils.clamp(100 / Math.max(15, ct.scalePct ?? 100), 0.25, 5);
     finalAlbedoMap.wrapS = ct.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     finalAlbedoMap.wrapT = ct.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     finalAlbedoMap.repeat.set(ct.flipX ? -repC : repC, ct.flipY ? -repC : repC);
     finalAlbedoMap.offset.set(
-      (ct.flipX ? 1 : 0) + ((ct.overlapPct ?? 0) / 100) * 0.5,
+      (ct.flipX ? 1 : 0),
       ct.flipY ? 1 : 0
     );
     finalAlbedoMap.needsUpdate = true;
@@ -2352,6 +2377,31 @@ export function buildBookModel(
     flapMesh.receiveShadow = true;
     flapGroup.add(flapMesh);
 
+    // Contact shadow under the fold: a soft dark band lying on the cover, over its material, right along the flap's free edge
+    // (darkest just under the edge, fading out across the cover); it follows the flap and hides once the book opens.
+    {
+      const shadowW = Math.max(6 * mmToUnit, flapT * 5);
+      const under = shadowW * 0.45;
+      const geo = trackGeo(new THREE.PlaneGeometry(shadowW + under, dimSpan));
+      geo.translate(-dimAcross - (shadowW - under) * 0.5, 0, 0);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        alphaMap: createFoldShadowAlphaTexture(shadowW / (shadowW + under), Math.min(0.45, (extraFlapCornerR * 1.4) / dimSpan)),
+        opacity: THREE.MathUtils.clamp(config.foldShadowStrength ?? 0.7, 0, 1),
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const shadow = new THREE.Mesh(geo, mat);
+      shadow.name = 'BookFoldContactShadow';
+      shadow.position.z = -flapT - 0.015 + dispLift + 0.004;
+      shadow.renderOrder = 3;
+      shadow.visible = openAngle < 0.04 && (config.foldShadowStrength ?? 0.7) > 0;
+      flapGroup.add(shadow);
+    }
+
     // Surface-conforming perimeter saddle-stitching hugging the curved extra flap
     if (config.stitchEnabled) {
       const flapStitch = buildCurvedFlapStitchGroup(
@@ -2793,14 +2843,15 @@ export function buildBookModel(
         : null;
     let cordTexMap: THREE.Texture | null = null;
     if (rawCordMap) {
-      cordTexMap = trackTex(rawCordMap.clone());
-      if (rawCordMap.image) cordTexMap.image = rawCordMap.image;
       const cl = config.cordLayerTransform;
+      const fxC = layerFxTexture(rawCordMap, cl)!;
+      cordTexMap = trackTex(fxC.clone());
+      if (fxC.image) cordTexMap.image = fxC.image;
       const rep = THREE.MathUtils.clamp(100 / Math.max(15, cl?.scalePct ?? 100), 0.25, 10);
       cordTexMap.wrapS = cl?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
       cordTexMap.wrapT = cl?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
       cordTexMap.repeat.set(cl?.flipX ? -rep * (isWide ? 1 : 4) : rep * (isWide ? 1 : 4), cl?.flipY ? -rep : rep);
-      cordTexMap.offset.set((cl?.flipX ? 1 : 0) + ((cl?.overlapPct ?? 0) / 100) * 0.5, cl?.flipY ? 1 : 0);
+      cordTexMap.offset.set((cl?.flipX ? 1 : 0), cl?.flipY ? 1 : 0);
       cordTexMap.needsUpdate = true;
     }
 
@@ -2818,7 +2869,7 @@ export function buildBookModel(
       cordBumpMap.wrapS = cb?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
       cordBumpMap.wrapT = cb?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
       cordBumpMap.repeat.set(cb?.flipX ? -repB * (isWide ? 1 : 6) : repB * (isWide ? 1 : 6), cb?.flipY ? -repB : repB);
-      cordBumpMap.offset.set((cb?.flipX ? 1 : 0) + ((cb?.overlapPct ?? 0) / 100) * 0.5, cb?.flipY ? 1 : 0);
+      cordBumpMap.offset.set((cb?.flipX ? 1 : 0), cb?.flipY ? 1 : 0);
       cordBumpMap.needsUpdate = true;
     }
 

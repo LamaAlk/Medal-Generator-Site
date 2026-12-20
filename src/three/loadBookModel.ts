@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { layerFxTexture } from './layerFx';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -647,14 +648,15 @@ export function buildLoadedBookAssembly(
   let finalObjAlbedo: THREE.Texture | null = albedoMap;
   if (albedoMap && config.colorLayerTransform) {
     const ct = config.colorLayerTransform;
-    finalObjAlbedo = trackTex(albedoMap.clone());
-    if (albedoMap.image) finalObjAlbedo.image = albedoMap.image;
+    const fxA = layerFxTexture(albedoMap, ct)!;
+    finalObjAlbedo = trackTex(fxA.clone());
+    if (fxA.image) finalObjAlbedo.image = fxA.image;
     const repC = THREE.MathUtils.clamp(100 / Math.max(15, ct.scalePct ?? 100), 0.25, 5);
     finalObjAlbedo.wrapS = ct.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     finalObjAlbedo.wrapT = ct.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     finalObjAlbedo.repeat.set(ct.flipX ? -repC : repC, ct.flipY ? -repC : repC);
     finalObjAlbedo.offset.set(
-      (ct.flipX ? 1 : 0) + ((ct.overlapPct ?? 0) / 100) * 0.5,
+      (ct.flipX ? 1 : 0),
       ct.flipY ? 1 : 0
     );
     finalObjAlbedo.needsUpdate = true;
@@ -670,15 +672,16 @@ export function buildLoadedBookAssembly(
       : null;
   let suedeTexMap: THREE.Texture | null = null;
   if (rawSuedeTex) {
-    suedeTexMap = trackTex(rawSuedeTex.clone());
-    if (rawSuedeTex.image) suedeTexMap.image = rawSuedeTex.image;
     const st = config.suedeLayerTransform;
+    const fxS = layerFxTexture(rawSuedeTex, st)!;
+    suedeTexMap = trackTex(fxS.clone());
+    if (fxS.image) suedeTexMap.image = fxS.image;
     const repS = THREE.MathUtils.clamp(100 / Math.max(15, st?.scalePct ?? 100), 0.25, 5);
     suedeTexMap.wrapS = st?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     suedeTexMap.wrapT = st?.mirrorMode ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     suedeTexMap.repeat.set(st?.flipX ? -repS : repS, st?.flipY ? -repS : repS);
     suedeTexMap.offset.set(
-      (st?.flipX ? 1 : 0) + ((st?.overlapPct ?? 0) / 100) * 0.5,
+      (st?.flipX ? 1 : 0),
       st?.flipY ? 1 : 0
     );
     suedeTexMap.needsUpdate = true;

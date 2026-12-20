@@ -110,6 +110,8 @@ export interface BookConfig {
   extraFlapCornerMm?: number;
   /** Extra flap organic flare/lift at top & bottom edges (0 .. 100%, default 50) */
   extraFlapFlarePct?: number;
+  /** «ظل تحت الطيّة»: contact shadow under the flap's fold, 0–1 (default 0.7) */
+  foldShadowStrength?: number;
   /** Show contrasting inner suede lining on the underside of the extra flap */
   extraFlapSuedeVisible?: boolean;
   /** Cover opening angle 0 (closed) .. 1 (flat open 180°) */

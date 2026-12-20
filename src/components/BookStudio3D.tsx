@@ -1756,6 +1756,15 @@ export function BookStudio3D({
                           unit="%"
                           onChange={(v) => updateConfig({ extraFlapFlarePct: v })}
                         />
+                        <RangeRow
+                          label="ظل تحت الطيّة"
+                          value={Math.round((bookConfig.foldShadowStrength ?? 0.7) * 100)}
+                          min={0}
+                          max={100}
+                          step={5}
+                          unit="%"
+                          onChange={(v) => updateConfig({ foldShadowStrength: v / 100 })}
+                        />
                         <ToggleRow
                           label="بطانة شامواه داخلية"
                           checked={bookConfig.extraFlapSuedeVisible !== false}

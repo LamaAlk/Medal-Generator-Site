@@ -41,8 +41,7 @@ export function applyLayerTransformToTexture(
   tex.wrapT = wrap;
   tex.repeat.set(rx, ry);
 
-  const overlapShift = (THREE.MathUtils.clamp(t.overlapPct, 0, 100) / 100) * 0.5;
-  tex.offset.set(t.flipX ? 1 + overlapShift : overlapShift, t.flipY ? 1 : 0);
+  tex.offset.set(t.flipX ? 1 : 0, t.flipY ? 1 : 0);
   tex.needsUpdate = true;
 }
 
@@ -139,7 +138,7 @@ export const LayerTransformPanel: React.FC<{
             />
           </label>
           <label
-            title="نسبة التداخل (%)"
+            title="نسبة الشفافية (%)"
             className="flex items-center gap-1 rounded-md border border-[#1C1917]/15 bg-white px-1.5 py-0.5 text-[#1C1917]"
           >
             <OverlapPctIcon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
@@ -157,7 +156,7 @@ export const LayerTransformPanel: React.FC<{
 
         <div className="flex items-center gap-1">
           <label
-            title="نسبة شفافية الحواف (%)"
+            title="مدى زحف الشفافية في أطراف الخامة عند التكرار لدعم التداخل (%)"
             className="flex flex-1 min-w-0 items-center gap-1 rounded-md border border-[#1C1917]/15 bg-white px-1.5 py-0.5 text-[#1C1917]"
           >
             <EdgeFadePctIcon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
