@@ -257,6 +257,7 @@ export function BookStudio3D({
   const cordTexInputRef = useRef<HTMLInputElement | null>(null);
   const cordBumpInputRef = useRef<HTMLInputElement | null>(null);
   const extraReliefInputRef = useRef<HTMLInputElement | null>(null);
+  const bumpTexInputRef = useRef<HTMLInputElement | null>(null);
   const [unfoldedEditorOpen, setUnfoldedEditorOpen] = useState(false);
   const matTexTargetRef = useRef<{ mat: THREE.Material; slot: MaterialTextureSlot; id: string } | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -2430,6 +2431,26 @@ export function BookStudio3D({
             <div className="space-y-3">
               {/* Hidden inputs for quick card thumbnail uploads */}
               <input
+                ref={bumpTexInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setPrecisionReliefActive(false);
+                  precisionReliefActiveRef.current = false;
+                  updateConfig({
+                    alphaEnabled: true,
+                    bumpId: `custom-bump-${Date.now()}`,
+                    bumpUrl: URL.createObjectURL(file),
+                    bumpScale: bookConfig.bumpScale > 0.004 ? bookConfig.bumpScale : 0.025,
+                  });
+                  notify('تم تحديث صورة طبقة التضاريس');
+                  e.target.value = '';
+                }}
+              />
+              <input
                 ref={colorTexInputRef}
                 type="file"
                 accept="image/*"
@@ -2687,7 +2708,7 @@ export function BookStudio3D({
                       bumpRepeat: Number((100 / Math.max(20, next.scalePct)).toFixed(2)),
                     })
                   }
-                  onPreviewClick={() => reliefFileInputRef.current?.click()}
+                  onPreviewClick={() => bumpTexInputRef.current?.click()}
                   previewTitle="اضغط لرفع صورة طبقة التضاريس الأولى"
                 />
 
