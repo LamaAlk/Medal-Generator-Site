@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --legacy-peer-deps --no-audit --no-fund
-      - run: npx tsc --noEmit 2>&1 | grep -E "layerFx|buildBookModel|loadBookModel|LayerTransform|BookStudio3D.tsx\(18|bookPresets" ; true
+      - run: npx tsc --noEmit 2>&1 | grep -E "layerFx|buildBookModel|loadBookModel|LayerTransform|BookStudio3D.tsx\(18|bookPresets" || echo "no type errors in changed files"
       - run: npm run build
         env:
           VITE_BASE: /Medal-Generator-Site/
