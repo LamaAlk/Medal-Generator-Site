@@ -484,6 +484,7 @@ export function InteractiveViewer3D({
   });
   const [strapNone, setStrapNone] = useState(false);
   // «الريزن»: glass-like cast resin with a chosen tint and tint strength
+  const [darkStage, setDarkStage] = useState(false);
   const [resin, setResin] = useState<{ on: boolean; color: string; opacity: number }>({ on: false, color: '#E9A6B8', opacity: 45 });
   const [gapReport, setGapReport] = useState<string | null>(null);
   // «إخفاء» a layer without deleting it
@@ -1819,7 +1820,7 @@ export function InteractiveViewer3D({
   // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
   useEffect(() => {
     const scene = sceneRef.current, kl = keyLightRef.current;
-    if (!scene || !resin.on) return;
+    if (!scene || !(resin.on || darkStage)) return;
     const plinth = scene.getObjectByName('StagePlinth'), contact = scene.getObjectByName('StageContactShadow');
     const floor = scene.getObjectByName('StageFloor') as THREE.Mesh | undefined;
     const prevBg = scene.background, prevKl = kl?.position.clone();
@@ -1857,7 +1858,7 @@ export function InteractiveViewer3D({
       requestRenderRef.current?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resin.on, studioMode, proceduralStats, sculptStats]);
+  }, [resin.on, darkStage, studioMode, proceduralStats, sculptStats]);
 
   // the resin's reflection image (striped studio softboxes), wrapped round the medal as its environment
   const resinEnvRef = useRef<THREE.Texture | null>(null);
@@ -2536,6 +2537,16 @@ export function InteractiveViewer3D({
 
         {/* Top-right corner actions: undo + save to the medal library */}
         <div className="absolute top-[4.6rem] right-5 z-20 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setDarkStage((v) => !v)}
+            title="خلفية غامقة متدرجة مع أرضية وظل من أعلى يسار أمامي"
+            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold shadow-sm cursor-pointer ${
+              darkStage || resin.on ? 'bg-[#2A2A2E] text-white' : 'bg-white/90 text-[#1C1917] hover:bg-white'
+            }`}
+          >
+            خلفية غامقة
+          </button>
           <button
             type="button"
             onClick={handleUndo}
