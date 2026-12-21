@@ -953,6 +953,7 @@ export function BookStudio3D({
     cordBumpUrl: bookConfig.cordBumpUrl ?? null,
     cordBumpEnabled: bookConfig.cordBumpEnabled !== false,
     cordBumpScale: bookConfig.cordBumpScale ?? 0.7,
+    cordBumpRepeatByLength: Boolean(bookConfig.cordBumpRepeatByLength),
     cordBumpInvert: Boolean(bookConfig.cordBumpInvert),
     cordBumpTransform: bookConfig.cordBumpTransform ?? null,
     strapWidthMm: bookConfig.strapWidthMm,
@@ -3505,6 +3506,11 @@ export function BookStudio3D({
                   />
 
                   <div className="space-y-1.5">
+                    <ToggleRow
+                      label="كرّر التضاريس بمقدار طول الخيط (بنسب الصورة)"
+                      checked={Boolean(bookConfig.cordBumpRepeatByLength)}
+                      onChange={(v) => updateConfig({ cordBumpRepeatByLength: v })}
+                    />
                     <RangeRow
                       label="عمق تضاريس الغالق"
                       value={bookConfig.cordBumpScale ?? 0.7}

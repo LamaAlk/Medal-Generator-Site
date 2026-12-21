@@ -213,6 +213,8 @@ export interface BookConfig {
   cordBumpEnabled?: boolean;
   cordBumpScale?: number;
   cordBumpInvert?: boolean;
+  /** repeat the cord relief image along the cord by its own proportions (as many times as the cord is long) */
+  cordBumpRepeatByLength?: boolean;
   cordBumpTransform?: BookLayerTransform;
   /** Hardware accessories */
   hardwareFinish: BookHardwareFinish;
@@ -762,6 +764,66 @@ export const BOOK_PRESETS: BookStylePreset[] = [
       brassPlateEnabled: false,
       stitchEnabled: false,
       stitchColorHex: '#D8AF56',
+      paperId: 'cream',
+      paperUrl: '/assets/aistudio/paper_cream_9f8a938f.jpg',
+      paperEdgeHex: '#EAE0CE',
+      deckleEdges: false,
+      ribbonEnabled: true,
+      ribbonColorHex: '#6B2D29',
+    },
+  },
+  {
+    // custom layout from her dieline: back 20 × 26 · spine 4 × 26 · front 20 × 26 · side flap ≈ 13 × 26 cm,
+    // 2 mm leather, 2.5 mm cord with the twisted-rope alpha relief repeated along its length
+    id: 'custom-dieline-20x26',
+    nameAr: 'مخطط خاص 20×26',
+    subtitleAr: 'خلفي وأمامي 20×26 · كعب 4 سم · لسان جانبي · خيط 2.5 مم مبروم',
+    thumbnailUrl: '/assets/aistudio/68b24fab31dc374aed92e78976080fc8_280ff55b.jpg',
+    accentHex: '#1B5E7E',
+    structureKind: 'extra-flap',
+    materialLabelAr: 'جلد',
+    config: {
+      sizePresetId: 'A4',
+      widthMm: 200,
+      heightMm: 260,
+      thicknessMm: 40,
+      cornerRoundness: 30,
+      coverThicknessMm: 2,
+      flapStyle: 'band_wrap',
+      extraFlapEnabled: true,
+      extraFlapMode: 'right',
+      extraFlapWidthPct: 65,
+      extraFlapCornerMm: 10,
+      extraFlapFlarePct: 0,
+      extraFlapSuedeVisible: true,
+      openAmount: 0,
+      textureUrl: '/assets/aistudio/ee53f39b8c4c352a54e485777f9f42f5_a2630e50.jpg',
+      textureId: 'croc-oxblood',
+      coverColorHex: '#FFFFFF',
+      suedeColorHex: '#432024',
+      edgeColorHex: '#2B1114',
+      bumpUrl: '/assets/aistudio/6b7efafb67bd3493177493ded90b7dab_f5686f27_f5686f27.jpg',
+      bumpId: 'croc-scale',
+      bumpScale: 0.025,
+      roughness: 0.32,
+      clearcoat: 0.5,
+      cordEnabled: true,
+      cordStyle: 'cord',
+      cordColorHex: '#3B181B',
+      cordDiameterMm: 2.5,
+      cordBumpUrl: '/assets/aistudio/twisted-rope-alpha.png',
+      cordBumpEnabled: true,
+      cordBumpScale: 1.2,
+      cordBumpInvert: false,
+      cordBumpRepeatByLength: true,
+      strapWidthMm: 15,
+      cordOffsetYRatio: 0,
+      hardwareFinish: 'gold',
+      spineEyeletPairs: 0,
+      rivetsEnabled: false,
+      brassPlateEnabled: false,
+      stitchEnabled: true,
+      stitchColorHex: '#EFE2CB',
       paperId: 'cream',
       paperUrl: '/assets/aistudio/paper_cream_9f8a938f.jpg',
       paperEdgeHex: '#EAE0CE',
@@ -1396,6 +1458,17 @@ export function applyStructurePreset(current: BookConfig, preset: BookStylePrese
     stitchEnabled: next.stitchEnabled,
     deckleEdges: next.deckleEdges,
     ribbonEnabled: next.ribbonEnabled,
+    // a layout that names its own leather thickness / cord relief brings them along
+    ...(next.coverThicknessMm !== undefined ? { coverThicknessMm: next.coverThicknessMm } : {}),
+    ...(next.cordBumpUrl
+      ? {
+          cordBumpUrl: next.cordBumpUrl,
+          cordBumpEnabled: next.cordBumpEnabled ?? true,
+          cordBumpScale: next.cordBumpScale ?? current.cordBumpScale,
+          cordBumpInvert: next.cordBumpInvert ?? false,
+          cordBumpRepeatByLength: Boolean(next.cordBumpRepeatByLength),
+        }
+      : { cordBumpRepeatByLength: false }),
   };
 }
 

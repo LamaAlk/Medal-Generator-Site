@@ -3243,6 +3243,17 @@ export function buildBookModel(
 
         const loopCurve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.25);
         const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, 220, cordRad, 28, true));
+        // «كرّر التضاريس بمقدار طوله»: the relief image keeps its own proportions along the cord — one tile spans
+        // (image width / height) × the cord's circumference, repeated as many times as the cord is long
+        if (cordBumpMap && config.cordBumpRepeatByLength) {
+          const im = cordBumpMap.image as { width?: number; height?: number } | undefined;
+          const aspect = im?.width && im?.height ? im.width / im.height : 17;
+          const tile = aspect * Math.PI * cordRad * 2;
+          const n = Math.max(1, loopCurve.getLength() / Math.max(1e-4, tile));
+          cordBumpMap.repeat.set(n, 1);
+          cordBumpMap.offset.set(0, 0);
+          cordBumpMap.needsUpdate = true;
+        }
         const tubeMesh = new THREE.Mesh(tubeGeo, cordMat);
         tubeMesh.castShadow = true;
         tubeMesh.receiveShadow = true;
