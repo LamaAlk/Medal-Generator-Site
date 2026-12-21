@@ -2486,8 +2486,26 @@ export function InteractiveViewer3D({
       }
     }
     setShadowReach(Math.max(8, (Math.max(built.bookWidth, built.bookHeight) / sN) * 0.8));
+    // the book stands on the floor: drop the floor to the book's foot and put the medal plinth away
+    const floor = scene.getObjectByName('StageFloor'), plinth = scene.getObjectByName('StagePlinth'), contact = scene.getObjectByName('StageContactShadow');
+    const prevFloorY = floor?.position.y;
+    const mr = getActiveExportTarget();
+    if (floor && mr) {
+      mr.updateMatrixWorld(true);
+      group.matrix.multiplyMatrices(mr.matrixWorld, M);
+      group.updateMatrixWorld(true);
+      const footY = new THREE.Vector3().setFromMatrixPosition(built.root.matrixWorld).y - (built.bookHeight * 0.5) / sN;
+      floor.position.y = footY - 0.01;
+    }
+    if (plinth) plinth.visible = false;
+    if (contact) contact.visible = false;
     requestRenderRef.current?.();
-    return () => disposeBookPreview();
+    return () => {
+      disposeBookPreview();
+      if (floor && prevFloorY !== undefined) floor.position.y = prevFloorY;
+      if (plinth) plinth.visible = true;
+      if (contact) contact.visible = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showBook, bookConfig, mountOpts, studioMode, proceduralStats, sculptStats]);
 
