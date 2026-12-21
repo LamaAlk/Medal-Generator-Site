@@ -3263,9 +3263,12 @@ export function buildBookModel(
           const dm = trackMat((cordMat as THREE.MeshPhysicalMaterial).clone()); // displaced copy for the rope only
           tubeMat = dm;
           dm.displacementMap = cordBumpMap;
-          dm.displacementScale = cordRad * 0.55 * Math.max(0.3, cordBumpStrength);
-          dm.displacementBias = -cordRad * 0.3 * Math.max(0.3, cordBumpStrength);
-          dm.bumpScale = 0.09 * cordBumpStrength * cordBumpSign;
+          dm.displacementScale = cordRad * 0.9 * Math.max(0.3, cordBumpStrength);
+          dm.displacementBias = -cordRad * 0.5 * Math.max(0.3, cordBumpStrength);
+          dm.bumpScale = 0.2 * cordBumpStrength * cordBumpSign;
+          // the grooves between the strands sit in shadow: the same image darkens them, so the twist reads clearly
+          dm.aoMap = cordBumpMap;
+          dm.aoMapIntensity = 1.15;
           dm.needsUpdate = true;
         }
         const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
