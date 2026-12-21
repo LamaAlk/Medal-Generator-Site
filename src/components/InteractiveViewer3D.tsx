@@ -496,6 +496,34 @@ export function InteractiveViewer3D({
   const [strapNone, setStrapNone] = useState(false);
   // «الريزن»: glass-like cast resin with a chosen tint and tint strength
   const [darkStage, setDarkStage] = useState(false);
+  // «مقاس الشكل»: she picks the height in cm, the width follows in proportion (thickness unchanged)
+  const [sizeCm, setSizeCm] = useState<{ on: boolean; h: number }>({ on: false, h: 6 });
+  const [sizeInfo, setSizeInfo] = useState<{ wCm: number; hCm: number } | null>(null);
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const sc = root.scale.clone(), rot = root.rotation.clone();
+    root.scale.set(1, 1, 1);
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.attributes?.position || m.name === 'HangRing') return;
+      let q: THREE.Object3D | null = m, shown = true;
+      while (q) { if (!q.visible) shown = false; q = q.parent; }
+      if (shown) box.union(new THREE.Box3().setFromObject(m));
+    });
+    root.rotation.copy(rot);
+    if (box.isEmpty()) { root.scale.copy(sc); return; }
+    const hU = box.max.y - box.min.y, wU = box.max.x - box.min.x;
+    const k = sizeCm.on ? (sizeCm.h * 10 * KEYCHAIN_UNITS_PER_MM) / Math.max(1e-6, hU) : 1;
+    root.scale.set(k, k, 1);
+    root.updateMatrixWorld(true);
+    setSizeInfo({ wCm: (wU * k) / KEYCHAIN_UNITS_PER_MM / 10, hCm: (hU * k) / KEYCHAIN_UNITS_PER_MM / 10 });
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizeCm, studioMode, proceduralStats, sculptStats, strapNone, mountOpts.noRings]);
   // «الظلال الذكية» (same idea as the book generator): hollows darken, ridges brighten, read from the relief
   const [smartShade, setSmartShade] = useState<{ on: boolean; str: number }>({ on: false, str: 100 });
   // «تغميق وحرق الحواف والتفاصيل» — strongest look on brown leathers
@@ -2903,6 +2931,39 @@ export function InteractiveViewer3D({
                   ))}
                 </div>
               )}
+            </section>
+
+            {/* «مقاس الشكل» — chosen first: height in cm, width follows */}
+            <section className="rounded-2xl bg-white p-3.5 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-[#1C1917]">مقاس الشكل</h2>
+                {sizeInfo && (
+                  <span className="text-[10px] tabular-nums text-[#57534E]">
+                    {sizeInfo.wCm.toFixed(1)} × {sizeInfo.hCm.toFixed(1)} سم (عرض × ارتفاع)
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="flex items-center gap-1.5 text-[11px] text-[#44403C] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sizeCm.on}
+                    onChange={(e) => setSizeCm((v) => ({ ...v, on: e.target.checked }))}
+                    className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
+                  />
+                  <span>الارتفاع</span>
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  step={0.5}
+                  value={sizeCm.h}
+                  onChange={(e) => setSizeCm({ on: true, h: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })}
+                  className="w-16 rounded-md bg-[#F3F0EA] px-2 py-1 text-[11px] font-semibold tabular-nums outline-none"
+                />
+                <span className="text-[11px] text-[#57534E]">سم — والعرض يتناسب تلقائياً</span>
+              </div>
             </section>
 
             {/* 1. Mode & Source Card */}
