@@ -1826,25 +1826,27 @@ export function InteractiveViewer3D({
     const prevBg = scene.background, prevKl = kl?.position.clone();
     const fMat = floor?.material as THREE.MeshStandardMaterial | undefined;
     const prevFloor = floor ? { y: floor.position.y, color: fMat!.color.clone(), rough: fMat!.roughness } : null;
+    // ZBrush-style document backdrop: soft charcoal glow high in the middle, falling off to near-black at the edges
     const cv = document.createElement('canvas');
-    cv.width = 16; cv.height = 512;
+    cv.width = 512; cv.height = 512;
     const g = cv.getContext('2d')!;
-    const grd = g.createLinearGradient(0, 0, 0, 512);
-    grd.addColorStop(0, '#3A3A40');
-    grd.addColorStop(0.55, '#1C1C20');
-    grd.addColorStop(1, '#09090B');
-    g.fillStyle = grd; g.fillRect(0, 0, 16, 512);
+    g.fillStyle = '#0B0B0B'; g.fillRect(0, 0, 512, 512);
+    const grd = g.createRadialGradient(256, 170, 10, 256, 230, 420);
+    grd.addColorStop(0, '#4A4A4A');
+    grd.addColorStop(0.45, '#2A2A2A');
+    grd.addColorStop(1, '#0A0A0A');
+    g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
     const bg = new THREE.CanvasTexture(cv);
     bg.colorSpace = THREE.SRGBColorSpace;
     scene.background = bg;
     if (plinth) plinth.visible = false;
     if (contact) contact.visible = false;
     const root = getActiveExportTarget();
+    const shadowOnly = new THREE.ShadowMaterial({ opacity: 0.55 });
     if (floor && fMat) {
       const minY = root ? new THREE.Box3().setFromObject(root).min.y : -3.37;
       floor.position.y = minY - 0.002;
-      fMat.color.set('#141416');
-      fMat.roughness = 0.55;
+      floor.material = shadowOnly; // only the cast shadow shows; the ground melts into the backdrop
     }
     if (kl) kl.position.set(-5.5, 7.5, 6.5); // upper-left, in front
     requestRenderRef.current?.();
@@ -1853,7 +1855,8 @@ export function InteractiveViewer3D({
       bg.dispose();
       if (plinth) plinth.visible = true;
       if (contact) contact.visible = true;
-      if (floor && fMat && prevFloor) { floor.position.y = prevFloor.y; fMat.color.copy(prevFloor.color); fMat.roughness = prevFloor.rough; }
+      if (floor && fMat && prevFloor) { floor.position.y = prevFloor.y; floor.material = fMat; fMat.color.copy(prevFloor.color); fMat.roughness = prevFloor.rough; }
+      shadowOnly.dispose();
       if (kl && prevKl) kl.position.copy(prevKl);
       requestRenderRef.current?.();
     };
