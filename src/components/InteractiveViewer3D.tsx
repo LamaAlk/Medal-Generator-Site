@@ -2463,17 +2463,24 @@ export function InteractiveViewer3D({
       mroot.updateMatrixWorld(true);
       group.matrix.multiplyMatrices(mroot.matrixWorld, M);
       group.updateMatrixWorld(true);
-      const sph = new THREE.Box3().setFromObject(built.root).getBoundingSphere(new THREE.Sphere());
+      // the book's own size (not its bounding box: the model carries large helper planes)
+      const sph = new THREE.Sphere(
+        new THREE.Vector3().setFromMatrixPosition(built.root.matrixWorld),
+        (0.5 * Math.hypot(built.bookWidth * 2, built.bookHeight, built.bookThickness)) / sN
+      );
       preBookViewRef.current = { pos: cam.position.clone(), target: ctl.target.clone() };
       const fov = THREE.MathUtils.degToRad(cam.fov) / 2;
       const dist = (sph.radius / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * cam.aspect)))) * 1.08;
       const dir = cam.position.clone().sub(ctl.target).normalize();
+      if (!Number.isFinite(dist) || !Number.isFinite(sph.center.x) || dir.lengthSq() < 0.5) { preBookViewRef.current = null; }
+      else {
       ctl.maxDistance = Math.max(42, dist * 1.6);
       cam.far = Math.max(80, dist * 4);
       cam.updateProjectionMatrix();
       ctl.target.copy(sph.center);
       cam.position.copy(sph.center).addScaledVector(dir, dist);
       ctl.update();
+      }
     }
     setShadowReach(Math.max(8, (Math.max(built.bookWidth, built.bookHeight) / sN) * 0.8));
     requestRenderRef.current?.();
