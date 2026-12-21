@@ -105,6 +105,7 @@ import { buildBookModel, type BuiltBookAssembly } from '../three/buildBookModel'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { saveMedal } from '../medalLibrary';
 import { findLayerGaps } from '../three/layerGaps';
+import { applySmartShade } from '../three/smartShade';
 
 export interface MountedMedallionPayload {
   nameAr: string;
@@ -485,6 +486,8 @@ export function InteractiveViewer3D({
   const [strapNone, setStrapNone] = useState(false);
   // «الريزن»: glass-like cast resin with a chosen tint and tint strength
   const [darkStage, setDarkStage] = useState(false);
+  // «الظلال الذكية» (same idea as the book generator): hollows darken, ridges brighten, read from the relief
+  const [smartShade, setSmartShade] = useState<{ on: boolean; str: number }>({ on: false, str: 100 });
   const [resin, setResin] = useState<{ on: boolean; color: string; opacity: number }>({ on: false, color: '#E9A6B8', opacity: 45 });
   const [gapReport, setGapReport] = useState<string | null>(null);
   // «إخفاء» a layer without deleting it
@@ -1863,6 +1866,17 @@ export function InteractiveViewer3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resin.on, darkStage, studioMode, proceduralStats, sculptStats]);
 
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const t = window.setTimeout(() => {
+      applySmartShade(root, KEYCHAIN_UNITS_PER_MM, smartShade.on, smartShade.str / 100);
+      requestRenderRef.current?.();
+    }, 30);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [smartShade, studioMode, proceduralStats, sculptStats, curve, resin, procOffsets, sculptOffsets, palette, metalId, materialEdition]);
+
   // the resin's reflection image (striped studio softboxes), wrapped round the medal as its environment
   const resinEnvRef = useRef<THREE.Texture | null>(null);
   const [resinEnvReady, setResinEnvReady] = useState(0);
@@ -2541,6 +2555,27 @@ export function InteractiveViewer3D({
 
         {/* Top-right corner actions: undo + save to the medal library */}
         <div className="absolute top-[4.6rem] right-5 z-20 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSmartShade((s) => ({ ...s, on: !s.on }))}
+            title="الظلال الذكية: تغميق التجاويف وإضاءة البروزات من التضاريس نفسها (مثل مولّد الكتب)"
+            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold shadow-sm cursor-pointer ${
+              smartShade.on ? 'bg-[#7D3F4B] text-white' : 'bg-white/90 text-[#1C1917] hover:bg-white'
+            }`}
+          >
+            الظلال الذكية
+          </button>
+          {smartShade.on && (
+            <input
+              type="range"
+              min={0}
+              max={150}
+              value={smartShade.str}
+              title={`قوة الظلال الذكية ${smartShade.str}%`}
+              onChange={(e) => setSmartShade((s) => ({ ...s, str: Number(e.target.value) }))}
+              className="w-20 accent-[#7D3F4B] cursor-pointer"
+            />
+          )}
           <button
             type="button"
             onClick={() => setDarkStage((v) => !v)}
