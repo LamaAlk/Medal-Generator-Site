@@ -505,6 +505,9 @@ export function InteractiveViewer3D({
   const bookPreviewRef = useRef<{ group: THREE.Group; M: THREE.Matrix4; built: BuiltBookAssembly } | null>(null);
   const activeRootFnRef = useRef<() => THREE.Object3D | null>(() => null);
   const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const viewCamRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const viewControlsRef = useRef<OrbitControls | null>(null);
+  const preBookViewRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const strapFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1115,6 +1118,8 @@ export function InteractiveViewer3D({
     controls.minDistance = 2.8;
     controls.maxDistance = 42;
     controls.update();
+    viewCamRef.current = camera;
+    viewControlsRef.current = controls;
 
     let lockedPolarAngle = controls.getPolarAngle();
     controls.minPolarAngle = lockedPolarAngle;
@@ -2399,6 +2404,8 @@ export function InteractiveViewer3D({
       c.updateProjectionMatrix();
     };
     if (!showBook || !bookConfig || !scene) {
+      const cam = viewCamRef.current, ctl = viewControlsRef.current, pv = preBookViewRef.current;
+      if (cam && ctl && pv) { cam.position.copy(pv.pos); ctl.target.copy(pv.target); ctl.update(); preBookViewRef.current = null; }
       setShadowReach(6);
       requestRenderRef.current?.();
       return;
@@ -2439,6 +2446,25 @@ export function InteractiveViewer3D({
     });
     scene.add(group);
     bookPreviewRef.current = { group, M, built };
+
+    // frame the whole book: pull the camera back along its current line of sight until the book fits
+    const cam = viewCamRef.current, ctl = viewControlsRef.current, mroot = getActiveExportTarget();
+    if (cam && ctl && mroot) {
+      mroot.updateMatrixWorld(true);
+      group.matrix.multiplyMatrices(mroot.matrixWorld, M);
+      group.updateMatrixWorld(true);
+      const sph = new THREE.Box3().setFromObject(built.root).getBoundingSphere(new THREE.Sphere());
+      if (!preBookViewRef.current) preBookViewRef.current = { pos: cam.position.clone(), target: ctl.target.clone() };
+      const fov = THREE.MathUtils.degToRad(cam.fov) / 2;
+      const dist = (sph.radius / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * cam.aspect)))) * 1.08;
+      const dir = cam.position.clone().sub(ctl.target).normalize();
+      ctl.maxDistance = Math.max(42, dist * 1.6);
+      cam.far = Math.max(80, dist * 4);
+      cam.updateProjectionMatrix();
+      ctl.target.copy(sph.center);
+      cam.position.copy(sph.center).addScaledVector(dir, dist);
+      ctl.update();
+    }
     setShadowReach(Math.max(8, (Math.max(built.bookWidth, built.bookHeight) / sN) * 0.8));
     requestRenderRef.current?.();
     return () => disposeBookPreview();
