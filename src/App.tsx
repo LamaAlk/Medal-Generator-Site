@@ -105,7 +105,7 @@ export default function App() {
     setMountedCharms((prev) => [...prev, newItem]);
     // Make sure the book cover is closed enough to immediately display the mounted charm cleanly
     if (bookConfig.openAmount >= 0.18 && payload.recommendedAttach !== 'cover-pin') {
-      setBookConfig((prev) => ({ ...prev, openAmount: 0 }));
+      setBookConfig((prev) => ({ ...prev, openAmount: 0, ...(payload.replaceBookStrap ? { cordEnabled: false } : {}) }));
     }
     setViewMode('books');
   };

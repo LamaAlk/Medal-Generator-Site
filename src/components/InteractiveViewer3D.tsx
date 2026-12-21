@@ -117,6 +117,8 @@ export interface MountedMedallionPayload {
   offsetXRatio?: number;
   offsetYMm?: number;
   scalePercent?: number;
+  /** «شريط الميدالية بدل شريط الكتاب»: the book's own strap/cord is taken off */
+  replaceBookStrap?: boolean;
 }
 
 type MountAttach = 'cord-dual' | 'cord-top' | 'cover-pin';
@@ -476,12 +478,19 @@ export function InteractiveViewer3D({
   bookConfig,
 }: InteractiveViewer3DProps) {
   // «إظهار الكتاب وخيارات التركيب»
-  const [showBook, setShowBook] = useState(false);
-  const [mountOpts, setMountOpts] = useState<{ attach: MountAttach | 'auto'; x: number; y: number; scale: number }>({
+  // the book comes along into the medal stage, so the medal is designed to fit how it will be mounted
+  const [showBook, setShowBook] = useState(true);
+  const [mountOpts, setMountOpts] = useState<{
+    attach: MountAttach | 'auto'; x: number; y: number; scale: number;
+    replaceStrap: boolean; noRings: boolean; hangRing: boolean;
+  }>({
     attach: 'auto',
     x: 0,
     y: 0,
     scale: 100,
+    replaceStrap: false,
+    noRings: false,
+    hangRing: false,
   });
   const [strapNone, setStrapNone] = useState(false);
   // «الريزن»: glass-like cast resin with a chosen tint and tint strength
@@ -1820,6 +1829,44 @@ export function InteractiveViewer3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curve, studioMode, proceduralStats, sculptStats]);
 
+  // «حلقة معلّقة»: a steel jump ring standing on top of the medal, for the book's cord to run through
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const old = root.getObjectByName('HangRing');
+    if (old) { old.parent?.remove(old); old.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); }
+    if (!mountOpts.hangRing) { requestRenderRef.current?.(); return; }
+    const rot = root.rotation.clone();
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const box = new THREE.Box3();
+    root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.attributes?.position) return;
+      let q: THREE.Object3D | null = m, shown = true;
+      while (q) { if (!q.visible) shown = false; q = q.parent; }
+      if (shown) box.union(new THREE.Box3().setFromObject(m));
+    });
+    root.rotation.copy(rot);
+    root.updateMatrixWorld(true);
+    if (box.isEmpty()) return;
+    const lb = box.applyMatrix4(inv);
+    const R = 4 * KEYCHAIN_UNITS_PER_MM, tube = 0.75 * KEYCHAIN_UNITS_PER_MM;
+    const metal = new THREE.MeshPhysicalMaterial({
+      color: materialEdition === 'metal' ? activeMetalPalette.swatchHex : '#C9CDD2',
+      metalness: 1, roughness: 0.2, clearcoat: 0.4,
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 18, 64), metal);
+    ring.name = 'HangRing';
+    ring.rotation.y = Math.PI / 2; // stands edge-on to the face, so the cord threads it side to side
+    ring.position.set((lb.min.x + lb.max.x) / 2, lb.max.y + R - tube * 0.6, (lb.min.z + lb.max.z) / 2);
+    ring.castShadow = true;
+    root.add(ring);
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mountOpts.hangRing, strapNone, studioMode, proceduralStats, sculptStats, materialEdition, metalId]);
+
   // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
   useEffect(() => {
     const scene = sceneRef.current, kl = keyLightRef.current;
@@ -1940,11 +1987,11 @@ export function InteractiveViewer3D({
   // «بلا»: no strap head at all
   useEffect(() => {
     assemblyRef.current?.setLayerDeleted('strapGroup', strapNone || Boolean(procDeleted.strapGroup));
-    assemblyRef.current?.setLayerDeleted('hardwareGroup', strapNone || Boolean(procDeleted.hardwareGroup));
+    assemblyRef.current?.setLayerDeleted('hardwareGroup', strapNone || mountOpts.noRings || Boolean(procDeleted.hardwareGroup));
     sculptedRef.current?.setLayerDeleted('strap', strapNone || Boolean(sculptDeleted.strap));
     requestRenderRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strapNone, proceduralStats, sculptStats]);
+  }, [strapNone, mountOpts.noRings, proceduralStats, sculptStats]);
 
   const handleResetStrapDims = () => {
     if (strapStyleRef.current === 'round-chain') {
@@ -2130,6 +2177,8 @@ export function InteractiveViewer3D({
   const mountAttach = (): MountAttach =>
     mountOpts.attach !== 'auto'
       ? mountOpts.attach
+      : mountOpts.hangRing
+        ? 'cord-top'
       : backPin.enabled
         ? 'cover-pin'
         : bookCordRef.current.enabled
@@ -2157,6 +2206,7 @@ export function InteractiveViewer3D({
       offsetXRatio: mountOpts.x / 100,
       offsetYMm: mountOpts.y,
       scalePercent: mountOpts.scale,
+      replaceBookStrap: mountOpts.replaceStrap,
     });
     flashExportStatus(
       activeBookName
@@ -2355,7 +2405,9 @@ export function InteractiveViewer3D({
     }
     const clone = prepareMountClone();
     if (!clone) return;
-    const built = buildBookModel({ ...bookConfig, openAmount: 0 }, maxAnisoRef.current, () => requestRenderRef.current?.());
+    const built = buildBookModel(
+      { ...bookConfig, openAmount: 0, ...(mountOpts.replaceStrap ? { cordEnabled: false } : {}) },
+      maxAnisoRef.current, () => requestRenderRef.current?.());
     const item = {
       id: 'preview', nameAr: '', source: 'custom', attachMode: mountAttach(),
       offsetXRatio: mountOpts.x / 100, offsetYMm: mountOpts.y, offsetZMm: 0,
@@ -4810,6 +4862,23 @@ export function InteractiveViewer3D({
                     </button>
                   ))}
                 </div>
+                {(
+                  [
+                    ['replaceStrap', 'شريط الميدالية بدل شريط الكتاب'],
+                    ['noRings', 'الشريط بدون حلقات معدنية'],
+                    ['hangRing', 'حلقة معلّقة فوق الميدالية يمرّ منها الخيط'],
+                  ] as Array<['replaceStrap' | 'noRings' | 'hangRing', string]>
+                ).map(([k, label]) => (
+                  <label key={k} className="flex items-center justify-between gap-2 text-[10px] text-[#44403C] cursor-pointer">
+                    <span>{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={mountOpts[k]}
+                      onChange={(e) => setMountOpts((o) => ({ ...o, [k]: e.target.checked }))}
+                      className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
+                    />
+                  </label>
+                ))}
                 {(
                   [
                     ['x', 'الموضع الأفقي', -45, 45, 1, '%'],
