@@ -2569,7 +2569,7 @@ export function InteractiveViewer3D({
         </div>
 
         {/* Top-right minimal title & live millimeter + polygon readout */}
-        <div className="pointer-events-none absolute top-4 right-5 z-10 text-right">
+        <div className={`pointer-events-none absolute top-4 right-5 z-10 text-right ${darkStage || resin.on ? '[&_p]:!text-[#E7E5E4]' : ''}`}>
           <p className="font-display text-lg font-bold text-[#1C1917]">
             {studioMode === 'sculpted'
               ? 'التشكيل المباشر من الصورة'
