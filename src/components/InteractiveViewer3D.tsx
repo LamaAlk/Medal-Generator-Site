@@ -1072,6 +1072,7 @@ export function InteractiveViewer3D({
     plinthMesh.position.set(0, -3.55, 0);
     plinthMesh.receiveShadow = true;
     plinthMesh.name = 'StagePlinth';
+    plinthMesh.visible = false; // «شيل الطاولة»: no table under the medal
     scene.add(plinthMesh);
 
     const shadowTex = createContactShadowTexture();
@@ -1096,7 +1097,9 @@ export function InteractiveViewer3D({
       roughness: 0.96,
       metalness: 0.0,
     });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    // no visible tabletop: the floor only catches the shadow
+    const floorMesh = new THREE.Mesh(floorGeo, new THREE.ShadowMaterial({ opacity: 0.22 }));
+    floorMat.dispose();
     floorMesh.position.y = -3.73;
     floorMesh.receiveShadow = true;
     floorMesh.name = 'StageFloor';
@@ -1946,7 +1949,7 @@ export function InteractiveViewer3D({
     return () => {
       scene.background = prevBg;
       bg.dispose();
-      if (plinth) plinth.visible = true;
+      if (plinth) plinth.visible = false;
       if (contact) contact.visible = true;
       if (floor && fMat && prevFloor) { floor.position.y = prevFloor.y; floor.material = fMat; fMat.color.copy(prevFloor.color); fMat.roughness = prevFloor.rough; }
       shadowOnly.dispose();
@@ -2540,7 +2543,7 @@ export function InteractiveViewer3D({
     return () => {
       disposeBookPreview();
       if (floor && prevFloorY !== undefined) floor.position.y = prevFloorY;
-      if (plinth) plinth.visible = true;
+      if (plinth) plinth.visible = false;
       if (contact) contact.visible = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
