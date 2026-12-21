@@ -51,10 +51,12 @@ export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: bo
   strength.value = on ? str : 0;
   root.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];
-  root.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh && m.visible) meshes.push(m); });
+  // every mesh gets the attribute (a hidden part shown later must not turn black); only visible ones shape the relief
+  root.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) meshes.push(m); });
+  const isShown = (o: THREE.Object3D) => { let q: THREE.Object3D | null = o; while (q) { if (!q.visible) return false; q = q.parent; } return true; };
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const box = new THREE.Box3();
-  meshes.forEach((m) => box.union(new THREE.Box3().setFromObject(m)));
+  meshes.forEach((m) => { if (isShown(m)) box.union(new THREE.Box3().setFromObject(m)); });
   if (box.isEmpty()) return;
   const lb = box.clone().applyMatrix4(inv);
   const cell = 0.25 * unitsPerMm;
@@ -68,10 +70,13 @@ export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: bo
   });
   if (on) {
     local.forEach(({ m, mat }) => {
+      if (!isShown(m)) return;
       const p = m.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(mat);
-        const x = Math.round((v.x - lb.min.x) * sx), y = Math.round((v.y - lb.min.y) * sy), k = y * W + x;
+        const x = Math.round((v.x - lb.min.x) * sx), y = Math.round((v.y - lb.min.y) * sy);
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const k = y * W + x;
         if (v.z / unitsPerMm > hgt[k]) hgt[k] = v.z / unitsPerMm;
       }
     });
@@ -103,7 +108,9 @@ export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: bo
       for (let i = 0; i < p.count; i++) {
         if (nn) { nrm.fromBufferAttribute(nn, i).applyMatrix3(nmat).normalize(); if (nrm.z < 0.2) continue; }
         v.fromBufferAttribute(p, i).applyMatrix4(mat);
-        const x = Math.round((v.x - lb.min.x) * sx), y = Math.round((v.y - lb.min.y) * sy), k = y * W + x;
+        const x = Math.round((v.x - lb.min.x) * sx), y = Math.round((v.y - lb.min.y) * sy);
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const k = y * W + x;
         const c = 0.65 * (hgt[k] - s1[k]) + 0.35 * (hgt[k] - s2[k]);
         a[i] = 0.4 + 0.85 * (0.5 + 0.5 * Math.tanh(c / 0.4));
       }
