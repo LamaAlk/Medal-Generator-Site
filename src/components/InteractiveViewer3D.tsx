@@ -2291,6 +2291,7 @@ export function InteractiveViewer3D({
     root.rotation.copy(rot);
     root.updateMatrixWorld(true);
     requestRenderRef.current?.();
+    gapFixRef.current = false;
     setGapReport(closed ? `ضُمّت الطبقات: سُدّ ${closed} فراغ مع الحفاظ على ترتيبها` : '✓ الطبقات متلاصقة أصلاً — لا فراغات');
   };
 
@@ -4193,6 +4194,16 @@ export function InteractiveViewer3D({
                   <Layers className="h-3.5 w-3.5 text-[#1C1917]" />
                   <h2 className="text-xs font-bold text-[#1C1917]">الطبقات والمغناطيس</h2>
                 </div>
+                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleMagnetAllLayers}
+                  title="مغناطيس: يتأكد من تلاصق كل الطبقات ويقرّبها من بعض فوراً مع الحفاظ على ترتيبها"
+                  aria-label="ضمّ كل الطبقات مغناطيسياً"
+                  className="flex h-6 w-6 items-center justify-center rounded-md bg-[#1C1917] text-white hover:bg-[#312D2A] cursor-pointer"
+                >
+                  <Magnet className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={handleResetLayers}
@@ -4200,6 +4211,7 @@ export function InteractiveViewer3D({
                 >
                   إعادة الضبط
                 </button>
+                </div>
               </div>
 
               {studioMode === 'procedural' && (
@@ -4223,15 +4235,6 @@ export function InteractiveViewer3D({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={handleMagnetAllLayers}
-                title="يزيل الفراغات بين كل الطبقات والعناصر ويقرّبها مغناطيسياً من بعض مع الحفاظ على ترتيبها"
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1C1917] px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-[#312D2A] cursor-pointer"
-              >
-                <Magnet className="h-3.5 w-3.5" />
-                <span>ضمّ كل الطبقات مغناطيسياً بلا فراغات</span>
-              </button>
               {gapReport && <p className="text-[10px] text-[#57534E]">{gapReport}</p>}
               <div className="flex flex-col gap-2">
                 {studioMode === 'procedural'
@@ -4797,14 +4800,6 @@ export function InteractiveViewer3D({
                     />
                   </label>
                 ))}
-                <button
-                  type="button"
-                  onClick={handleCheckLayerGaps}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-[#1C1917] hover:bg-[#F3F0EA] cursor-pointer"
-                >
-                  تأكّد من خلوّ الفراغات بين الطبقات
-                </button>
-                {gapReport && <p className="text-[10px] leading-relaxed text-[#57534E]">{gapReport}</p>}
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
