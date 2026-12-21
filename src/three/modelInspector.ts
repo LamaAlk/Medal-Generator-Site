@@ -97,7 +97,15 @@ function friendlyMeshName(raw: string, index: number): string {
     BookPageBlock: 'كتلة الصفحات',
     BookBookmarkRibbon: 'شريط الفاصل الحريري',
     BookBrassPlate: 'اللوحة المعدنية',
+    BookInnerSuede: 'البطانة الداخلية (شامواه)',
+    BookStitchThread: 'خيط التطريز',
+    BookCordLoop: 'خيط الإغلاق',
+    BookRingPlate: 'لوح سستة الحلق',
+    RingRivet: 'مسمار سستة الحلق',
+    BookForeEdgeWrapHinge: 'ثنية اللسان (السطح)',
+    BookForeEdgeWrapHingeCore: 'ثنية اللسان (القلب)',
   };
+  if (/^BookRing\d+$/.test(clean)) return `حلقة معدنية ${clean.replace('BookRing', '')}`;
   if (map[clean]) return map[clean];
   if (clean.startsWith('BookSpineEyelet_')) return `حلقة الكعب ${clean.split('_')[1] ?? ''}`;
   if (clean.startsWith('LoadedSpineEyelet_')) return `حلقة الكعب ${clean.split('_')[1] ?? ''}`;
@@ -141,6 +149,8 @@ function shouldSkipInspectorObject(obj: THREE.Object3D): boolean {
   while (curr) {
     if (curr.userData?.__isMountedCharmSlot) return true;
     if (curr.name?.startsWith('MountedCharm_')) return true;
+    // visual helpers drawn on the leather (soft shadows, needle holes, paper holes) are not parts of the book
+    if (['StitchShadow', 'StitchHoles', 'BookFoldContactShadow', 'RingPaperHole'].includes(curr.name)) return true;
     curr = curr.parent;
   }
   return false;

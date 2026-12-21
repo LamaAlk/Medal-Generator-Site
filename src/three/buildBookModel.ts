@@ -1494,6 +1494,7 @@ function buildPerimeterStitchGroup(
 
   const count = pts.length - 1;
   const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
+  inst.name = 'BookStitchThread';
   inst.castShadow = true;
   const dummy = new THREE.Object3D();
   const xf: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
@@ -1563,6 +1564,7 @@ function buildCurvedFlapStitchGroup(
 
   const count = pts3d.length - 1;
   const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
+  inst.name = 'BookStitchThread';
   inst.castShadow = true;
   const xf: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
   const dummy = new THREE.Object3D();
@@ -2354,6 +2356,7 @@ export function buildBookModel(
   const suedeGeo = trackGeo(new THREE.ShapeGeometry(suedeShape, 48));
   applyPlanarPanelUVs(suedeGeo, backW, h);
   const backSuede = new THREE.Mesh(suedeGeo, innerSuedeMat);
+  backSuede.name = 'BookInnerSuede';
   backSuede.position.set(backW * 0.5, 0, -innerHalfT + 0.008);
   backSuede.receiveShadow = true;
   bookCenterOffset.add(backSuede);
@@ -2510,12 +2513,14 @@ export function buildBookModel(
       // punched holes in the paper where the ring dives into the top and bottom sheets
       for (const sz of [1, -1]) {
         const hole = new THREE.Mesh(holeGeo, holeMat);
+        hole.name = 'RingPaperHole';
         hole.position.set(holeX, y, sz * (pageT * 0.5 + 0.003));
         if (sz < 0) hole.rotation.y = Math.PI;
         hole.renderOrder = 2;
         ringGroup.add(hole);
       }
       const rivet = new THREE.Mesh(rivetGeo, steel);
+      rivet.name = 'RingRivet';
       rivet.position.set(plateX - 0.012, y, 0);
       ringGroup.add(rivet);
     }
@@ -2635,6 +2640,7 @@ export function buildBookModel(
   const frontSuedeGeo = trackGeo(new THREE.ShapeGeometry(frontSuedeShape, 48));
   applyPlanarPanelUVs(frontSuedeGeo, innerFrontPanelW, h);
   const frontSuede = new THREE.Mesh(frontSuedeGeo, innerSuedeMat);
+  frontSuede.name = 'BookInnerSuede';
   frontSuede.rotation.y = Math.PI;
   frontSuede.position.set(innerFrontPanelW * 0.5, 0, -0.008);
   frontSuede.receiveShadow = true;
@@ -3416,6 +3422,7 @@ export function buildBookModel(
           dm.needsUpdate = true;
         }
         const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+        tubeMesh.name = 'BookCordLoop';
         tubeMesh.castShadow = true;
         tubeMesh.receiveShadow = true;
         cordGroup.add(tubeMesh);
