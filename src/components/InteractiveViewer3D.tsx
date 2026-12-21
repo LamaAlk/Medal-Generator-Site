@@ -499,31 +499,6 @@ export function InteractiveViewer3D({
   // «مقاس الشكل»: she picks the height in cm, the width follows in proportion (thickness unchanged)
   const [sizeCm, setSizeCm] = useState<{ on: boolean; h: number }>({ on: false, h: 6 });
   const [sizeInfo, setSizeInfo] = useState<{ wCm: number; hCm: number } | null>(null);
-  useEffect(() => {
-    const root = getActiveExportTarget();
-    if (!root) return;
-    const sc = root.scale.clone(), rot = root.rotation.clone();
-    root.scale.set(1, 1, 1);
-    root.rotation.set(0, 0, 0);
-    root.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    root.traverse((n) => {
-      const m = n as THREE.Mesh;
-      if (!m.isMesh || !m.geometry?.attributes?.position || m.name === 'HangRing') return;
-      let q: THREE.Object3D | null = m, shown = true;
-      while (q) { if (!q.visible) shown = false; q = q.parent; }
-      if (shown) box.union(new THREE.Box3().setFromObject(m));
-    });
-    root.rotation.copy(rot);
-    if (box.isEmpty()) { root.scale.copy(sc); return; }
-    const hU = box.max.y - box.min.y, wU = box.max.x - box.min.x;
-    const k = sizeCm.on ? (sizeCm.h * 10 * KEYCHAIN_UNITS_PER_MM) / Math.max(1e-6, hU) : 1;
-    root.scale.set(k, k, 1);
-    root.updateMatrixWorld(true);
-    setSizeInfo({ wCm: (wU * k) / KEYCHAIN_UNITS_PER_MM / 10, hCm: (hU * k) / KEYCHAIN_UNITS_PER_MM / 10 });
-    requestRenderRef.current?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sizeCm, studioMode, proceduralStats, sculptStats, strapNone, mountOpts.noRings]);
   // «الظلال الذكية» (same idea as the book generator): hollows darken, ridges brighten, read from the relief
   const [smartShade, setSmartShade] = useState<{ on: boolean; str: number }>({ on: false, str: 100 });
   // «تغميق وحرق الحواف والتفاصيل» — strongest look on brown leathers
@@ -1912,6 +1887,32 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mountOpts.hangRing, strapNone, studioMode, proceduralStats, sculptStats, materialEdition, metalId]);
+
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const sc = root.scale.clone(), rot = root.rotation.clone();
+    root.scale.set(1, 1, 1);
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.attributes?.position || m.name === 'HangRing') return;
+      let q: THREE.Object3D | null = m, shown = true;
+      while (q) { if (!q.visible) shown = false; q = q.parent; }
+      if (shown) box.union(new THREE.Box3().setFromObject(m));
+    });
+    root.rotation.copy(rot);
+    if (box.isEmpty()) { root.scale.copy(sc); return; }
+    const hU = box.max.y - box.min.y, wU = box.max.x - box.min.x;
+    const k = sizeCm.on ? (sizeCm.h * 10 * KEYCHAIN_UNITS_PER_MM) / Math.max(1e-6, hU) : 1;
+    root.scale.set(k, k, 1);
+    root.updateMatrixWorld(true);
+    setSizeInfo({ wCm: (wU * k) / KEYCHAIN_UNITS_PER_MM / 10, hCm: (hU * k) / KEYCHAIN_UNITS_PER_MM / 10 });
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizeCm, studioMode, proceduralStats, sculptStats, strapNone, mountOpts.noRings]);
 
   // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
   useEffect(() => {
