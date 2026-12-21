@@ -52,7 +52,7 @@ export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: bo
   root.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];
   // every mesh gets the attribute (a hidden part shown later must not turn black); only visible ones shape the relief
-  root.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) meshes.push(m); });
+  root.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh && m.geometry?.attributes?.position) meshes.push(m); });
   const isShown = (o: THREE.Object3D) => { let q: THREE.Object3D | null = o; while (q) { if (!q.visible) return false; q = q.parent; } return true; };
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const box = new THREE.Box3();
