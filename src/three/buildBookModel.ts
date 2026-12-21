@@ -3546,9 +3546,36 @@ export function buildBookModel(
     spineEyeletAnchors,
     getMountedCharmWorldAnchor,
     dispose: () => {
-      ownedGeos.forEach((g) => g.dispose());
-      ownedMats.forEach((m) => m.dispose());
-      ownedTexs.forEach((t) => t.dispose());
+      // everything this build created — tracked, or made inside helpers (stitch shadows, needle holes, alpha maps…)
+      // and only reachable through the scene graph. Shared things are left alone: the loader's texture cache
+      // (reused by the next build) and medals mounted on the book (their meshes belong to the medal library).
+      const geos = new Set<THREE.BufferGeometry>(ownedGeos);
+      const mats = new Set<THREE.Material>(ownedMats);
+      const texs = new Set<THREE.Texture>(ownedTexs);
+      const cached = new Set<THREE.Texture>(textureCache.values());
+      // precision-relief maps are owned by the studio and reused by the next build
+      [precisionNormalMap, precisionHeightMap, precisionRoughMap, precisionAoMap].forEach((t) => { if (t) cached.add(t); });
+      const walk = (o: THREE.Object3D) => {
+        if (o.userData?.__isMountedCharmSlot) return;
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          if (m.geometry) geos.add(m.geometry);
+          (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => {
+            if (!mt) return;
+            mats.add(mt);
+            const rec = mt as unknown as Record<string, unknown>;
+            for (const k in rec) {
+              const t = rec[k] as THREE.Texture | undefined;
+              if (t && (t as THREE.Texture).isTexture) texs.add(t);
+            }
+          });
+        }
+        o.children.forEach(walk);
+      };
+      walk(root);
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+      texs.forEach((t) => { if (!cached.has(t)) t.dispose(); });
     },
   };
 }
