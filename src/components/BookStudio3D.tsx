@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { auditScene } from '../three/sceneAudit';
 import { LightResponsePanel } from './LightResponsePanel';
 import { setLightResponse } from '../three/lightResponse';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -636,6 +637,14 @@ export function BookStudio3D({
     scene.background = new THREE.Color('#EFEBE4');
     scene.fog = new THREE.Fog('#EFEBE4', 24, 52);
     sceneRef.current = scene;
+    // read-only census for the memory audit: window.__studioAudit()
+    (window as unknown as { __studioAudit?: () => unknown }).__studioAudit = () => {
+      renderer.render(scene, cameraRef.current ?? new THREE.PerspectiveCamera());
+      return {
+        book: builtBookRef.current ? auditScene(builtBookRef.current.root) : null,
+        scene: auditScene(scene, renderer),
+      };
+    };
 
     // Studio IBL environment
     const pmrem = new THREE.PMREMGenerator(renderer);
