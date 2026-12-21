@@ -504,6 +504,12 @@ export function InteractiveViewer3D({
   // «تغميق وحرق الحواف والتفاصيل» — strongest look on brown leathers
   const [burnEdges, setBurnEdges] = useState<{ on: boolean; str: number }>({ on: false, str: 70 });
   const [medalLib, setMedalLib] = useState<MedalLibraryItem[]>([]);
+  // «مكتبة القوالب»: a base shape the medal is mounted on (puffed heart / puffed square)
+  const [template, setTemplate] = useState<{ id: 'none' | 'puffy-heart' | 'puffy-square'; color: string; pad: number }>({
+    id: 'none',
+    color: '#C8141E',
+    pad: 18,
+  });
   useEffect(() => {
     const load = () => listMedals().then(setMedalLib).catch(() => setMedalLib([]));
     load();
@@ -1914,6 +1920,76 @@ export function InteractiveViewer3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sizeCm, studioMode, proceduralStats, sculptStats, strapNone, mountOpts.noRings]);
 
+  // «قالب»: build the chosen puffed base right behind the medal, a little larger than it
+  useEffect(() => {
+    const root = getActiveExportTarget();
+    if (!root) return;
+    const old = root.getObjectByName('TemplateBase');
+    if (old) {
+      old.parent?.remove(old);
+      old.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
+    }
+    if (template.id === 'none') { requestRenderRef.current?.(); return; }
+    const sc = root.scale.clone(), rot = root.rotation.clone();
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const box = new THREE.Box3();
+    root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.attributes?.position || m.name === 'HangRing') return;
+      let q: THREE.Object3D | null = m, shown = true;
+      while (q) { if (!q.visible) shown = false; q = q.parent; }
+      if (shown) box.union(new THREE.Box3().setFromObject(m));
+    });
+    root.rotation.copy(rot);
+    root.updateMatrixWorld(true);
+    if (box.isEmpty()) return;
+    const lb = box.applyMatrix4(inv);
+    const cx = (lb.min.x + lb.max.x) / 2, cy = (lb.min.y + lb.max.y) / 2;
+    const size = Math.max(lb.max.x - lb.min.x, lb.max.y - lb.min.y) * (1 + template.pad / 100);
+    // outline on a unit scale (−0.5..0.5)
+    const shape = new THREE.Shape();
+    if (template.id === 'puffy-heart') {
+      shape.moveTo(0, -0.42);
+      shape.bezierCurveTo(-0.18, -0.26, -0.5, -0.05, -0.5, 0.17);
+      shape.bezierCurveTo(-0.5, 0.36, -0.36, 0.48, -0.22, 0.48);
+      shape.bezierCurveTo(-0.1, 0.48, -0.03, 0.42, 0, 0.33);
+      shape.bezierCurveTo(0.03, 0.42, 0.1, 0.48, 0.22, 0.48);
+      shape.bezierCurveTo(0.36, 0.48, 0.5, 0.36, 0.5, 0.17);
+      shape.bezierCurveTo(0.5, -0.05, 0.18, -0.26, 0, -0.42);
+    } else {
+      const r = 0.14, a = 0.5;
+      shape.moveTo(-a + r, -a);
+      shape.lineTo(a - r, -a); shape.quadraticCurveTo(a, -a, a, -a + r);
+      shape.lineTo(a, a - r); shape.quadraticCurveTo(a, a, a - r, a);
+      shape.lineTo(-a + r, a); shape.quadraticCurveTo(-a, a, -a, a - r);
+      shape.lineTo(-a, -a + r); shape.quadraticCurveTo(-a, -a, -a + r, -a);
+    }
+    // a deep, many-step rounded bevel on both faces reads as an inflated, puffy body
+    const depth = 0.06, bevel = 0.11;
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: 0.075, bevelSegments: 14, curveSegments: 72,
+    });
+    geo.computeBoundingBox();
+    const gb = geo.boundingBox!;
+    geo.translate(0, 0, -gb.max.z); // its front face at z = 0
+    geo.scale(size, size, size * 0.55);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: template.color, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.2,
+    });
+    const base = new THREE.Mesh(geo, mat);
+    base.name = 'TemplateBase';
+    base.castShadow = true;
+    base.receiveShadow = true;
+    base.position.set(cx, cy + (template.id === 'puffy-heart' ? -size * 0.03 : 0), lb.min.z + 0.002);
+    root.add(base);
+    root.scale.copy(sc);
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [template, studioMode, proceduralStats, sculptStats, strapNone, sizeCm]);
+
   // resin stage: dark graded backdrop, a dark ground right under the medal, key light from top-left-front casting its shadow
   useEffect(() => {
     const scene = sceneRef.current, kl = keyLightRef.current;
@@ -2899,6 +2975,63 @@ export function InteractiveViewer3D({
       {dockOpen && (
         <aside className="relative z-20 flex w-full lg:w-[390px] xl:w-[420px] shrink-0 flex-col border-t lg:border-t-0 lg:border-r border-[#1C1917]/12 bg-[#F5F3EF] overflow-y-auto">
           <div className="flex flex-col gap-3 p-3.5">
+            {/* «مكتبة القوالب»: base shapes the medal is mounted on */}
+            <section className="rounded-2xl bg-white p-3.5 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-[#1C1917]">مكتبة القوالب</h2>
+                {template.id !== 'none' && (
+                  <input
+                    type="color"
+                    value={template.color}
+                    title="لون القالب"
+                    onChange={(e) => setTemplate((t) => ({ ...t, color: e.target.value }))}
+                    className="h-5 w-6 cursor-pointer rounded"
+                  />
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['none', 'بدون قالب', null],
+                    ['puffy-heart', 'قلب منفوخ', 'M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'],
+                    ['puffy-square', 'مربع منفوخ', 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z'],
+                  ] as Array<['none' | 'puffy-heart' | 'puffy-square', string, string | null]>
+                ).map(([id, label, d]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTemplate((t) => ({ ...t, id }))}
+                    className={`flex flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-semibold cursor-pointer ${
+                      template.id === id ? 'bg-[#1C1917] text-white' : 'bg-[#F3F0EA] text-[#44403C]'
+                    }`}
+                  >
+                    {d ? (
+                      <svg viewBox="0 0 24 24" className="h-6 w-6"><path d={d} fill={template.id === id ? '#F5F3EF' : template.color} /></svg>
+                    ) : (
+                      <span className="flex h-6 w-6 items-center justify-center text-base">∅</span>
+                    )}
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+              {template.id !== 'none' && (
+                <label className="block text-[10px] text-[#57534E]">
+                  <span className="flex justify-between">
+                    <span>هامش القالب حول الميدالية</span>
+                    <span className="tabular-nums font-semibold text-[#1C1917]">{template.pad}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={60}
+                    value={template.pad}
+                    onChange={(e) => setTemplate((t) => ({ ...t, pad: Number(e.target.value) }))}
+                    className="w-full accent-[#7D3F4B] cursor-pointer"
+                  />
+                </label>
+              )}
+            </section>
+
             {/* 0. «مكتبة الميداليات»: earlier saved medals, first thing in the panel */}
             <section className="rounded-2xl bg-white p-3.5 shadow-sm space-y-2">
               <div className="flex items-center justify-between">
