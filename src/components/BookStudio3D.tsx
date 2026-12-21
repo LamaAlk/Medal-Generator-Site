@@ -930,6 +930,7 @@ export function BookStudio3D({
     coverThicknessMm: bookConfig.coverThicknessMm ?? 2.6,
     coverFlexibility: bookConfig.coverFlexibility ?? 35,
     coverDrape: bookConfig.coverDrape ?? 'leather',
+    thickLeather: JSON.stringify(bookConfig.thickLeather ?? null),
     cordTension: bookConfig.cordTension ?? 45,
     coverColorHex: bookConfig.coverColorHex,
     suedeColorHex: bookConfig.suedeColorHex,
@@ -2138,6 +2139,47 @@ export function BookStudio3D({
                   unit="مم"
                   onChange={(v) => updateConfig({ coverThicknessMm: v })}
                 />
+                <ToggleRow
+                  label="فيزياء الجلد السميك (ألواح صلبة وطيّة ضيقة)"
+                  checked={Boolean(bookConfig.thickLeather?.on)}
+                  onChange={(v) => updateConfig({ thickLeather: { ...(bookConfig.thickLeather ?? {}), on: v }, ...(v ? { coverDrape: 'leather' } : {}) })}
+                />
+                {bookConfig.thickLeather?.on && (
+                  <>
+                    <RangeRow
+                      label="صلابة اللوح"
+                      value={Math.round((bookConfig.thickLeather.boardStiffness ?? 0.98) * 100)}
+                      min={0}
+                      max={100}
+                      unit="%"
+                      onChange={(v) => updateConfig({ thickLeather: { ...bookConfig.thickLeather!, boardStiffness: v / 100 } })}
+                    />
+                    <RangeRow
+                      label="ضيق الطيّة (نصف قطر المفصل)"
+                      value={Math.round((bookConfig.thickLeather.creaseTightness ?? 0.85) * 100)}
+                      min={0}
+                      max={100}
+                      unit="%"
+                      onChange={(v) => updateConfig({ thickLeather: { ...bookConfig.thickLeather!, creaseTightness: v / 100 } })}
+                    />
+                    <RangeRow
+                      label="أقصى زاوية فتح"
+                      value={bookConfig.thickLeather.maxOpenDeg ?? 117}
+                      min={60}
+                      max={170}
+                      unit="°"
+                      onChange={(v) => updateConfig({ thickLeather: { ...bookConfig.thickLeather!, maxOpenDeg: v } })}
+                    />
+                    <RangeRow
+                      label="مقاومة الفتح (ثقل الجلد)"
+                      value={Math.round((bookConfig.thickLeather.resistance ?? 1) * 100)}
+                      min={0}
+                      max={200}
+                      unit="%"
+                      onChange={(v) => updateConfig({ thickLeather: { ...bookConfig.thickLeather!, resistance: v / 100 } })}
+                    />
+                  </>
+                )}
                 <ToggleRow
                   label="ليونة القماش الثقيل (ينسدل بطيّات ناعمة)"
                   checked={bookConfig.coverDrape === 'heavy-fabric'}

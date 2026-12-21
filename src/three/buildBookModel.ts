@@ -685,9 +685,12 @@ function createCurvedSpineOuterGeometry(
   outerR: number,
   height: number,
   arcSegs = 64,
-  heightSegs = 128
+  heightSegs = 128,
+  creaseTight = 0
 ): THREE.BufferGeometry {
   const halfPI = Math.PI * 0.5;
+  // «طيّة ضيقة»: the U-turn squares up into a flat spine with two tight creases (thick, board-backed leather)
+  const ex = 0.88 - 0.78 * creaseTight, ez = 0.94 - 0.84 * creaseTight;
   const hh = height * 0.5;
   const spineApexR = outerR * 1.1;
   const cols = arcSegs + 1;
@@ -710,8 +713,8 @@ function createCurvedSpineOuterGeometry(
       const ca = Math.cos(ang);
       const sa = Math.sin(ang);
       // Softly squircle the U-turn so shoulder hinges curve smoothly into flat covers
-      const xShape = Math.pow(Math.max(0, ca), 0.88) * spineApexR * endFlare;
-      const zShape = Math.sign(sa) * Math.pow(Math.abs(sa), 0.94) * outerR;
+      const xShape = Math.pow(Math.max(0, ca), ex) * spineApexR * endFlare;
+      const zShape = Math.sign(sa) * Math.pow(Math.abs(sa), ez) * outerR;
       positions[vi++] = -xShape;
       positions[vi++] = y;
       positions[vi++] = zShape;
@@ -1909,7 +1912,11 @@ export function buildBookModel(
   const innerHalfT = Math.max(0.18, halfT - leatherT);
 
   // Physical flexibility & cord tension parameters
-  const flexNorm = THREE.MathUtils.clamp((config.coverFlexibility ?? 35) / 100, 0, 1);
+  // «فيزياء الجلد السميك»: stiff boards, tight creases, heavy resisting opening with a limited angle
+  const thick = config.thickLeather?.on ? config.thickLeather : null;
+  const creaseTight = thick ? THREE.MathUtils.clamp(thick.creaseTightness ?? 0.85, 0, 1) : 0;
+  const boardStiff = thick ? THREE.MathUtils.clamp(thick.boardStiffness ?? 0.98, 0, 1) : 0;
+  const flexNorm = THREE.MathUtils.clamp((config.coverFlexibility ?? 35) / 100, 0, 1) * (1 - boardStiff * 0.9);
   const tensionNorm = THREE.MathUtils.clamp((config.cordTension ?? 45) / 100, 0, 1);
   const isWideStrap = config.cordStyle === 'wide-strap';
   const cordCenterY = THREE.MathUtils.clamp(config.cordOffsetYRatio, -0.42, 0.42) * h;
@@ -2214,7 +2221,11 @@ export function buildBookModel(
   bookCenterOffset.position.set(-w * 0.5, 0, 0);
   root.add(bookCenterOffset);
 
-  const openAngle = THREE.MathUtils.clamp(config.openAmount, 0, 1) * (Math.PI * 0.94);
+  // thick leather resists at the start of the swing (eased) and stops short of flat
+  const openT = THREE.MathUtils.clamp(config.openAmount, 0, 1);
+  const openAngle = thick
+    ? Math.pow(openT, 1 + 0.4 * (thick.resistance ?? 1)) * THREE.MathUtils.degToRad(thick.maxOpenDeg ?? 117)
+    : openT * (Math.PI * 0.94);
 
   const hasExtraFlap = config.flapStyle === 'trifold_wrap' || Boolean(config.extraFlapEnabled);
   const extraFlapMode = config.extraFlapMode ?? 'right';
@@ -2377,7 +2388,7 @@ export function buildBookModel(
   spineCoreMesh.receiveShadow = true;
   bookCenterOffset.add(spineCoreMesh);
 
-  const spineOuterGeo = trackGeo(createCurvedSpineOuterGeometry(spineOuterR, h, relSeg(64), relSeg(128)));
+  const spineOuterGeo = trackGeo(createCurvedSpineOuterGeometry(spineOuterR, h, relSeg(64), relSeg(128), creaseTight));
   applyCordTensionToSpine(spineOuterGeo, spineOuterR, h, cordTensionParams);
   addReliefEdgeMask(spineOuterGeo, BOOK_UNITS_PER_MM * 3, 'y');
   const spineMesh = new THREE.Mesh(spineOuterGeo, partLeatherMats.spine);
@@ -2672,7 +2683,7 @@ export function buildBookModel(
   const wrapFlapOuterZ = wrapFlapInnerZ + flapT;
   const wrapCenterZ = (wrapBackOuterZ + wrapFlapOuterZ) * 0.5;
   const wrapHalfOuterZ = (wrapFlapOuterZ - wrapBackOuterZ) * 0.5;
-  const wrapOuterApexR = Math.max(0.24, wrapHalfOuterZ * 0.58);
+  const wrapOuterApexR = Math.max(leatherT * 1.3, Math.max(0.24, wrapHalfOuterZ * 0.58) * (1 - 0.75 * creaseTight));
   // how far the cord's pull pressed the flap toward the cover under the band (≤ 0), so the cord rides on it
   let flapContactDz = 0;
   const wrapInnerApexR = Math.max(0.12, wrapOuterApexR - leatherT * 0.94);
