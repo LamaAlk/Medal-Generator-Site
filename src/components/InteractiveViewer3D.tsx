@@ -103,7 +103,8 @@ import {
 import { BUMP_MAP_LIBRARY, type BookConfig, type MountedCharmItem } from '../data/bookPresets';
 import { buildBookModel, type BuiltBookAssembly } from '../three/buildBookModel';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { saveMedal } from '../medalLibrary';
+import { saveMedal, listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibraryItem } from '../medalLibrary';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { findLayerGaps } from '../three/layerGaps';
 import { applySmartShade } from '../three/smartShade';
 
@@ -497,6 +498,15 @@ export function InteractiveViewer3D({
   const [darkStage, setDarkStage] = useState(false);
   // «الظلال الذكية» (same idea as the book generator): hollows darken, ridges brighten, read from the relief
   const [smartShade, setSmartShade] = useState<{ on: boolean; str: number }>({ on: false, str: 100 });
+  // «تغميق وحرق الحواف والتفاصيل» — strongest look on brown leathers
+  const [burnEdges, setBurnEdges] = useState<{ on: boolean; str: number }>({ on: false, str: 70 });
+  const [medalLib, setMedalLib] = useState<MedalLibraryItem[]>([]);
+  useEffect(() => {
+    const load = () => listMedals().then(setMedalLib).catch(() => setMedalLib([]));
+    load();
+    window.addEventListener(MEDAL_LIBRARY_EVENT, load);
+    return () => window.removeEventListener(MEDAL_LIBRARY_EVENT, load);
+  }, []);
   const [resin, setResin] = useState<{ on: boolean; color: string; opacity: number }>({ on: false, color: '#E9A6B8', opacity: 45 });
   const [gapReport, setGapReport] = useState<string | null>(null);
   // «إخفاء» a layer without deleting it
@@ -1922,12 +1932,12 @@ export function InteractiveViewer3D({
     const root = getActiveExportTarget();
     if (!root) return;
     const t = window.setTimeout(() => {
-      applySmartShade(root, KEYCHAIN_UNITS_PER_MM, smartShade.on, smartShade.str / 100);
+      applySmartShade(root, KEYCHAIN_UNITS_PER_MM, smartShade.on, smartShade.str / 100, burnEdges.on ? burnEdges.str / 100 : 0);
       requestRenderRef.current?.();
     }, 30);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [smartShade, studioMode, proceduralStats, sculptStats, curve, resin, procOffsets, sculptOffsets, palette, metalId, materialEdition]);
+  }, [smartShade, burnEdges, studioMode, proceduralStats, sculptStats, curve, resin, procOffsets, sculptOffsets, palette, metalId, materialEdition]);
 
   // the resin's reflection image (striped studio softboxes), wrapped round the medal as its environment
   const resinEnvRef = useRef<THREE.Texture | null>(null);
@@ -2656,6 +2666,27 @@ export function InteractiveViewer3D({
           )}
           <button
             type="button"
+            onClick={() => setBurnEdges((b) => ({ ...b, on: !b.on }))}
+            title="تغميق وحرق الحواف والتفاصيل — أجمل ما يكون على الجلود البنية"
+            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold shadow-sm cursor-pointer ${
+              burnEdges.on ? 'bg-[#5A3220] text-white' : 'bg-white/90 text-[#1C1917] hover:bg-white'
+            }`}
+          >
+            حرق الحواف
+          </button>
+          {burnEdges.on && (
+            <input
+              type="range"
+              min={0}
+              max={150}
+              value={burnEdges.str}
+              title={`قوة التغميق والحرق ${burnEdges.str}%`}
+              onChange={(e) => setBurnEdges((b) => ({ ...b, str: Number(e.target.value) }))}
+              className="w-20 accent-[#5A3220] cursor-pointer"
+            />
+          )}
+          <button
+            type="button"
             onClick={() => setDarkStage((v) => !v)}
             title="خلفية غامقة متدرجة مع أرضية وظل من أعلى يسار أمامي"
             className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold shadow-sm cursor-pointer ${
@@ -2799,6 +2830,53 @@ export function InteractiveViewer3D({
       {dockOpen && (
         <aside className="relative z-20 flex w-full lg:w-[390px] xl:w-[420px] shrink-0 flex-col border-t lg:border-t-0 lg:border-r border-[#1C1917]/12 bg-[#F5F3EF] overflow-y-auto">
           <div className="flex flex-col gap-3 p-3.5">
+            {/* 0. «مكتبة الميداليات»: earlier saved medals, first thing in the panel */}
+            <section className="rounded-2xl bg-white p-3.5 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-[#1C1917]">مكتبة الميداليات السابقة</h2>
+                <span className="text-[10px] text-[#78716C]">{medalLib.length}</span>
+              </div>
+              {medalLib.length === 0 ? (
+                <p className="text-[10px] text-[#78716C]">احفظي ميدالية من «حفظ إلى مكتبة الميداليات» وتظهر هنا.</p>
+              ) : (
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {medalLib.map((m) => (
+                    <div key={m.id} className="group relative w-16 shrink-0">
+                      <button
+                        type="button"
+                        title={`تركيب «${m.nameAr}» على الكتاب`}
+                        onClick={() => {
+                          if (!onMountToBook) return;
+                          new GLTFLoader().parse(m.glb.slice(0), '', (gltf) => {
+                            onMountToBook({
+                              nameAr: m.nameAr,
+                              object3D: gltf.scene,
+                              previewDataUrl: m.thumb,
+                              recommendedAttach: m.attachMode,
+                              openingType: m.openingType,
+                            });
+                            flashExportStatus(`رُكّبت «${m.nameAr}» على الكتاب`);
+                          });
+                        }}
+                        className="block w-full overflow-hidden rounded-lg bg-[#F3F0EA] cursor-pointer hover:ring-2 hover:ring-[#7D3F4B]/40"
+                      >
+                        {m.thumb ? <img src={m.thumb} alt={m.nameAr} className="aspect-square w-full object-cover" /> : <div className="aspect-square" />}
+                        <span className="block truncate px-0.5 text-[9px] text-[#44403C]">{m.nameAr}</span>
+                      </button>
+                      <button
+                        type="button"
+                        title="حذف من المكتبة"
+                        onClick={() => deleteMedal(m.id)}
+                        className="absolute left-0.5 top-0.5 rounded bg-black/60 p-0.5 text-white opacity-0 group-hover:opacity-100 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* 1. Mode & Source Card */}
             <section className="rounded-2xl border border-[#1C1917]/10 bg-white p-3.5 shadow-sm space-y-3">
               <div className="flex items-center justify-between border-b border-[#1C1917]/8 pb-2">

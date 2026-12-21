@@ -6,6 +6,8 @@ import * as THREE from 'three';
  * (v = 0.4 + 0.85·σ(0.65·(h − blur 1.5 mm) + 0.35·(h − blur 6 mm))), and that factor multiplies the colour.
  */
 const strength = { value: 1 };
+/** «تغميق وحرق الحواف والتفاصيل»: how strongly edges and hollows are burnt dark (0..1.5) */
+const burn = { value: 0 };
 const patched = new WeakSet<THREE.Material>();
 
 function boxBlur(src: Float32Array, W: number, H: number, r: number) {
@@ -36,10 +38,20 @@ function patch(mat: THREE.Material) {
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
     sh.uniforms.uSmartStr = strength;
-    sh.vertexShader = 'attribute float aSmart;\nvarying float vSmart;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSmart = aSmart;');
-    sh.fragmentShader = 'varying float vSmart;\nuniform float uSmartStr;\n' +
-      sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, vSmart, uSmartStr);');
+    sh.uniforms.uBurn = burn;
+    sh.vertexShader = 'attribute float aSmart;\nattribute float aBurn;\nvarying float vSmart;\nvarying float vBurn;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSmart = aSmart; vBurn = aBurn;');
+    sh.fragmentShader = 'varying float vSmart;\nvarying float vBurn;\nuniform float uSmartStr;\nuniform float uBurn;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+diffuseColor.rgb *= mix(1.0, vSmart, uSmartStr);
+{ // burnt, dyed-dark edges and creases (like edge-burnished brown leather): deepen toward a scorched brown, not grey
+  float b = clamp(vBurn * uBurn, 0.0, 1.0);
+  vec3 scorched = diffuseColor.rgb * vec3(0.42, 0.28, 0.2);
+  diffuseColor.rgb = mix(diffuseColor.rgb, scorched, b);
+}`
+      );
   };
   const prevKey = mat.customProgramCacheKey?.bind(mat);
   mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|smart';
@@ -47,8 +59,10 @@ function patch(mat: THREE.Material) {
 }
 
 /** bakes the factor onto every mesh under `root` (1 where off, or on faces not looking at the front) and turns it on */
-export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: boolean, str = 1) {
-  strength.value = on ? str : 0;
+export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, smartOn: boolean, str = 1, burnStr = 0) {
+  strength.value = smartOn ? str : 0;
+  burn.value = burnStr;
+  const on = smartOn || burnStr > 0;
   root.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];
   // every mesh gets the attribute (a hidden part shown later must not turn black); only visible ones shape the relief
@@ -104,18 +118,27 @@ export function applySmartShade(root: THREE.Object3D, unitsPerMm: number, on: bo
   local.forEach(({ m, mat, nmat }) => {
     const g = m.geometry, p = g.attributes.position as THREE.BufferAttribute, nn = g.attributes.normal as THREE.BufferAttribute | undefined;
     const a = new Float32Array(p.count).fill(1);
+    const bA = new Float32Array(p.count);
     if (on && s1 && s2) {
       for (let i = 0; i < p.count; i++) {
-        if (nn) { nrm.fromBufferAttribute(nn, i).applyMatrix3(nmat).normalize(); if (nrm.z < 0.2) continue; }
+        if (nn) {
+          nrm.fromBufferAttribute(nn, i).applyMatrix3(nmat).normalize();
+          // the cut edges (walls facing sideways) burn most
+          bA[i] = Math.pow(1 - Math.min(1, Math.abs(nrm.z)), 1.5) * 0.9;
+          if (nrm.z < 0.2) continue;
+        }
         v.fromBufferAttribute(p, i).applyMatrix4(mat);
         const x = Math.round((v.x - lb.min.x) * sx), y = Math.round((v.y - lb.min.y) * sy);
         if (x < 0 || y < 0 || x >= W || y >= H) continue;
         const k = y * W + x;
         const c = 0.65 * (hgt[k] - s1[k]) + 0.35 * (hgt[k] - s2[k]);
         a[i] = 0.4 + 0.85 * (0.5 + 0.5 * Math.tanh(c / 0.4));
+        // details: hollows and the feet of every relief burn too
+        bA[i] = Math.max(bA[i], Math.min(1, Math.max(0, (1 - a[i]) * 1.8)));
       }
     }
     g.setAttribute('aSmart', new THREE.BufferAttribute(a, 1));
+    g.setAttribute('aBurn', new THREE.BufferAttribute(bA, 1));
     (Array.isArray(m.material) ? m.material : [m.material]).forEach(patch);
   });
 }
