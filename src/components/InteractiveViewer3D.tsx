@@ -101,7 +101,7 @@ import {
   type MeshStats,
 } from '../three/meshStats';
 import { BUMP_MAP_LIBRARY, type BookConfig, type MountedCharmItem } from '../data/bookPresets';
-import { buildBookModel, type BuiltBookAssembly } from '../three/buildBookModel';
+import { buildBookModel, BOOK_UNITS_PER_MM, type BuiltBookAssembly } from '../three/buildBookModel';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { saveMedal, listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibraryItem } from '../medalLibrary';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2217,6 +2217,15 @@ export function InteractiveViewer3D({
     return previewDataUrl;
   };
 
+  /** with a size in cm the medal goes on the book at its true size (the studio otherwise fits it to ~40% of the cover) */
+  const mountScalePct = (): number => {
+    if (!sizeCm.on || !sizeInfo || !bookConfig) return mountOpts.scale;
+    const bw = Math.max(2.4, bookConfig.widthMm * BOOK_UNITS_PER_MM), bh = Math.max(3.2, bookConfig.heightMm * BOOK_UNITS_PER_MM);
+    const bookFit = THREE.MathUtils.clamp(Math.min(bw / 4.5, bh / 5.6), 0.58, 1.12);
+    const realMax = Math.max(sizeInfo.wCm, sizeInfo.hCm) * 10 * BOOK_UNITS_PER_MM;
+    return (realMax / (1.85 * bookFit)) * 100 * (mountOpts.scale / 100);
+  };
+
   const mountAttach = (): MountAttach =>
     mountOpts.attach !== 'auto'
       ? mountOpts.attach
@@ -2248,7 +2257,7 @@ export function InteractiveViewer3D({
       openingType: bookCordRef.current.openingType,
       offsetXRatio: mountOpts.x / 100,
       offsetYMm: mountOpts.y,
-      scalePercent: mountOpts.scale,
+      scalePercent: mountScalePct(),
       replaceBookStrap: mountOpts.replaceStrap,
     });
     flashExportStatus(
@@ -2457,7 +2466,7 @@ export function InteractiveViewer3D({
     const item = {
       id: 'preview', nameAr: '', source: 'custom', attachMode: mountAttach(),
       offsetXRatio: mountOpts.x / 100, offsetYMm: mountOpts.y, offsetZMm: 0,
-      scalePercent: mountOpts.scale, rotationDeg: 0, metalFinish: bookConfig.hardwareFinish,
+      scalePercent: mountScalePct(), rotationDeg: 0, metalFinish: bookConfig.hardwareFinish,
       openingType: bookCordRef.current.openingType, spineEyeletIndex: 0,
     } as MountedCharmItem;
     built.root.updateMatrixWorld(true);
@@ -2471,7 +2480,7 @@ export function InteractiveViewer3D({
     const box = new THREE.Box3().setFromObject(clone);
     const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     const bookFit = THREE.MathUtils.clamp(Math.min(built.bookWidth / 4.5, built.bookHeight / 5.6), 0.58, 1.12);
-    const sN = ((1.85 * bookFit) / Math.max(0.05, size.x, size.y)) * (mountOpts.scale / 100);
+    const sN = ((1.85 * bookFit) / Math.max(0.05, size.x, size.y)) * (mountScalePct() / 100);
     const M = new THREE.Matrix4()
       .makeTranslation(center.x, center.y, box.min.z)
       .multiply(new THREE.Matrix4().makeScale(1 / sN, 1 / sN, 1 / sN))
@@ -2535,7 +2544,7 @@ export function InteractiveViewer3D({
       if (contact) contact.visible = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showBook, bookConfig, mountOpts, studioMode, proceduralStats, sculptStats]);
+  }, [showBook, bookConfig, mountOpts, studioMode, proceduralStats, sculptStats, sizeCm, sizeInfo]);
 
   const handleExportGLB = async () => {
     const target = getActiveExportTarget();
