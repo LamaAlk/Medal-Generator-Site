@@ -107,6 +107,7 @@ import { saveMedal, listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibr
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { findLayerGaps } from '../three/layerGaps';
 import { applySmartShade } from '../three/smartShade';
+import { auditScene } from '../three/sceneAudit';
 
 export interface MountedMedallionPayload {
   nameAr: string;
@@ -1001,6 +1002,11 @@ export function InteractiveViewer3D({
 
     const keyLight = new THREE.DirectionalLight('#FFF3E0', 2.05);
     keyLightRef.current = keyLight;
+    // read-only census for the memory audit: window.__medalAudit()
+    (window as unknown as { __medalAudit?: () => unknown }).__medalAudit = () => {
+      renderer.render(scene, camera);
+      return auditScene(scene, renderer);
+    };
     keyLight.position.set(5.5, 7.5, 6.5);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(2048, 2048);

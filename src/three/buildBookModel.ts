@@ -3522,6 +3522,20 @@ export function buildBookModel(
     });
   };
 
+  // persistent part IDs: the same logical part gets the same id on every rebuild (name + its order among namesakes),
+  // so selections, edits and undo refer to parts by id — never by the mesh object, which is replaced each build
+  {
+    const seen = new Map<string, number>();
+    root.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      const base = o.name || 'part';
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      o.userData.partId = n > 1 ? `${base}#${n}` : base;
+    });
+  }
+  (globalThis as unknown as { __bookBuilds?: number }).__bookBuilds = ((globalThis as unknown as { __bookBuilds?: number }).__bookBuilds ?? 0) + 1;
+
   const paintableMeshes: THREE.Mesh[] = [frontPanelMesh, backPanelMesh, spineMesh];
   frontCoverPivot.traverse((n) => {
     if (n instanceof THREE.Mesh && n.name === 'BookTrifoldOverlapFlap') {
