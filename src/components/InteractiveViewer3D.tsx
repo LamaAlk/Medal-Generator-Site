@@ -2416,6 +2416,7 @@ export function InteractiveViewer3D({
     if (!showBook || !bookConfig || !scene) {
       const cam = viewCamRef.current, ctl = viewControlsRef.current, pv = preBookViewRef.current;
       if (cam && ctl && pv) { cam.position.copy(pv.pos); ctl.target.copy(pv.target); ctl.update(); preBookViewRef.current = null; }
+      if (scene?.fog instanceof THREE.Fog) { scene.fog.near = 18; scene.fog.far = 38; }
       setShadowReach(6);
       requestRenderRef.current?.();
       return;
@@ -2472,7 +2473,6 @@ export function InteractiveViewer3D({
       const fov = THREE.MathUtils.degToRad(cam.fov) / 2;
       const dist = (sph.radius / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * cam.aspect)))) * 1.08;
       const dir = cam.position.clone().sub(ctl.target).normalize();
-      console.info('[book-frame]', JSON.stringify({ c: sph.center.toArray().map((v) => +v.toFixed(2)), r: +sph.radius.toFixed(2), dist: +dist.toFixed(2), sN: +sN.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(2)), t: ctl.target.toArray().map((v) => +v.toFixed(2)) }));
       if (!Number.isFinite(dist) || !Number.isFinite(sph.center.x) || dir.lengthSq() < 0.5) { preBookViewRef.current = null; }
       else {
       ctl.maxDistance = Math.max(42, dist * 1.6);
@@ -2481,6 +2481,8 @@ export function InteractiveViewer3D({
       ctl.target.copy(sph.center);
       cam.position.copy(sph.center).addScaledVector(dir, dist);
       ctl.update();
+      // the studio haze is tuned for the medal alone: push it back so the whole book stays clear
+      if (scene.fog instanceof THREE.Fog) { scene.fog.near = dist * 0.9; scene.fog.far = dist * 3; }
       }
     }
     setShadowReach(Math.max(8, (Math.max(built.bookWidth, built.bookHeight) / sN) * 0.8));
