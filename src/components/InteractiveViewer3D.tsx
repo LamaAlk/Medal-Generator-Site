@@ -2449,12 +2449,12 @@ export function InteractiveViewer3D({
 
     // frame the whole book: pull the camera back along its current line of sight until the book fits
     const cam = viewCamRef.current, ctl = viewControlsRef.current, mroot = getActiveExportTarget();
-    if (cam && ctl && mroot) {
+    if (cam && ctl && mroot && !preBookViewRef.current) {   // only when the book first appears, not on every slider move
       mroot.updateMatrixWorld(true);
       group.matrix.multiplyMatrices(mroot.matrixWorld, M);
       group.updateMatrixWorld(true);
       const sph = new THREE.Box3().setFromObject(built.root).getBoundingSphere(new THREE.Sphere());
-      if (!preBookViewRef.current) preBookViewRef.current = { pos: cam.position.clone(), target: ctl.target.clone() };
+      preBookViewRef.current = { pos: cam.position.clone(), target: ctl.target.clone() };
       const fov = THREE.MathUtils.degToRad(cam.fov) / 2;
       const dist = (sph.radius / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * cam.aspect)))) * 1.08;
       const dir = cam.position.clone().sub(ctl.target).normalize();
