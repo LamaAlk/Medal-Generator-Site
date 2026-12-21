@@ -2170,6 +2170,7 @@ export function InteractiveViewer3D({
   type DesignSnap = {
     resin: typeof resin; curve: typeof curve; strapNone: boolean; hiddenLayers: Record<string, boolean>;
     mountOpts: typeof mountOpts; positions?: Array<[THREE.Object3D, THREE.Vector3]>;
+    offsets?: { proc: boolean; values: Record<string, number> };
   };
   const historyRef = useRef<DesignSnap[]>([]);
   const lastSnapRef = useRef<DesignSnap | null>(null);
@@ -2203,6 +2204,14 @@ export function InteractiveViewer3D({
     const snap = historyRef.current.pop();
     setHistoryLen(historyRef.current.length);
     if (!snap) return;
+    if (snap.offsets) {
+      const { proc, values } = snap.offsets;
+      Object.entries(values).forEach(([id, v]) =>
+        proc ? handleProcLayerOffset(id as ProceduralLayerId, v) : handleSculptLayerOffset(id as SculptLayerId, v)
+      );
+      flashExportStatus('تراجع: رجعت الطبقات لمواضعها قبل الضمّ');
+      return;
+    }
     if (snap.positions) {
       snap.positions.forEach(([o, p]) => o.position.copy(p));
       requestRenderRef.current?.();
@@ -2224,23 +2233,59 @@ export function InteractiveViewer3D({
     requestRenderRef.current?.();
   };
 
-  // «ضمّ مغناطيسي»: close every gap between layers and parts, keeping their front-to-back order
+  // «ضمّ مغناطيسي»: close every gap between whole layers, back to front, keeping their order (each layer slides
+  // straight back until it rests on the nearest layer beneath it) — done through the layers' own depth offsets
   const handleMagnetAllLayers = () => {
     setExplode(0);
-    const root = getActiveExportTarget();
-    if (!root) return;
-    const before: Array<[THREE.Object3D, THREE.Vector3]> = [];
-    root.traverse((n) => { if ((n as THREE.Mesh).isMesh) before.push([n, n.position.clone()]); });
-    historyRef.current.push({ resin, curve, strapNone, hiddenLayers, mountOpts, positions: before });
+    const proc = studioMode === 'procedural';
+    const asm = proc ? assemblyRef.current : sculptedRef.current;
+    if (!asm) return;
+    const layers = asm.layers as Record<string, THREE.Object3D>;
+    const offsets = { ...(proc ? procOffsets : sculptOffsets) } as Record<string, number>;
+    const deleted = (proc ? procDeleted : sculptDeleted) as Record<string, boolean>;
+    const setOff = (id: string, v: number) =>
+      proc ? handleProcLayerOffset(id as ProceduralLayerId, v) : handleSculptLayerOffset(id as SculptLayerId, v);
+    historyRef.current.push({ resin, curve, strapNone, hiddenLayers, mountOpts, offsets: { proc, values: { ...offsets } } });
     setHistoryLen(historyRef.current.length);
-    let total = 0;
-    for (let pass = 0; pass < 4; pass++) {
-      const g = findLayerGaps(root, 0.002, true);
-      total += g.length;
-      if (!g.length) break;
+
+    const root = asm.root;
+    const rot = root.rotation.clone();
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const measure = (o: THREE.Object3D) => {
+      const b = new THREE.Box3().setFromObject(o);
+      return b.isEmpty() ? null : b.applyMatrix4(inv);
+    };
+    const ids = Object.keys(layers).filter((id) => layers[id] && layers[id].visible && !deleted[id]);
+    const boxes = new Map<string, THREE.Box3>();
+    ids.forEach((id) => { const b = measure(layers[id]); if (b) boxes.set(id, b); });
+    const order = [...boxes.keys()].sort((a, b) => boxes.get(a)!.min.z - boxes.get(b)!.min.z);
+    const overlapXY = (a: THREE.Box3, b: THREE.Box3) =>
+      Math.min(a.max.x, b.max.x) > Math.max(a.min.x, b.min.x) && Math.min(a.max.y, b.max.y) > Math.max(a.min.y, b.min.y);
+    let closed = 0;
+    for (let k = 1; k < order.length; k++) {
+      const id = order[k], b = boxes.get(id)!;
+      let below = -Infinity;
+      for (let j = 0; j < k; j++) {
+        const q = boxes.get(order[j])!;
+        if (overlapXY(b, q)) below = Math.max(below, q.max.z);
+      }
+      if (below === -Infinity) continue;
+      const gap = b.min.z - below;
+      if (gap > 0.002) {
+        const next = Number(THREE.MathUtils.clamp((offsets[id] ?? 0) - gap, -6, 6).toFixed(3));
+        const moved = (offsets[id] ?? 0) - next;
+        offsets[id] = next;
+        setOff(id, next);
+        b.min.z -= moved; b.max.z -= moved;
+        closed++;
+      }
     }
+    root.rotation.copy(rot);
+    root.updateMatrixWorld(true);
     requestRenderRef.current?.();
-    setGapReport(total ? `ضُمّت الطبقات: سُدّ ${total} فراغ مع الحفاظ على ترتيبها` : '✓ الطبقات متلاصقة أصلاً — لا فراغات');
+    setGapReport(closed ? `ضُمّت الطبقات: سُدّ ${closed} فراغ مع الحفاظ على ترتيبها` : '✓ الطبقات متلاصقة أصلاً — لا فراغات');
   };
 
   const handleSaveToMedalLibrary = async () => {
