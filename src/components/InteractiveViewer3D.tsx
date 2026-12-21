@@ -2263,25 +2263,27 @@ export function InteractiveViewer3D({
     const order = [...boxes.keys()].sort((a, b) => boxes.get(a)!.min.z - boxes.get(b)!.min.z);
     const overlapXY = (a: THREE.Box3, b: THREE.Box3) =>
       Math.min(a.max.x, b.max.x) > Math.max(a.min.x, b.min.x) && Math.min(a.max.y, b.max.y) > Math.max(a.min.y, b.min.y);
+    // measured on the original stack: each layer's own air gap to what it rests on, plus whatever its support moves,
+    // so layers that were sunk into another (beads in the heart) travel with it instead of being lifted out
     let closed = 0;
-    for (let k = 1; k < order.length; k++) {
-      const id = order[k], b = boxes.get(id)!;
-      let below = -Infinity;
+    const shift = new Map<string, number>();
+    order.forEach((id, k) => {
+      const bb = boxes.get(id)!;
+      let below = -Infinity, support: string | null = null;
       for (let j = 0; j < k; j++) {
         const q = boxes.get(order[j])!;
-        if (overlapXY(b, q)) below = Math.max(below, q.max.z);
+        if (overlapXY(bb, q) && q.max.z > below) { below = q.max.z; support = order[j]; }
       }
-      if (below === -Infinity) continue;
-      const gap = b.min.z - below;
-      if (gap > 0.002) {
-        const next = Number(THREE.MathUtils.clamp((offsets[id] ?? 0) - gap, -6, 6).toFixed(3));
-        const moved = (offsets[id] ?? 0) - next;
-        offsets[id] = next;
-        setOff(id, next);
-        b.min.z -= moved; b.max.z -= moved;
-        closed++;
-      }
-    }
+      const own = support !== null && bb.min.z - below > 0.002 ? bb.min.z - below : 0;
+      if (own > 0) closed++;
+      shift.set(id, own + (support !== null ? shift.get(support) ?? 0 : 0));
+    });
+    shift.forEach((d, id) => {
+      if (d <= 0) return;
+      const next = Number(THREE.MathUtils.clamp((offsets[id] ?? 0) - d, -6, 6).toFixed(3));
+      offsets[id] = next;
+      setOff(id, next);
+    });
     root.rotation.copy(rot);
     root.updateMatrixWorld(true);
     requestRenderRef.current?.();
