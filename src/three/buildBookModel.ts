@@ -3258,15 +3258,17 @@ export function buildBookModel(
         }
         const tubularSegs = byLen ? Math.min(9000, Math.max(220, Math.round(cordLen / (cordRad * 0.35)))) : 220;
         const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, tubularSegs, cordRad, byLen ? 24 : 28, true));
+        let tubeMat: THREE.Material = cordMat;
         if (byLen && cordBumpMap) {
-          const dm = cordMat as THREE.MeshPhysicalMaterial;
+          const dm = trackMat((cordMat as THREE.MeshPhysicalMaterial).clone()); // displaced copy for the rope only
+          tubeMat = dm;
           dm.displacementMap = cordBumpMap;
           dm.displacementScale = cordRad * 0.55 * Math.max(0.3, cordBumpStrength);
           dm.displacementBias = -cordRad * 0.3 * Math.max(0.3, cordBumpStrength);
           dm.bumpScale = 0.09 * cordBumpStrength * cordBumpSign;
           dm.needsUpdate = true;
         }
-        const tubeMesh = new THREE.Mesh(tubeGeo, cordMat);
+        const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
         tubeMesh.castShadow = true;
         tubeMesh.receiveShadow = true;
         cordGroup.add(tubeMesh);
