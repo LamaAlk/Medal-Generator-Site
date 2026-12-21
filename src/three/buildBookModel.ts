@@ -1109,6 +1109,129 @@ function evalCurvedWrapFlapSurface(
   return { xLocal, y, zOuter, zInner, maxGroove };
 }
 
+/**
+ * Contact between the folded flap and the cover under it (XPBD-style position projection on a height field):
+ *  1. the cover's top surface (its deformed skin + relief peak + clearance) is rasterised in the cover's own frame;
+ *  2. the flap's under-surface is rasterised the same way;
+ *  3. where the flap would sink in, it is pushed out by exactly the penetration (non-penetration constraint);
+ *     under each cord band the pull presses the flap toward the cover in proportion to the tension, but never through it;
+ *  4. the correction field is relaxed over a radius set by the leather's thickness (thicker leather bends wider and
+ *     softer), and applied to every flap vertex at that spot — top and bottom move together, so thickness is preserved.
+ * Returns the average correction under the bands (≤ 0 when pressed down).
+ */
+function resolveFlapOnCover(
+  flap: THREE.Mesh,
+  cover: THREE.Mesh,
+  ancestor: THREE.Object3D,
+  topAllowance: number,
+  tension: CordTensionParams,
+  tensionNorm: number,
+  leatherT: number
+): number {
+  ancestor.updateMatrixWorld(true);
+  const toCover = new THREE.Matrix4().copy(cover.matrixWorld).invert().multiply(flap.matrixWorld);
+  const toFlap = toCover.clone().invert();
+  const cg = cover.geometry, fg = flap.geometry;
+  cg.computeBoundingBox();
+  const cb = cg.boundingBox!;
+  const NX = 120, NY = 160;
+  const minX = cb.min.x, minY = cb.min.y, sx = (NX - 1) / Math.max(1e-6, cb.max.x - minX), sy = (NY - 1) / Math.max(1e-6, cb.max.y - minY);
+  const top = new Float32Array(NX * NY).fill(-Infinity);
+  const cp = cg.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < cp.count; i++) {
+    const x = Math.round((cp.getX(i) - minX) * sx), y = Math.round((cp.getY(i) - minY) * sy), k = y * NX + x;
+    const z = cp.getZ(i);
+    if (z > top[k]) top[k] = z;
+  }
+  const fill = (a: Float32Array, empty: number) => {
+    for (let pass = 0; pass < 8; pass++) {
+      let left = 0;
+      for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+        const k = y * NX + x;
+        if (a[k] !== empty) continue;
+        let s = 0, c = 0;
+        if (x > 0 && a[k - 1] !== empty) { s += a[k - 1]; c++; }
+        if (x < NX - 1 && a[k + 1] !== empty) { s += a[k + 1]; c++; }
+        if (y > 0 && a[k - NX] !== empty) { s += a[k - NX]; c++; }
+        if (y < NY - 1 && a[k + NX] !== empty) { s += a[k + NX]; c++; }
+        if (c) a[k] = s / c; else left++;
+      }
+      if (!left) break;
+    }
+  };
+  fill(top, -Infinity);
+  const fp = fg.attributes.position as THREE.BufferAttribute;
+  const under = new Float32Array(NX * NY).fill(Infinity);
+  const v = new THREE.Vector3();
+  const cells = new Int32Array(fp.count);
+  for (let i = 0; i < fp.count; i++) {
+    v.fromBufferAttribute(fp, i).applyMatrix4(toCover);
+    const x = Math.round((v.x - minX) * sx), y = Math.round((v.y - minY) * sy);
+    if (x < 0 || y < 0 || x >= NX || y >= NY) { cells[i] = -1; continue; }
+    const k = y * NX + x;
+    cells[i] = k;
+    if (v.z < under[k]) under[k] = v.z;
+  }
+  const delta = new Float32Array(NX * NY);
+  const covered = new Uint8Array(NX * NY);
+  for (let k = 0; k < delta.length; k++) {
+    if (under[k] === Infinity || top[k] === -Infinity) continue;
+    covered[k] = 1;
+    const floor = top[k] + topAllowance;
+    const gap = under[k] - floor;           // > 0 air, < 0 penetration
+    let d = gap < 0 ? -gap : 0;             // non-penetration
+    if (gap > 0 && tension.active && tension.bandYs.length) {
+      const y = minY + Math.floor(k / NX) / sy;
+      let g = 0;
+      const sig = Math.max(0.06, tension.bandHalfH * 2.4);
+      for (const by of tension.bandYs) g = Math.max(g, Math.exp(-((y - by) * (y - by)) / (2 * sig * sig)));
+      d = -gap * Math.min(0.92, g * (0.25 + 0.75 * tensionNorm)); // pressed toward the cover, never through it
+    }
+    delta[k] = d;
+  }
+  // relax: bending stiffness grows with thickness, so the correction spreads wider for thicker leather
+  const r = Math.max(2, Math.round((leatherT / Math.max(1e-6, 1 / sx)) * 2.5));
+  let cur = delta;
+  for (let pass = 0; pass < 3; pass++) {
+    const nxt = new Float32Array(cur.length);
+    for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+      let s = 0, c = 0;
+      for (let dy = -r; dy <= r; dy += 1) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= NY) continue;
+        for (let dx = -r; dx <= r; dx += 2) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= NX) continue;
+          const q = yy * NX + xx;
+          if (!covered[q]) continue;
+          s += cur[q]; c++;
+        }
+      }
+      nxt[y * NX + x] = c ? s / c : 0;
+    }
+    // the hard constraint wins over smoothing: never less than the penetration that had to be removed
+    for (let k = 0; k < nxt.length; k++) if (delta[k] > 0 && nxt[k] < delta[k]) nxt[k] = delta[k];
+    cur = nxt;
+  }
+  let bandSum = 0, bandN = 0;
+  for (let i = 0; i < fp.count; i++) {
+    const k = cells[i];
+    if (k < 0) continue;
+    const d = cur[k];
+    if (!d) continue;
+    v.fromBufferAttribute(fp, i).applyMatrix4(toCover);
+    v.z += d;
+    v.applyMatrix4(toFlap);
+    fp.setXYZ(i, v.x, v.y, v.z);
+    if (d < 0) { bandSum += d; bandN++; }
+  }
+  fp.needsUpdate = true;
+  fg.computeVertexNormals();
+  fg.computeBoundingBox();
+  fg.computeBoundingSphere();
+  return bandN ? bandSum / bandN : 0;
+}
+
 /** alpha of the fold's contact shadow: across (u) it peaks at the flap edge (at `edgeU`) and fades out over the cover with a soft ease,
  *  and fades in at both ends (v) over the rounded corners (`endFade` of the length) */
 function createFoldShadowAlphaTexture(edgeU: number, endFade: number): THREE.DataTexture {
@@ -2541,6 +2664,8 @@ export function buildBookModel(
   const wrapCenterZ = (wrapBackOuterZ + wrapFlapOuterZ) * 0.5;
   const wrapHalfOuterZ = (wrapFlapOuterZ - wrapBackOuterZ) * 0.5;
   const wrapOuterApexR = Math.max(0.24, wrapHalfOuterZ * 0.58);
+  // how far the cord's pull pressed the flap toward the cover under the band (≤ 0), so the cord rides on it
+  let flapContactDz = 0;
   const wrapInnerApexR = Math.max(0.12, wrapOuterApexR - leatherT * 0.94);
 
   if (hasExtraFlap) {
@@ -2717,6 +2842,19 @@ export function buildBookModel(
       // Weld extra flap directly to xLocal = 0, z = wrapFlapOuterZ on the curved hinge!
       flapGroup.position.set(0, 0, wrapFlapOuterZ);
       wrapPivot.add(flapGroup);
+
+      // ── contact: the folded flap never sinks into the cover beneath it, and the cord's pull presses it down onto it ──
+      if (openAngle < 0.02) {
+        flapContactDz = resolveFlapOnCover(
+          flapMesh,
+          frontPanelMesh,
+          bookCenterOffset,
+          dispPeakUnits + BOOK_UNITS_PER_MM * 0.25,
+          cordTensionParams,
+          tensionNorm,
+          leatherT
+        );
+      }
     }
   }
 
@@ -3132,7 +3270,7 @@ export function buildBookModel(
     const buildBandAtY = (yPos: number) => {
       const halfThick = isWide ? cordDia * 0.52 : cordRad * 0.96;
       const cordOnTopFlap = isTopExtraFlap && yPos > h * 0.5 - topFlapLen;
-      const cordFlapZ = isSideExtraFlap || cordOnTopFlap ? flapExtraZ : 0;
+      const cordFlapZ = isSideExtraFlap ? flapExtraZ + flapContactDz : cordOnTopFlap ? flapExtraZ : 0;
       const zF = frontSurfaceLocalZ + cordFlapZ + dispLift - grooveSink + cordHeightLift + halfThick + (isSideExtraFlap ? 0.025 : 0);
       const zFSpineSide = frontSurfaceLocalZ + dispLift - grooveSink + cordHeightLift + halfThick;
       const zB = backOuterLocalZ - dispLift + grooveSink - cordHeightLift - halfThick;
