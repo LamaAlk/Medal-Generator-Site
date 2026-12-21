@@ -3242,17 +3242,29 @@ export function buildBookModel(
         }
 
         const loopCurve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.25);
-        const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, 220, cordRad, 28, true));
-        // «كرّر التضاريس بمقدار طوله»: the relief image keeps its own proportions along the cord — one tile spans
-        // (image width / height) × the cord's circumference, repeated as many times as the cord is long
-        if (cordBumpMap && config.cordBumpRepeatByLength) {
+        // «كرّر التضاريس بمقدار طوله»: the rope image keeps its own proportions along the cord (its height = the cord's
+        // diameter), repeated as many times as the cord is long — and the cord is meshed finely enough that the twists
+        // are real highs and lows in its surface, not just shading
+        const byLen = Boolean(cordBumpMap && config.cordBumpRepeatByLength);
+        const cordLen = loopCurve.getLength();
+        let reps = 1;
+        if (byLen && cordBumpMap) {
           const im = cordBumpMap.image as { width?: number; height?: number } | undefined;
           const aspect = im?.width && im?.height ? im.width / im.height : 17;
-          const tile = aspect * Math.PI * cordRad * 2;
-          const n = Math.max(1, loopCurve.getLength() / Math.max(1e-4, tile));
-          cordBumpMap.repeat.set(n, 1);
+          reps = Math.max(1, Math.round(cordLen / Math.max(1e-4, aspect * cordRad * 2)));
+          cordBumpMap.repeat.set(reps, 1);
           cordBumpMap.offset.set(0, 0);
           cordBumpMap.needsUpdate = true;
+        }
+        const tubularSegs = byLen ? Math.min(9000, Math.max(220, Math.round(cordLen / (cordRad * 0.35)))) : 220;
+        const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, tubularSegs, cordRad, byLen ? 24 : 28, true));
+        if (byLen && cordBumpMap) {
+          const dm = cordMat as THREE.MeshPhysicalMaterial;
+          dm.displacementMap = cordBumpMap;
+          dm.displacementScale = cordRad * 0.55 * Math.max(0.3, cordBumpStrength);
+          dm.displacementBias = -cordRad * 0.3 * Math.max(0.3, cordBumpStrength);
+          dm.bumpScale = 0.09 * cordBumpStrength * cordBumpSign;
+          dm.needsUpdate = true;
         }
         const tubeMesh = new THREE.Mesh(tubeGeo, cordMat);
         tubeMesh.castShadow = true;
