@@ -2166,6 +2166,55 @@ export function InteractiveViewer3D({
     }
   };
 
+  // ── «تراجع»: undo for the designer's look & placement settings and the magnet snap ──
+  type DesignSnap = {
+    resin: typeof resin; curve: typeof curve; strapNone: boolean; hiddenLayers: Record<string, boolean>;
+    mountOpts: typeof mountOpts; positions?: Array<[THREE.Object3D, THREE.Vector3]>;
+  };
+  const historyRef = useRef<DesignSnap[]>([]);
+  const lastSnapRef = useRef<DesignSnap | null>(null);
+  const restoringRef = useRef(false);
+  const lastPushRef = useRef(0);
+  const [historyLen, setHistoryLen] = useState(0);
+  useEffect(() => {
+    const cur: DesignSnap = { resin, curve, strapNone, hiddenLayers, mountOpts };
+    const prev = lastSnapRef.current;
+    lastSnapRef.current = cur;
+    if (!prev || restoringRef.current) { restoringRef.current = false; return; }
+    const now = performance.now();
+    if (now - lastPushRef.current > 450) { // a slider drag counts as one step
+      historyRef.current.push(prev);
+      if (historyRef.current.length > 60) historyRef.current.shift();
+      setHistoryLen(historyRef.current.length);
+    }
+    lastPushRef.current = now;
+  }, [resin, curve, strapNone, hiddenLayers, mountOpts]);
+  // hidden layers follow the state (so undo can bring them back)
+  useEffect(() => {
+    Object.entries(hiddenLayers).forEach(([key, hid]) => {
+      const [kind, id] = key.split(':');
+      if (kind === 'proc') assemblyRef.current?.setLayerDeleted(id as ProceduralLayerId, hid || Boolean(procDeleted[id as ProceduralLayerId]));
+      else sculptedRef.current?.setLayerDeleted(id as SculptLayerId, hid || Boolean(sculptDeleted[id as SculptLayerId]));
+    });
+    requestRenderRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hiddenLayers, proceduralStats, sculptStats]);
+  const handleUndo = () => {
+    const snap = historyRef.current.pop();
+    setHistoryLen(historyRef.current.length);
+    if (!snap) return;
+    if (snap.positions) {
+      snap.positions.forEach(([o, p]) => o.position.copy(p));
+      requestRenderRef.current?.();
+      flashExportStatus('تراجع: رجعت الطبقات لمواضعها قبل الضمّ');
+      return;
+    }
+    restoringRef.current = true;
+    setResin(snap.resin); setCurve(snap.curve); setStrapNone(snap.strapNone);
+    setHiddenLayers(snap.hiddenLayers); setMountOpts(snap.mountOpts);
+    flashExportStatus('تراجع خطوة');
+  };
+
   const toggleLayerHidden = (kind: 'proc' | 'sculpt', id: string) => {
     const key = `${kind}:${id}`;
     const next = !hiddenLayers[key];
@@ -2180,6 +2229,10 @@ export function InteractiveViewer3D({
     setExplode(0);
     const root = getActiveExportTarget();
     if (!root) return;
+    const before: Array<[THREE.Object3D, THREE.Vector3]> = [];
+    root.traverse((n) => { if ((n as THREE.Mesh).isMesh) before.push([n, n.position.clone()]); });
+    historyRef.current.push({ resin, curve, strapNone, hiddenLayers, mountOpts, positions: before });
+    setHistoryLen(historyRef.current.length);
     let total = 0;
     for (let pass = 0; pass < 4; pass++) {
       const g = findLayerGaps(root, 0.002, true);
@@ -2433,6 +2486,29 @@ export function InteractiveViewer3D({
             </div>
           </div>
         )}
+
+        {/* Top-right corner actions: undo + save to the medal library */}
+        <div className="absolute top-[4.6rem] right-5 z-20 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={historyLen === 0}
+            title="تراجع خطوة"
+            className="flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1.5 text-[11px] font-semibold text-[#1C1917] shadow-sm hover:bg-white disabled:opacity-40 cursor-pointer"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+            <span>تراجع</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveToMedalLibrary}
+            title="حفظ إلى مكتبة الميداليات"
+            className="flex items-center gap-1 rounded-lg bg-[#1C1917] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-[#312D2A] cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>حفظ إلى مكتبة الميداليات</span>
+          </button>
+        </div>
 
         {/* Top-right minimal title & live millimeter + polygon readout */}
         <div className="pointer-events-none absolute top-4 right-5 z-10 text-right">
