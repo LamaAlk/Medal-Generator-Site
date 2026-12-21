@@ -97,10 +97,25 @@ const CurveGraph: React.FC<{
   );
 };
 
+export interface LightChannelsConfig {
+  on: boolean;
+  source: 'color' | 'relief';
+  contrast: number;  // 1..6
+  levels: number;    // 2..10 tone bands
+  lineWidth: number; // 1..4 px
+  strength: number;  // 0..2
+}
+export const DEFAULT_LIGHT_CHANNELS: LightChannelsConfig = { on: false, source: 'relief', contrast: 3, levels: 5, lineWidth: 1, strength: 0.8 };
+
 export const LightResponsePanel: React.FC<{
   value?: LightResponseConfig;
   onChange: (v: LightResponseConfig) => void;
-}> = ({ value, onChange }) => {
+  channels?: LightChannelsConfig;
+  onChannels?: (c: LightChannelsConfig) => void;
+  channelsPreview?: string | null;
+}> = ({ value, onChange, channels, onChannels, channelsPreview }) => {
+  const ch = channels ?? DEFAULT_LIGHT_CHANNELS;
+  const setCh = (p: Partial<LightChannelsConfig>) => onChannels?.({ ...ch, ...p });
   const v = value ?? DEFAULT_LIGHT_RESPONSE;
   const set = (p: Partial<LightResponseConfig>) => onChange({ ...v, ...p, on: p.on ?? true });
   const slider = (label: string, k: 'diffuseMix' | 'specStrength' | 'specWidth', min: number, max: number, step: number) => (
@@ -165,6 +180,72 @@ export const LightResponsePanel: React.FC<{
           ))}
         </div>
       </div>
+
+      {onChannels && (
+        <div className="rounded-xl bg-white p-3 shadow-sm space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-[#1C1917]">قنوات استقبال الضوء والظل</h3>
+            <label className="flex items-center gap-1 text-[10px] font-medium text-[#57534E] cursor-pointer">
+              <span>تفعيل</span>
+              <input
+                type="checkbox"
+                checked={ch.on}
+                onChange={(e) => setCh({ on: e.target.checked })}
+                className="h-3.5 w-3.5 accent-[#7D3F4B] cursor-pointer"
+              />
+            </label>
+          </div>
+          <p className="text-[10px] leading-relaxed text-[#78716C]">
+            تلقائياً: الخامة بتباين عالٍ ← تُحوَّل لمسارات (فيكتور) ← خطوط بلا تلوين، تصير حدوداً يتجمع عندها الضوء في الجهة المضاءة والظل في الجهة المعتمة.
+          </p>
+          <div className="grid grid-cols-2 gap-1">
+            {(
+              [
+                ['relief', 'من التضاريس'],
+                ['color', 'من صورة اللون'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setCh({ source: id, on: true })}
+                className={`rounded-md py-1 text-[10px] font-semibold cursor-pointer ${
+                  ch.source === id ? 'bg-[#1C1917] text-white' : 'bg-[#F3F0EA] text-[#44403C]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {channelsPreview && ch.on && (
+            <img src={channelsPreview} alt="" className="h-20 w-full rounded-md bg-black object-cover" />
+          )}
+          {(
+            [
+              ['contrast', 'التباين', 1, 6, 0.1],
+              ['levels', 'عدد المسارات (درجات التحويل)', 2, 10, 1],
+              ['lineWidth', 'سماكة الخط', 1, 4, 1],
+              ['strength', 'قوة تجمّع الضوء والظل', 0, 2, 0.05],
+            ] as Array<[keyof Omit<LightChannelsConfig, 'on' | 'source'>, string, number, number, number]>
+          ).map(([k, label, mn, mx, st]) => (
+            <label key={k} className="block text-[10px] text-[#57534E]">
+              <span className="flex justify-between">
+                <span>{label}</span>
+                <span className="tabular-nums font-semibold text-[#1C1917]">{ch[k]}</span>
+              </span>
+              <input
+                type="range"
+                min={mn}
+                max={mx}
+                step={st}
+                value={ch[k]}
+                onChange={(e) => setCh({ [k]: Number(e.target.value), on: true } as Partial<LightChannelsConfig>)}
+                className="w-full accent-[#7D3F4B] cursor-pointer"
+              />
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-xl bg-white p-3 shadow-sm space-y-3">
         <CurveGraph

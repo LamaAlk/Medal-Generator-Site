@@ -65,13 +65,75 @@ const ramp = new THREE.DataTexture(rampData, W, 2, THREE.RGBAFormat, THREE.Float
 ramp.magFilter = THREE.LinearFilter;
 ramp.minFilter = THREE.LinearFilter;
 ramp.needsUpdate = true;
+// «قنوات استقبال الضوء والظل»: a line map traced from the material (high contrast → contour lines, no fill)
+const blankLines = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+blankLines.needsUpdate = true;
 const U = {
+  uLRLines: { value: blankLines as THREE.Texture },
+  uLRLinesOn: { value: 0 },
+  uLRLinesStr: { value: 0.8 },
   uLRRamp: { value: ramp },
   uLROn: { value: 0 },
   uLRDiffMix: { value: 1 },
   uLRSpec: { value: 0.8 },
   uLRWidth: { value: 0.25 },
 };
+
+/** install (or clear) the traced channel-line map; strength 0..2 */
+export function setLightChannels(tex: THREE.Texture | null, strength = 0.8) {
+  const prev = U.uLRLines.value;
+  U.uLRLines.value = tex ?? blankLines;
+  U.uLRLinesOn.value = tex ? 1 : 0;
+  U.uLRLinesStr.value = strength;
+  if (prev !== blankLines && prev !== tex) prev.dispose();
+}
+
+/**
+ * Traces the channel lines from an image: grey → strong contrast → a few flat tone bands (the «vector» step) →
+ * only the borders between bands are kept, as thin lines with no fill. Returns a canvas (white lines on black).
+ */
+export function traceLightChannels(
+  img: CanvasImageSource & { width: number; height: number },
+  opts: { contrast: number; levels: number; lineWidth: number }
+): HTMLCanvasElement {
+  const S = 1024, k = Math.min(1, S / Math.max(img.width, img.height));
+  const W = Math.max(8, Math.round(img.width * k)), H = Math.max(8, Math.round(img.height * k));
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true })!;
+  cx.filter = 'blur(1.2px)';
+  cx.drawImage(img, 0, 0, W, H);
+  cx.filter = 'none';
+  const id = cx.getImageData(0, 0, W, H), d = id.data;
+  const g = new Float32Array(W * H);
+  let mn = 1, mx = 0;
+  for (let i = 0; i < W * H; i++) {
+    const v = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+    g[i] = v; if (v < mn) mn = v; if (v > mx) mx = v;
+  }
+  const L = Math.max(2, Math.round(opts.levels));
+  const band = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    let v = (g[i] - mn) / Math.max(1e-4, mx - mn);
+    v = 0.5 + (v - 0.5) * opts.contrast;                 // high contrast
+    v = Math.min(1, Math.max(0, v));
+    band[i] = Math.min(L - 1, Math.floor(v * L));       // flat tone regions
+  }
+  const out = cx.createImageData(W, H), o = out.data;
+  const r = Math.max(0, Math.round(opts.lineWidth) - 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const b = band[y * W + x];
+    const edge = (x + 1 < W && band[y * W + x + 1] !== b) || (y + 1 < H && band[(y + 1) * W + x] !== b);
+    if (!edge) continue;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const xx = (x + dx + W) % W, yy = (y + dy + H) % H, q = (yy * W + xx) * 4;
+      o[q] = o[q + 1] = o[q + 2] = 255;
+    }
+  }
+  for (let i = 0; i < W * H; i++) o[i * 4 + 3] = 255;
+  cx.putImageData(out, 0, 0);
+  return cv;
+}
 
 export function setLightResponse(cfg: LightResponseConfig | undefined) {
   const c = cfg ?? DEFAULT_LIGHT_RESPONSE;
@@ -95,7 +157,7 @@ export function patchLightResponse(mat: THREE.Material) {
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
     Object.assign(sh.uniforms, U);
-    sh.fragmentShader = 'uniform sampler2D uLRRamp;\nuniform float uLROn, uLRDiffMix, uLRSpec, uLRWidth;\n' +
+    sh.fragmentShader = 'uniform sampler2D uLRRamp;\nuniform float uLROn, uLRDiffMix, uLRSpec, uLRWidth;\nuniform sampler2D uLRLines;\nuniform float uLRLinesOn, uLRLinesStr;\n' +
       sh.fragmentShader.replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
@@ -113,6 +175,16 @@ if (uLROn > 0.5) {
   float lrA = acos( clamp( dot( normal, lrH ), -1.0, 1.0 ) ) / ( uLRWidth * 1.5708 );
   float lrS = lrA < 1.0 ? texture2D( uLRRamp, vec2( 1.0 - lrA, 0.75 ) ).r : 0.0;
   reflectedLight.directSpecular += directionalLights[ 0 ].color * lrS * uLRSpec * lrNdL;
+}
+#endif
+#if NUM_DIR_LIGHTS > 0 && defined( USE_MAP )
+if (uLRLinesOn > 0.5) {
+  // channel lines gather the light where the surface faces the key light and the shadow where it turns away
+  float lcLine = texture2D( uLRLines, vMapUv ).r;
+  float lcNdL = dot( normal, directionalLights[ 0 ].direction );
+  float lcGain = 1.0 + uLRLinesStr * lcLine * clamp( lcNdL * 1.6 - 0.35, -1.0, 1.0 );
+  reflectedLight.directDiffuse *= max( lcGain, 0.0 );
+  reflectedLight.directSpecular *= max( 1.0 + uLRLinesStr * lcLine * 0.8 * step( 0.35, lcNdL ), 0.0 );
 }
 #endif`
       );

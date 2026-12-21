@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { auditScene } from '../three/sceneAudit';
 import { LightResponsePanel } from './LightResponsePanel';
-import { setLightResponse } from '../three/lightResponse';
+import { setLightResponse, setLightChannels, traceLightChannels } from '../three/lightResponse';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibraryItem } from '../medalLibrary';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -195,6 +195,85 @@ export function BookStudio3D({
   activeBookConfigRef.current = bookConfig;
   const activeCharmsRef = useRef<MountedCharmItem[]>(mountedCharms);
   const lastTensionRef = useRef<number | null>(null);
+  // hide / delete by material name — names survive rebuilds, so the choice holds when the book is rebuilt
+  const [matVis, setMatVis] = useState<{ hidden: string[]; deleted: string[] }>({ hidden: [], deleted: [] });
+  const matVisRef = useRef(matVis);
+  matVisRef.current = matVis;
+  // click a material's swatch → pick an image from the computer and put it on that material
+  const matReplaceInputRef = useRef<HTMLInputElement | null>(null);
+  const matReplaceTargetRef = useRef<string | null>(null);
+  const handleMatReplaceFile = (file: File) => {
+    const name = matReplaceTargetRef.current;
+    if (!name) return;
+    const url = URL.createObjectURL(file);
+    // the book's own materials are driven by its settings, so the choice also survives rebuilds
+    if (name.startsWith('غلاف جلد')) { updateConfig({ textureUrl: url, textureId: `custom-color-${Date.now()}`, textureEnabled: true, coverColorHex: '#FFFFFF' }); return; }
+    if (name.startsWith('بطانة داخلية')) { updateConfig({ suedeTextureUrl: url, suedeTextureEnabled: true }); return; }
+    if (name.startsWith('خامة الخيط')) { updateConfig({ cordTextureUrl: url, cordTextureEnabled: true }); return; }
+    // anything else: swap the map on that material in place (keeps its tiling)
+    new THREE.TextureLoader().load(url, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      builtBookRef.current?.root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((mt) => {
+          const sm = mt as THREE.MeshStandardMaterial;
+          if (!mt || mt.name !== name || !('map' in sm)) return;
+          if (sm.map) { tex.repeat.copy(sm.map.repeat); tex.offset.copy(sm.map.offset); }
+          sm.map = tex;
+          sm.color.set('#FFFFFF');
+          sm.needsUpdate = true;
+        });
+      });
+      refreshInspection();
+      requestRenderRef.current();
+      notify(`استُبدلت خامة «${name}»`);
+    });
+  };
+
+  const applyMatVis = () => {
+    const root = builtBookRef.current?.root;
+    if (!root) return;
+    const off = new Set([...matVisRef.current.hidden, ...matVisRef.current.deleted]);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.__isMountedCharmSlot) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const hit = mats.some((mt) => mt && off.has(mt.name));
+      if (hit) { if (m.userData.__visBefore === undefined) m.userData.__visBefore = m.visible; m.visible = false; }
+      else if (m.userData.__visBefore !== undefined) { m.visible = m.userData.__visBefore; delete m.userData.__visBefore; }
+    });
+    requestRenderRef.current();
+  };
+  useEffect(() => {
+    applyMatVis();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matVis]);
+  // «قنوات استقبال الضوء والظل»: traced from the chosen image, sent to the shader as a line map (no rebuild)
+  const [channelsPreview, setChannelsPreview] = useState<string | null>(null);
+  useEffect(() => {
+    const c = bookConfig.lightChannels;
+    if (!c?.on) { setLightChannels(null); setChannelsPreview(null); requestRenderRef.current(); return; }
+    const url = c.source === 'color' ? bookConfig.textureUrl : bookConfig.bumpUrl || bookConfig.textureUrl;
+    if (!url) return;
+    let alive = true;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!alive) return;
+      const cv = traceLightChannels(img, { contrast: c.contrast, levels: c.levels, lineWidth: c.lineWidth });
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = THREE.NoColorSpace;
+      setLightChannels(t, c.strength);
+      setChannelsPreview(cv.toDataURL('image/png'));
+      requestRenderRef.current();
+    };
+    img.src = url;
+    return () => { alive = false; };
+  }, [bookConfig.lightChannels, bookConfig.textureUrl, bookConfig.bumpUrl]);
+
   // «الاستجابة للإضاءة» goes straight to the shared shader uniforms — no rebuild
   useEffect(() => {
     setLightResponse(bookConfig.lightResponse);
@@ -461,6 +540,7 @@ export function BookStudio3D({
 
     holder.add(built.root);
     builtBookRef.current = built;
+    applyMatVis();
 
     // springy, realistic settle when the cord's pull changes: the leather and pages overshoot a little and settle
     {
@@ -2790,10 +2870,24 @@ export function BookStudio3D({
         {/* Scrollable Body for Coloring & Materials */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
           {/* ── TAB 3: RECOLOR & RESTRUCTURED 3-CARD LAYER STACK ── */}
+          <input
+            ref={matReplaceInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleMatReplaceFile(f);
+              e.target.value = '';
+            }}
+          />
           {leftTab === 'light' && (
             <LightResponsePanel
               value={bookConfig.lightResponse}
               onChange={(lightResponse) => updateConfig({ lightResponse })}
+              channels={bookConfig.lightChannels}
+              onChannels={(lightChannels) => updateConfig({ lightChannels })}
+              channelsPreview={channelsPreview}
             />
           )}
           {leftTab === 'color' && (
@@ -4699,31 +4793,44 @@ export function BookStudio3D({
                 {inspectorSubTab === 'materials' && (
                   <div className="space-y-3">
                     <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-[#1C1917]/10 bg-white p-2">
-                      {inspectorData.materials.map((m) => {
+                      {inspectorData.materials.filter((m) => !matVis.deleted.includes(m.name)).map((m) => {
                         const selected = activeMat?.id === m.id;
+                        const isHidden = matVis.hidden.includes(m.name);
                         return (
-                          <button
+                          <div
                             key={m.id}
-                            type="button"
+                            role="button"
+                            tabIndex={0}
                             onClick={() => setSelectedMatId(m.id)}
-                            className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-right transition-colors cursor-pointer ${
+                            className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-right transition-colors cursor-pointer ${isHidden ? 'opacity-50 ' : ''}${
                               selected
                                 ? 'border-[#7D3F4B] bg-[#7D3F4B]/8'
                                 : 'border-transparent hover:bg-[#F7F4EF]'
                             }`}
                           >
-                            {m.mapPreviewUrl ? (
-                              <img
-                                src={m.mapPreviewUrl}
-                                alt={m.name}
-                                className="h-7 w-7 shrink-0 rounded border border-black/15 object-cover"
-                              />
-                            ) : (
-                              <span
-                                className="h-7 w-7 shrink-0 rounded border border-black/15"
-                                style={{ backgroundColor: m.colorHex }}
-                              />
-                            )}
+                            <span
+                              role="button"
+                              title="اضغطي لاستبدال الخامة بصورة من جهازك"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                matReplaceTargetRef.current = m.name;
+                                matReplaceInputRef.current?.click();
+                              }}
+                              className="shrink-0 cursor-pointer rounded hover:ring-2 hover:ring-[#7D3F4B]/40"
+                            >
+                              {m.mapPreviewUrl ? (
+                                <img
+                                  src={m.mapPreviewUrl}
+                                  alt={m.name}
+                                  className="block h-7 w-7 rounded border border-black/15 object-cover"
+                                />
+                              ) : (
+                                <span
+                                  className="block h-7 w-7 rounded border border-black/15"
+                                  style={{ backgroundColor: m.colorHex }}
+                                />
+                              )}
+                            </span>
                             <div className="min-w-0 flex-1">
                               <span className="block truncate text-[11px] font-bold text-[#1C1917]">
                                 {m.name}
@@ -4732,9 +4839,44 @@ export function BookStudio3D({
                                 {m.hasMap ? 'تحتوي صورة خامة' : 'لون صلب'} · {m.meshNames.length} جزء
                               </span>
                             </div>
-                          </button>
+                            <button
+                              type="button"
+                              title={isHidden ? 'إظهار الأجزاء التي تستخدم هذه الخامة' : 'إخفاء الأجزاء التي تستخدم هذه الخامة'}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMatVis((v) => ({
+                                  ...v,
+                                  hidden: isHidden ? v.hidden.filter((n) => n !== m.name) : [...v.hidden, m.name],
+                                }));
+                              }}
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#57534E] hover:bg-[#1C1917]/5 cursor-pointer"
+                            >
+                              {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            </button>
+                            <button
+                              type="button"
+                              title="حذف: إزالة الأجزاء التي تستخدم هذه الخامة من النموذج"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (!window.confirm(`حذف «${m.name}» وأجزائه (${m.meshNames.length}) من النموذج؟ تقدرين ترجعينه من «إعادة الأجزاء المحذوفة».`)) return;
+                                setMatVis((v) => ({ ...v, deleted: [...v.deleted, m.name] }));
+                              }}
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#991B1B] hover:bg-red-50 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         );
                       })}
+                      {matVis.deleted.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setMatVis((v) => ({ ...v, deleted: [] }))}
+                          className="w-full rounded-md bg-[#F3F0EA] py-1 text-[10px] font-semibold text-[#44403C] hover:bg-[#EAE4DA] cursor-pointer"
+                        >
+                          إعادة الأجزاء المحذوفة ({matVis.deleted.length})
+                        </button>
+                      )}
                     </div>
 
                     {activeMat && (
