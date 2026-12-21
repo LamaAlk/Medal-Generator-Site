@@ -229,6 +229,8 @@ export interface BookConfig {
   stitchColorHex: string;
   /** «سستة حلق»: number of round steel binder rings on the spine (0 = none) */
   ringBinderCount?: number;
+  /** «الاستجابة للإضاءة»: drawn diffuse/specular response curves */
+  lightResponse?: import('../three/lightResponse').LightResponseConfig;
   /** how the cover leather hangs: stiff-ish leather (default) or «ليونة القماش الثقيل» */
   coverDrape?: 'leather' | 'heavy-fabric';
   /** wide strap uses the cover leather (image, colour, relief); default true */

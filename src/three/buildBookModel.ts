@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { layerFxTexture, layerFxImage, applyLayerRotation } from './layerFx';
+import { patchLightResponse } from './lightResponse';
 import {
   BUMP_MAP_LIBRARY,
   HARDWARE_FINISH_PRESETS,
@@ -2319,6 +2320,8 @@ export function buildBookModel(
   applyCordTensionToPanelSkin(backSkinGeo, backW, h, cordTensionParams, 1);
   addReliefEdgeMask(backSkinGeo, BOOK_UNITS_PER_MM * 3, 'xy');
   [outerLeatherMat, outerLeatherFlatMat, ...Object.values(partLeatherMats)].forEach(useReliefEdgeMask);
+  // «الاستجابة للإضاءة»: every leather surface answers the key light through the drawn curves
+  [outerLeatherMat, outerLeatherFlatMat, ...Object.values(partLeatherMats)].forEach((m) => patchLightResponse(m as THREE.Material));
   const backPanelMesh = new THREE.Mesh(backSkinGeo, [partLeatherMats.back, burnishedEdgeMat]);
   backPanelMesh.name = 'BookBackCover';
   backPanelMesh.rotation.y = Math.PI; // Faces straight out -Z

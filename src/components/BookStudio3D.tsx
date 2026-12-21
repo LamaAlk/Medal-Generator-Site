@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { LightResponsePanel } from './LightResponsePanel';
+import { setLightResponse } from '../three/lightResponse';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { listMedals, deleteMedal, MEDAL_LIBRARY_EVENT, type MedalLibraryItem } from '../medalLibrary';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -32,6 +34,7 @@ import {
   Trash2,
   Upload,
   X,
+  Sun,
 } from 'lucide-react';
 import {
   applyStructurePreset,
@@ -113,7 +116,7 @@ import {
 } from '../three/modelInspector';
 
 type BookStudioTab = 'styles' | 'shape' | 'charms';
-type BookLeftTab = 'color' | 'inspector';
+type BookLeftTab = 'color' | 'inspector' | 'light';
 type BookCameraPreset = 'hero' | 'front' | 'spine' | 'back' | 'top';
 
 const CAMERA_VIEWS: Array<{ id: BookCameraPreset; label: string; pos: [number, number, number]; target: [number, number, number] }> = [
@@ -191,6 +194,11 @@ export function BookStudio3D({
   activeBookConfigRef.current = bookConfig;
   const activeCharmsRef = useRef<MountedCharmItem[]>(mountedCharms);
   const lastTensionRef = useRef<number | null>(null);
+  // «الاستجابة للإضاءة» goes straight to the shared shader uniforms — no rebuild
+  useEffect(() => {
+    setLightResponse(bookConfig.lightResponse);
+    requestRenderRef.current();
+  }, [bookConfig.lightResponse]);
   activeCharmsRef.current = mountedCharms;
 
   const composerRef = useRef<AlphaReliefComposer | null>(null);
@@ -2696,11 +2704,12 @@ export function BookStudio3D({
           </div>
 
           {/* 2 Dedicated Tabs: Coloring & Materials */}
-          <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#EAE4DA] p-1 text-[11px] font-medium">
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-[#EAE4DA] p-1 text-[11px] font-medium">
             {(
               [
                 { id: 'color', label: 'التلوين', icon: Palette },
                 { id: 'inspector', label: 'الخامات', icon: Layers },
+                { id: 'light', label: 'الإضاءة', icon: Sun },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -2730,6 +2739,12 @@ export function BookStudio3D({
         {/* Scrollable Body for Coloring & Materials */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
           {/* ── TAB 3: RECOLOR & RESTRUCTURED 3-CARD LAYER STACK ── */}
+          {leftTab === 'light' && (
+            <LightResponsePanel
+              value={bookConfig.lightResponse}
+              onChange={(lightResponse) => updateConfig({ lightResponse })}
+            />
+          )}
           {leftTab === 'color' && (
             <div className="space-y-3">
               {/* Hidden inputs for quick card thumbnail uploads */}
