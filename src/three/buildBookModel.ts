@@ -1913,9 +1913,9 @@ export function buildBookModel(
 
   // Physical flexibility & cord tension parameters
   // «فيزياء الجلد السميك»: stiff boards, tight creases, heavy resisting opening with a limited angle
-  const thick = config.thickLeather?.on ? config.thickLeather : null;
-  const creaseTight = thick ? THREE.MathUtils.clamp(thick.creaseTightness ?? 0.85, 0, 1) : 0;
-  const boardStiff = thick ? THREE.MathUtils.clamp(thick.boardStiffness ?? 0.98, 0, 1) : 0;
+  const thickLeather = config.thickLeather?.on ? config.thickLeather : null;
+  const creaseTight = thickLeather ? THREE.MathUtils.clamp(thickLeather.creaseTightness ?? 0.85, 0, 1) : 0;
+  const boardStiff = thickLeather ? THREE.MathUtils.clamp(thickLeather.boardStiffness ?? 0.98, 0, 1) : 0;
   const flexNorm = THREE.MathUtils.clamp((config.coverFlexibility ?? 35) / 100, 0, 1) * (1 - boardStiff * 0.9);
   const tensionNorm = THREE.MathUtils.clamp((config.cordTension ?? 45) / 100, 0, 1);
   const isWideStrap = config.cordStyle === 'wide-strap';
@@ -2223,8 +2223,8 @@ export function buildBookModel(
 
   // thick leather resists at the start of the swing (eased) and stops short of flat
   const openT = THREE.MathUtils.clamp(config.openAmount, 0, 1);
-  const openAngle = thick
-    ? Math.pow(openT, 1 + 0.4 * (thick.resistance ?? 1)) * THREE.MathUtils.degToRad(thick.maxOpenDeg ?? 117)
+  const openAngle = thickLeather
+    ? Math.pow(openT, 1 + 0.4 * (thickLeather.resistance ?? 1)) * THREE.MathUtils.degToRad(thickLeather.maxOpenDeg ?? 117)
     : openT * (Math.PI * 0.94);
 
   const hasExtraFlap = config.flapStyle === 'trifold_wrap' || Boolean(config.extraFlapEnabled);
