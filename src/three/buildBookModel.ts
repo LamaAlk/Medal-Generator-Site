@@ -3250,25 +3250,28 @@ export function buildBookModel(
         let reps = 1;
         if (byLen && cordBumpMap) {
           const im = cordBumpMap.image as { width?: number; height?: number } | undefined;
+          // the image holds the strands' middle band (≈64% of the rope's height), stretched 30% along the cord
           const aspect = im?.width && im?.height ? im.width / im.height : 17;
-          reps = Math.max(1, Math.round(cordLen / Math.max(1e-4, aspect * cordRad * 2)));
-          cordBumpMap.repeat.set(reps, 1);
+          reps = Math.max(1, Math.round(cordLen / Math.max(1e-4, aspect * cordRad * 2 * 0.64 * 1.3)));
+          // mirrored round the cord: the two edges of the band meet themselves, so the surface closes with no seam
+          cordBumpMap.wrapT = THREE.MirroredRepeatWrapping;
+          cordBumpMap.repeat.set(reps, 2);
           cordBumpMap.offset.set(0, 0);
           cordBumpMap.needsUpdate = true;
         }
-        const tubularSegs = byLen ? Math.min(9000, Math.max(220, Math.round(cordLen / (cordRad * 0.35)))) : 220;
-        const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, tubularSegs, cordRad, byLen ? 24 : 28, true));
+        const tubularSegs = byLen ? Math.min(18000, Math.max(440, Math.round(cordLen / (cordRad * 0.175)))) : 220;
+        const tubeGeo = trackGeo(new THREE.TubeGeometry(loopCurve, tubularSegs, cordRad, byLen ? 48 : 28, true));
         let tubeMat: THREE.Material = cordMat;
         if (byLen && cordBumpMap) {
           const dm = trackMat((cordMat as THREE.MeshPhysicalMaterial).clone()); // displaced copy for the rope only
           tubeMat = dm;
           dm.displacementMap = cordBumpMap;
-          dm.displacementScale = cordRad * 0.9 * Math.max(0.3, cordBumpStrength);
-          dm.displacementBias = -cordRad * 0.5 * Math.max(0.3, cordBumpStrength);
+          dm.displacementScale = cordRad * 0.6 * Math.max(0.3, cordBumpStrength);
+          dm.displacementBias = -cordRad * 0.3 * Math.max(0.3, cordBumpStrength);
           dm.bumpScale = 0.2 * cordBumpStrength * cordBumpSign;
           // the grooves between the strands sit in shadow: the same image darkens them, so the twist reads clearly
           dm.aoMap = cordBumpMap;
-          dm.aoMapIntensity = 1.15;
+          dm.aoMapIntensity = 0.8;
           dm.needsUpdate = true;
         }
         const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
