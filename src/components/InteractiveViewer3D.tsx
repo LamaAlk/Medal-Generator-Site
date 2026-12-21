@@ -2472,6 +2472,7 @@ export function InteractiveViewer3D({
       const fov = THREE.MathUtils.degToRad(cam.fov) / 2;
       const dist = (sph.radius / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * cam.aspect)))) * 1.08;
       const dir = cam.position.clone().sub(ctl.target).normalize();
+      console.info('[book-frame]', JSON.stringify({ c: sph.center.toArray().map((v) => +v.toFixed(2)), r: +sph.radius.toFixed(2), dist: +dist.toFixed(2), sN: +sN.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(2)), t: ctl.target.toArray().map((v) => +v.toFixed(2)) }));
       if (!Number.isFinite(dist) || !Number.isFinite(sph.center.x) || dir.lengthSq() < 0.5) { preBookViewRef.current = null; }
       else {
       ctl.maxDistance = Math.max(42, dist * 1.6);
