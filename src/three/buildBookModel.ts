@@ -2722,7 +2722,8 @@ export function buildBookModel(
 
   let closureTabMesh: THREE.Mesh | null = null;
   // Optional side tab clasp + snap stud for `tab_buckle` style (styles #8 & #10)
-  if (config.flapStyle === 'tab_buckle') {
+  // a wide strap that wraps the whole book is the closure itself — no half-round tab sticking past the fore-edge
+  if (config.flapStyle === 'tab_buckle' && !(config.cordEnabled && config.cordStyle === 'wide-strap')) {
     const tabLen = 1.45;
     const tabW = 0.78;
     const tabShape = createTabClaspShape(tabLen, tabW);
