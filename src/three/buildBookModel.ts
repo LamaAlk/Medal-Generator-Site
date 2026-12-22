@@ -13,6 +13,7 @@ import {
 import type { LeatherReliefMaps } from './leatherTextures';
 import {
   composePartLeatherCanvas,
+  getPartUnfoldedSlice,
   DEFAULT_OVERLAY_LAYER_URL,
   hasCustomPartTransforms,
   loadHtmlImageCached,
