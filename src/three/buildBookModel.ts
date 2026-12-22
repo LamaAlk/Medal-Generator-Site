@@ -1879,6 +1879,14 @@ export function buildBookModel(
   precisionRelief?: BookPrecisionReliefInput | null,
   composerPbrMaps?: BookComposerPbrMaps | null
 ): BuiltBookAssembly {
+  // ألفا مفرودة على الغلاف كله: تُستخدم بدقتها الأصلية بدل المُركّب المربع أو خريطة الجلد المتكررة
+  const wholeBump =
+    config.alphaEnabled !== false && Boolean(config.bumpWholeUrl) && config.bumpWholeUrl === config.bumpUrl;
+  if (wholeBump) {
+    overrideReliefMap = null;
+    precisionRelief = null;
+    composerPbrMaps = null;
+  }
   const root = new THREE.Group();
   root.name = 'LeatherBookRoot';
 
@@ -2230,6 +2238,7 @@ export function buildBookModel(
   const usePerPartLeather =
     Boolean(config.colorWrapWhole && config.textureEnabled !== false && config.textureUrl) ||
     Boolean(config.overlayLayerEnabled) ||
+    wholeBump ||
     hasCustomPartTransforms(config.partTransforms) ||
     hasCustomPartTransforms(config.partOverlayTransforms);
 
@@ -2290,8 +2299,8 @@ export function buildBookModel(
 
     (['back', 'spine', 'front', 'flap'] as BookPartId[]).forEach((partId) => {
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
+      canvas.width = config.colorWrapWhole ? 1024 : 512;
+      canvas.height = canvas.width;
       const tex = trackTex(new THREE.CanvasTexture(canvas));
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
@@ -2307,6 +2316,24 @@ export function buildBookModel(
       mat.name = `غلاف جلد (${partId})`;
       mat.color.set('#FFFFFF');
       mat.map = tex;
+      if (wholeBump && config.bumpUrl) {
+        const slice = getPartUnfoldedSlice(partId, hasExtraFlap);
+        const span = slice.uEnd - slice.uStart;
+        const relief = trackTex(new THREE.Texture());
+        relief.anisotropy = Math.min(8, maxAniso);
+        relief.offset.set(slice.uStart, 0);
+        // spine UVs only run u ∈ [0..0.44], same as the colour slice above
+        relief.repeat.set(partId === 'spine' ? span / 0.44 : span, 1);
+        const useImage = (loaded: THREE.Texture) => {
+          if (!loaded.image) return;
+          relief.image = loaded.image;
+          relief.needsUpdate = true;
+          onTextureReady?.();
+        };
+        useImage(loadCachedTexture(config.bumpUrl, false, maxAniso, useImage));
+        mat.bumpMap = relief;
+        mat.displacementMap = relief;
+      }
       mat.needsUpdate = true;
       partLeatherMats[partId] = mat;
     });

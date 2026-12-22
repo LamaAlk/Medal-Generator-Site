@@ -89,6 +89,8 @@ export interface BookHardwarePreset {
 }
 
 export interface BookConfig {
+  /** ألفا بمقاس الغلاف المفرود: تتقسم على الأجزاء مثل الخامة (تعمل فقط إذا طابقت bumpUrl) */
+  bumpWholeUrl?: string | null;
   presetId: string;
   nameAr: string;
   /** Optional root OBJ/MTL model key (e.g. 'book_khatma_1_shelf_book') loaded lazily via loadBookModel.ts */

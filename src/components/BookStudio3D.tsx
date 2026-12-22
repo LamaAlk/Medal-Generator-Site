@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { ReadyBooksDock } from './ReadyBooksDock';
 import { auditScene } from '../three/sceneAudit';
 import { LightResponsePanel } from './LightResponsePanel';
 import { setLightResponse } from '../three/lightResponse';
@@ -951,6 +952,8 @@ export function BookStudio3D({
     reliefLayerTransform: bookConfig.reliefLayerTransform ?? null,
     bumpId: bookConfig.bumpId,
     bumpUrl: bookConfig.bumpUrl,
+    bumpWholeUrl: bookConfig.bumpWholeUrl ?? null,
+    reliefDepthWhole: bookConfig.bumpWholeUrl ? bookConfig.reliefDepthMm : null,
     bumpScale: bookConfig.bumpScale,
     bumpRepeat: bookConfig.bumpRepeat,
     roughness: bookConfig.roughness,
@@ -1015,7 +1018,10 @@ export function BookStudio3D({
   };
 
   const updateConfig = (patch: Partial<BookConfig>) => {
-    onChangeBookConfig({ ...bookConfig, ...patch });
+    // صورة الكتاب الجاهز مفرودة على الغلاف كله؛ أي خامة ثانية ترجع للتكرار العادي
+    const leavingReadyWrap =
+      patch.textureUrl !== undefined && patch.colorWrapWhole === undefined && bookConfig.textureUrl?.includes('/lama/');
+    onChangeBookConfig({ ...bookConfig, ...patch, ...(leavingReadyWrap ? { colorWrapWhole: false } : {}) });
   };
 
   const applyBrushAtClientPoint = (clientX: number, clientY: number) => {
@@ -2534,9 +2540,10 @@ export function BookStudio3D({
         </div>
       </aside>
 
-      {/* Main Unobstructed 3D Viewport */}
+      {/* Main Unobstructed 3D Viewport + شريط الكتب الجاهزة تحته */}
+      <div className="flex h-full min-w-0 flex-1 flex-col">
       <div
-        className={`relative flex-1 h-full overflow-hidden ${
+        className={`relative min-h-0 flex-1 overflow-hidden ${
           brushSettings.mode !== 'orbit' ? 'cursor-none touch-none' : ''
         }`}
         onPointerDown={handleViewportPointerDown}
@@ -2688,6 +2695,15 @@ export function BookStudio3D({
             {exportNotice}
           </div>
         )}
+      </div>
+
+        <ReadyBooksDock
+          activeTextureId={bookConfig.textureId}
+          onPick={(next) => {
+            setPrecisionReliefActive(false);
+            onChangeBookConfig(next);
+          }}
+        />
       </div>
 
       {/* Dedicated Left Sidebar (Materials & Coloring — visual LEFT in RTL) */}
