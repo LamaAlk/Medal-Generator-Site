@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 </div>
 <button id="open-studio">استديو الإضاءة</button>
 <svg id="over"></svg><button id="heat-top" class="heat">توزيع الإضاءة</button><button id="heat-front" class="heat">توزيع الإضاءة</button>
-<section id="studio" aria-label="إعدادات الإضاءة"><header><button id="t-lights">الإضاءة</button><button id="t-sky">السماء</button><button id="t-els">العناصر</button><i></i><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
+<section id="studio" aria-label="إعدادات الإضاءة"><header><button id="t-lights">الإضاءة</button><button id="t-sky">السماء</button><button id="t-els">العناصر</button><i></i><button id="st-pub" hidden>رجوع للمنشور</button><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
 <div id="pad" role="group" aria-label="تحريك الكاميرا">
 <i></i><button data-k="fwd" aria-label="قدّام"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><i></i>
 <button data-k="tiltL" aria-label="ميلان لأعلى"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><button data-k="home" aria-label="الرجوع للمشهد كامل"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></button><button data-k="tiltR" aria-label="ميلان لأسفل"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
@@ -69,7 +69,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=2';
-import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=2';
+import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=3';
 import {makeBoard} from './lama_board.js?v=3';
 import {makeScreen} from './lama_screen.js?v=1';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);

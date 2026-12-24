@@ -9,7 +9,7 @@ const DEF = {
   lights: [
     { id: 1, type: 'spot', name: 'كشاف الطاولة', on: 1, color: '#fff7ec', power: 21, pos: [-1.3, 1.6, -.6], aim: [.152, 0, 0], angle: 32, soft: 70, blur: 11, shadow: 1, where: 'table' },
     { id: 2, type: 'spot', name: 'كشاف الحائط', on: 1, color: '#ffe9cc', power: 8.5, pos: [-.9, 1.5, .9], aim: [.4, .3, -.31], angle: 43, soft: 90, blur: 9, shadow: 1, where: 'wall' }],
-  sky: { type: 'room', power: 16, sun: 35, dir: 210, open: 0 }, ambient: 42, exposure: 95, el: {}
+  sky: { type: 'room', power: 16, sun: 35, dir: 210, open: 0 }, ambient: 42, exposure: 95, master: 100, el: {}
 };
 
 // منحنى ألوان بلندر (LUT) وانعكاس سمائه: قيم مشتركة بين كل الخامات
@@ -43,9 +43,11 @@ export function react(m) {
 
 export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wallY, MID, onPlace }) {
   const $ = i => document.getElementById(i), state = structuredClone(DEF);
-  const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
+  const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'master', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
-  try { const o = JSON.parse(localStorage.getItem(KEY)); if ((o?.stamp ?? 0) >= (state.stamp ?? 0)) merge(o); } catch {}      // نشر جديد من بلندر يغلب الحفظ القديم
+  // حفظ لمى على جهازها يغلب دائماً، وما يلغيه أي نشر جديد. من النشر تجي الأماكن وألوان العرض فقط
+  const published = structuredClone(state), glow = s => (s.master ?? 100) * (s.exposure ?? 100) * s.lights.reduce((a, l) => a + (l.on ? l.power : 0), 0), clean = o => { const { place, lut, stamp, bounce, ...q } = o; if (q.sky) { q.sky = { ...q.sky }; delete q.sky.src; } return q; };
+  let mine = false; try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || (o.stamp ?? 0) >= 1798105678100 && glow(o) < glow(state))) { merge(clean(o)); mine = true; } } catch {}
   let rev = 0, on = false, dirty = false, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
 
   // ---------- اللمبات ----------
@@ -62,7 +64,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
     }
   }
   function tick() { // كشاف الطاولة يهدأ عند الحائط وكشاف الحائط يشتغل هناك
-    const f = clamp(cam.y / wallY); for (const d of state.lights) { const l = live.get(d.id)?.l; if (!l) continue; const p = d.on ? d.power * (d.where === 'table' ? 1 - .62 * f : d.where === 'wall' ? f : 1) : 0; l.intensity = p; l.visible = d.on > 0; }
+    const f = clamp(cam.y / wallY), M = state.master / 100; for (const d of state.lights) { const l = live.get(d.id)?.l; if (!l) continue; const p = d.on ? M * d.power * (d.where === 'table' ? 1 - .62 * f : d.where === 'wall' ? f : 1) : 0; l.intensity = p; l.visible = d.on > 0; }
   }
   // ---------- السماء ----------
   const sky = new Sky(), skyScene = new THREE.Scene(), sun = new THREE.Vector3(), pm = new THREE.PMREMGenerator(R); sky.scale.setScalar(5.5); sky.visible = false; S.add(sky); Object.assign(sky.material.uniforms, SHARED);
@@ -73,12 +75,12 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   function syncSky() {
     const s = state.sky, bl = s.type === 'blender'; SHARED.envGloss.value = bl && !s.diff ? 1 : 0; for (const m of els.gold.mats) { const e = bl ? null : roomEnv; if (m.envMap !== e) { m.envMap = e; m.needsUpdate = true; } }
     if (state.lut) { if (state.lut !== lutSrc) first = loadLut(state.lut); } else { lutSrc = ''; R.toneMapping = THREE.NeutralToneMapping; }
-    hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); sky.visible = s.type === 'sky'; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
-    if (bl) { if (s.src !== envSrc) loadEnv(s.src); S.environment = envTex?.texture ?? null; S.environmentIntensity = s.power / 100; }
+    hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); sky.visible = s.type === 'sky'; const M = state.master / 100; hemi.intensity = M * state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
+    if (bl) { if (s.src !== envSrc) loadEnv(s.src); S.environment = envTex?.texture ?? null; S.environmentIntensity = M * s.power / 100; }
     else if (s.type === 'sky') { sun.setFromSphericalCoords(1, (90 - s.sun) * RAD, s.dir * RAD); sky.material.uniforms.sunPosition.value.copy(sun); const k = s.sun + '|' + s.dir;
       if (k !== skyKey) { skyKey = k; const v = sky.visible, sc = sky.scale.x; sky.visible = true; sky.scale.setScalar(50); skyScene.add(sky); const t = pm.fromScene(skyScene, 0, .1, 100); S.add(sky); sky.visible = v; sky.scale.setScalar(sc); skyTex?.dispose(); skyTex = t; }
-      S.environment = skyTex.texture; S.environmentIntensity = s.power / 100 * 1.2; }
-    else { S.environment = s.type === 'room' ? roomEnv : null; S.environmentIntensity = s.power / 100; }
+      S.environment = skyTex.texture; S.environmentIntensity = M * s.power / 100 * 1.2; }
+    else { S.environment = s.type === 'room' ? roomEnv : null; S.environmentIntensity = M * s.power / 100; }
   }
   // ---------- تأثر العناصر ----------
   const conf = k => ({ ...REACT, ...state.el[k] });
@@ -149,7 +151,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   addEventListener('wheel', e => { if (!on || e.target !== R.domElement) return; const p = inPane(e); if (!p) return; e.stopImmediatePropagation(); e.preventDefault(); p.zoom = clamp(p.zoom * Math.exp(e.deltaY * .001), .2, 1.6); layout(); }, { capture: true, passive: false });
 
   // ---------- لوحة الإعدادات ----------
-  const touch = () => { rev++; dirty = true; note = ''; foot(); }, foot = () => { $('st-save').textContent = note || (dirty ? 'حفظ' : 'محفوظ'); $('st-save').classList.toggle('on', dirty); };
+  const touch = () => { rev++; dirty = true; note = ''; foot(); }, foot = () => { $('st-save').textContent = note || (dirty ? 'حفظ' : 'محفوظ'); $('st-save').classList.toggle('on', dirty); $('st-pub').hidden = !mine && !dirty; };
   const slider = (id, label, v, a, b, unit, step = 1) => `<label class="sl"><span>${label}</span><input type="range" id="s-${id}" min="${a}" max="${b}" step="${step}" value="${v}"><output>${v}${unit}</output></label>`;
   function bind(id, unit, f) { const i = $('s-' + id); if (!i) return; const paint = () => { i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min) * 100 + '%'); i.nextElementSibling.textContent = i.value + unit; }; paint(); i.oninput = q => { paint(); if (q !== 1) { f(+i.value); touch(); } }; }
   const seg = (id, items, v) => `<div class="seg" id="g-${id}">${items.map(([k, n]) => `<button data-v="${k}" class="${k === v ? 'on' : ''}">${n}</button>`).join('')}</div>`, onSeg = (id, f) => { for (const b of $('g-' + id).children) b.onclick = () => { f(b.dataset.v); touch(); panel(); }; };
@@ -157,15 +159,16 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   function panel() {
     rev++;
     for (const t of ['lights', 'sky', 'els']) $('t-' + t).classList.toggle('on', tab === t); const B = $('st-body');
+    const all = `<div class="grid" id="all">${slider('master', 'إضاءة المشهد كاملة', state.master, 0, 200, '%')}</div>`, bindAll = () => bind('master', '%', v => { state.master = v; syncSky(); tick(); });
     if (tab === 'lights') { const l = state.lights.find(l => l.id === sel);
-      B.innerHTML = `<div class="chips">${state.lights.map(x => `<button data-l="${x.id}" class="${x.id === sel ? 'on' : ''}" style="--c:${x.color}"><i></i>${x.name}</button>`).join('')}<button id="add-spot" class="add">+ كشاف</button><button id="add-point" class="add">+ ضوء</button></div>` + (l ? `<div class="grid">${slider('power', 'الشدة', +l.power.toFixed(1), 0, Math.max(60, Math.ceil(l.power * 2)), '', .5)}${slider('y', 'الارتفاع', Math.round(l.pos[1] * 100), -80, 240, ' سم')}${l.type === 'spot' ? slider('angle', 'الاتساع', l.angle, 4, 75, '°') + (l.panel ? '' : slider('soft', 'نعومة الحافة', l.soft, 0, 100, '%')) : ''}${l.src ? slider('src', 'نعومة الظل', Math.round(l.src * 100), 1, 300, ' سم') : slider('blur', 'نعومة الظل', l.blur, 0, 30, '')}<label class="sl"><span>اللون</span><input type="color" id="s-color" value="${l.color}"></label></div><div class="row">${check('on', 'شغّال', l.on)}${check('shadow', 'يرمي ظل', l.shadow)}${seg('where', [['all', 'دائماً'], ['table', 'للطاولة'], ['wall', 'للحائط']], l.where)}<button id="del" class="txt">حذف</button></div>` : '<p>أضيفي كشاف أو ضوء، واسحبيه في شاشة أعلى أو أمامي.</p>');
-      for (const b of B.querySelectorAll('[data-l]')) b.onclick = () => { sel = +b.dataset.l; panel(); };
+      B.innerHTML = all + `<div class="chips">${state.lights.map(x => `<button data-l="${x.id}" class="${x.id === sel ? 'on' : ''}" style="--c:${x.color}"><i></i>${x.name}</button>`).join('')}<button id="add-spot" class="add">+ كشاف</button><button id="add-point" class="add">+ ضوء</button></div>` + (l ? `<div class="grid">${slider('power', 'الشدة', +l.power.toFixed(1), 0, Math.max(60, Math.ceil(l.power * 2)), '', .5)}${slider('y', 'الارتفاع', Math.round(l.pos[1] * 100), -80, 240, ' سم')}${l.type === 'spot' ? slider('angle', 'الاتساع', l.angle, 4, 75, '°') + (l.panel ? '' : slider('soft', 'نعومة الحافة', l.soft, 0, 100, '%')) : ''}${l.src ? slider('src', 'نعومة الظل', Math.round(l.src * 100), 1, 300, ' سم') : slider('blur', 'نعومة الظل', l.blur, 0, 30, '')}<label class="sl"><span>اللون</span><input type="color" id="s-color" value="${l.color}"></label></div><div class="row">${check('on', 'شغّال', l.on)}${check('shadow', 'يرمي ظل', l.shadow)}${seg('where', [['all', 'دائماً'], ['table', 'للطاولة'], ['wall', 'للحائط']], l.where)}<button id="del" class="txt">حذف</button></div>` : '<p>أضيفي كشاف أو ضوء، واسحبيه في شاشة أعلى أو أمامي.</p>');
+      bindAll(); for (const b of B.querySelectorAll('[data-l]')) b.onclick = () => { sel = +b.dataset.l; panel(); };
       const add = type => { if (state.lights.length >= 6) { note = 'الحد 6 لمبات'; foot(); return; } const id = Math.max(0, ...state.lights.map(l => l.id)) + 1, n = state.lights.filter(l => l.type === type).length + 1; state.lights.push({ id, type, name: (type === 'spot' ? 'كشاف ' : 'ضوء ') + n, on: 1, color: '#ffe2b8', power: type === 'spot' ? 8 : 1.5, pos: [MID + .4, type === 'spot' ? 1.2 : .5, .45], aim: [MID + .4, 0, 0], angle: 24, soft: 60, blur: 8, shadow: 1, where: 'all' }); sel = id; syncLights(); tick(); touch(); panel(); };
       $('add-spot').onclick = () => add('spot'); $('add-point').onclick = () => add('point');
       if (l) { const S1 = (k, u) => bind(k, u, v => { l[k] = v; syncLights(); }); S1('power', ''); S1('angle', '°'); S1('soft', '%'); S1('blur', ''); bind('src', ' سم', v => { l.src = v / 100; syncLights(); }); bind('y', ' سم', v => { l.pos[1] = v / 100; syncLights(); }); $('s-color').oninput = e => { l.color = e.target.value; syncLights(); touch(); B.querySelector(`[data-l="${l.id}"]`).style.setProperty('--c', l.color); };
         onCheck('on', () => l.on = l.on ? 0 : 1); onCheck('shadow', () => { l.shadow = l.shadow ? 0 : 1; syncLights(); }); onSeg('where', v => l.where = v); $('del').onclick = () => { state.lights = state.lights.filter(x => x !== l); sel = state.lights.at(-1)?.id; syncLights(); touch(); panel(); }; } }
-    if (tab === 'sky') { const s = state.sky; B.innerHTML = `<div class="row">${seg('sky', [...(s.src ? [['blender', 'بلندر']] : []), ['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
-      onSeg('sky', v => { s.type = v; syncSky(); });  bind('spower', '%', v => { s.power = v; syncSky(); }); bind('sun', '°', v => { s.sun = v; syncSky(); }); bind('dir', '°', v => { s.dir = v; syncSky(); }); bind('amb', '%', v => { state.ambient = v; syncSky(); }); bind('exp', '%', v => { state.exposure = v; syncSky(); }); }
+    if (tab === 'sky') { const s = state.sky; B.innerHTML = all + `<div class="row">${seg('sky', [...(s.src ? [['blender', 'بلندر']] : []), ['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
+      bindAll(); onSeg('sky', v => { s.type = v; syncSky(); });  bind('spower', '%', v => { s.power = v; syncSky(); }); bind('sun', '°', v => { s.sun = v; syncSky(); }); bind('dir', '°', v => { s.dir = v; syncSky(); }); bind('amb', '%', v => { state.ambient = v; syncSky(); }); bind('exp', '%', v => { state.exposure = v; syncSky(); }); }
     if (tab === 'els' && !elSel) { B.innerHTML = `<div class="chips">${Object.entries(els).map(([k, e]) => `<button data-e="${k}" class="${state.el[k] ? 'mod' : ''}">${e.name}</button>`).join('')}</div>`; for (const b of B.querySelectorAll('[data-e]')) b.onclick = () => { elSel = b.dataset.e; flash(elSel); panel(); }; }
     if (tab === 'els' && elSel) { const k = elSel, c = conf(k), set = (n, v) => { state.el[k] = { ...conf(k), [n]: v }; syncEl(k); draw(); };
       B.innerHTML = `<div class="row"><button id="el-back" class="txt">→ العناصر</button><b>${els[k].name}</b>${check('on', 'نموذج توزيع الضوء', c.on)}<button id="el-reset" class="txt">الأصل</button></div><div class="react"><svg id="curve" viewBox="0 0 220 112"></svg><canvas id="ball" width="220" height="220"></canvas><div class="grid">${slider('a', 'يبدأ الظل', c.a, 0, 120, '°')}${slider('b', 'يكتمل الظل', c.b, 20, 180, '°')}${slider('lo', 'أغمق ظل', c.lo, 0, 100, '%')}${slider('hi', 'أقوى نور', c.hi, 0, 200, '%')}${slider('gloss', 'اللمعان', c.gloss, 10, 400, '%')}<div class="row">${check('cast', 'يرمي ظل', c.cast)}${check('recv', 'يستقبل ظل', c.recv)}</div></div></div>`;
@@ -182,7 +185,13 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   }
   function tint(k) { const m = [...els[k].mats][0], o = m.color.toArray(); if (m.map?.image) { try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(m.map.image, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data, s = [0, 0, 0]; let w = 0; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; w += a; for (let j = 0; j < 3; j++) s[j] += Math.pow(d[i + j] / 255, 2.2) * a; } for (let j = 0; j < 3; j++) o[j] *= s[j] / w; } catch {} } const M = Math.max(...o, .001), g = Math.max(1, .5 / M); return o.map(x => x * g); }
   for (const t of ['lights', 'sky', 'els']) $('t-' + t).onclick = () => { if (tab === t) elSel = null; tab = t; panel(); };
-  $('st-save').onclick = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); dirty = false; note = 'انحفظ ✓'; } catch { note = 'المتصفح منع الحفظ'; } foot(); setTimeout(() => { note = ''; foot(); }, 1600); };
+  const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  $('st-save').onclick = async () => { let ok = false;
+    if (local && Object.keys(last).length) try { note = 'يحفظ في بلندر…'; foot(); ok = (await fetch('save', { method: 'POST', body: JSON.stringify(state) })).ok; } catch {}      // مربوط ببلندر: الحفظ يدخل بلندر وينتشر لكل أجهزتك
+    if (ok) { state.master = 100; for (const k in last) delete last[k]; try { localStorage.removeItem(KEY); } catch {} dirty = false; note = 'انحفظ في بلندر ✓'; panel(); }
+    else try { localStorage.setItem(KEY, JSON.stringify({ ...state, v: 2 })); dirty = false; mine = true; note = 'انحفظ ✓'; } catch { note = 'المتصفح منع الحفظ'; }
+    foot(); setTimeout(() => { note = ''; foot(); }, 1800); };
+  $('st-pub').onclick = () => { try { localStorage.removeItem(KEY); } catch {} mine = false; merge(structuredClone(published)); state.master = published.master; dirty = false; sel = state.lights[0]?.id; apply(); panel(); };
   $('st-copy').onclick = async () => { const t = JSON.stringify(state); try { await navigator.clipboard.writeText(t); $('st-copy').textContent = 'انتسخ ✓'; } catch { $('st-copy').textContent = 'تعذّر النسخ'; } setTimeout(() => $('st-copy').textContent = 'نسخ للنشر', 1600); };
   for (const k of ['top', 'front']) { const b = $('heat-' + k), show = () => b.classList.toggle('on', panes[k].heat); show(); b.onclick = () => { rev++; panes[k].heat = !panes[k].heat; show(); }; }
   const toggle = v => { on = v; document.body.classList.toggle('studio', on); R.setScissorTest(false); if (!on) { $('over').innerHTML = ''; Object.assign(VP, { x: 0, y: 0, w: innerWidth, h: innerHeight }); } fit(); if (on) panel(); };
