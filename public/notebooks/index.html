@@ -261,7 +261,7 @@ const els={ ...Object.fromEntries(books.map((b,i)=>['book'+i,mk('جلد '+NAMES[
   pages:mk('الصفحات',books.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',books.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=books.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
 for(const k in els)if(!els[k].mats.size)delete els[k];
-const board=makeBoard({S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4125},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
+const board=makeBoard({S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
 let refit=()=>{}; const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
