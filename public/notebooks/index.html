@@ -72,7 +72,7 @@ try{
       if(shadowRadius<0.){      // مصدر له حجم: حاد عند التلامس وينعم كل ما بعد
         const float N=.06, F=9.; float zr=N*F/(F-(F-N)*min(shadowCoord.z,.9999)), k=-shadowRadius; vec3 ax=dFdx(shadowCoord.xyz), ay=dFdy(shadowCoord.xyz); float dt=ax.x*ay.y-ax.y*ay.x;
         vec2 g=abs(dt)>1e-12?vec2(ay.y*ax.z-ax.y*ay.z,ax.x*ay.z-ay.x*ax.z)/dt:vec2(0.); g*=min(1.,.25/max(length(g),1e-6));
-        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?13.:44., np=lamaFast>.5?12.:56.;
+        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?10.:44., np=lamaFast>.5?9.:56.;
         for(int i=0;i<44;i++){ float q=float(i); if(q>=nb)break; float rr=exp2(-7.*(1.-(q+.5)/nb)), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*s; float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o)); if(d<shadowCoord.z+dot(g,o)){float zd=N*F/(F-(F-N)*d); if(rr*s<=1.15*k*(1./zd-1./zr)+1./shadowMapSize.x){zb+=zd;c+=1.;}} }
         vec2 qd=mod(floor(gl_FragCoord.xy),2.)-.5; c-=dFdx(c)*qd.x; zb-=dFdx(zb)*qd.x; c-=dFdy(c)*qd.y; zb-=dFdy(zb)*qd.y;      // تنعيم مجاني بين كل أربع بكسلات
         shadow=1.; if(c*44./nb>.6){ zb=clamp(zb/c,zr-.8,zr-.001); float r=max(k*(zr-zb)/(zb*zr),1.5/shadowMapSize.x);
@@ -272,7 +272,7 @@ function step(dt){
 // يرسم فقط لما يتغير شي. لو الجهاز بطيء: الحركة بدقة الشاشة، وأول ما تثبت ترجع الدقة الكاملة
 const clock=new THREE.Clock(); let run=true, slow=0, light=false, sigS='', sigV='', quiet=0;
 const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.spread+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev, viewSig=()=>C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
-function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
+function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?.8*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
   if(mv){ if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
   else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false) });
