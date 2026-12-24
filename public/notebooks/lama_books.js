@@ -41,10 +41,10 @@ export class Notebook {
       const g = new THREE.BufferGeometry(), len = e.uv[1] / 2; g.setIndex(new THREE.BufferAttribute(M.u(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(M.f(e.uv), 2));
       const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? M.f(e.pos) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
       const o = mesh(g, mats.part(e.mat), own ? this.cords : this.group); o.name = e.name;
-      if (!own) this.bound.push({ g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len, flap: e.flap });
+      if (!own) this.bound.push({ name: e.name, mesh: o, g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len, flap: e.flap });
     }
     this.sheetMat = mats.sheet; this.pool = [];
-    this.pose(0);
+    this.pose(0); this.rig();
   }
   windingWrong(idx) {
     const p = this.kp[0], n = this.kn[0]; let s = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
@@ -78,7 +78,7 @@ export class Notebook {
       for (let i = 0; i < out.length; i++) out[i] = h00 * A[i] + h01 * B[i] + (Z ? h10 * d0 * (B[i] - Z[i]) : 0) + (Y ? h11 * d1 * (Y[i] - A[i]) : 0); };
     mix(this.kp, this.P); mix(this.kg, this.G);
     const n0 = this.kn[k], n1 = this.kn[k + 1], N = this.N; for (let i = 0; i < N.length; i += 3) { const x = n0[i] + (n1[i] - n0[i]) * s, y = n0[i + 1] + (n1[i + 1] - n0[i + 1]) * s, z = n0[i + 2] + (n1[i + 2] - n0[i + 2]) * s, l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
-    this.skin(); this.paper();
+    this.skin(); this.paper(); if (this.swings) for (const s of this.swings) Object.assign(s, { a: 0, v: 0, b: 0, w: 0, tilt: 0, hold: null, on: false });
   }
   skin() {
     const { a, b, thick } = this.M, { P, N, T } = this, up = g => { for (const n of ['position', 'normal']) g.attributes[n].needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); };
@@ -103,6 +103,36 @@ export class Notebook {
       up(e.g);
     }
   }
+  // ---------- الميداليات: معلقة من أعلى الشريط، تلعبين فيها والمغناطيس يرجعها ----------
+  rig() {
+    const mk = (parts, joint, max) => { const s = { parts: parts.map(([e, link]) => ({ e, link, p: e.g.attributes.position.array.slice(), n: e.g.attributes.normal.array.slice() })), max, a: 0, v: 0, b: 0, w: 0, tilt: 0, hold: null, on: false }; const V = r => { const o = []; for (const q of s.parts) if (r(q)) for (let i = 0; i < q.p.length; i += 3) o.push([q.p[i], q.p[i + 1], q.p[i + 2]]); return o; }, mean = L => [0, 1, 2].map(c => L.reduce((t, v) => t + v[c], 0) / L.length);
+      const T = V(q => joint ? q.link === 1 : true), z0 = Math.min(...T.map(v => v[2])); s.A = mean(T.filter(v => v[2] < z0 + .004)); s.J = joint ? mean(V(q => q.e.name.includes('rivet'))) : s.A;
+      const B = V(q => q.link === 2), step = Math.max(1, Math.floor(B.length / 90)); s.probe = B.filter((_, i) => i % step === 0).map(v => [...v, v[1] - this.top(v[0], v[2])]); for (const q of s.parts) q.e.mesh.userData.swing = s; return s; };
+    const of = t => this.bound.filter(e => e.name.includes(t)), m = of('BM_q1').filter(e => !e.name.includes('chain')); this.swings = [];
+    if (m.length) this.swings.push(mk(m.map(e => [e, e.name.includes('strap') ? 1 : 2]), true, 1.15));
+    for (const n of ['Charm_palm', 'Charm_swords']) { const c = of(n); if (c.length) this.swings.push(mk(c.map(e => [e, 2]), false, .16)); }      // مربوطة بالخيط من الطرفين: تهتز بس
+  }
+  top(x, z) { // ارتفاع سطح الغلاف المقفول تحت نقطة
+    const { a, b } = this.M, P = this.kp[0], m = (a >> 1) * b; let j = 0; const up = P[(m + b - 1) * 3 + 2] > P[m * 3 + 2]; while (j < b - 2 && (up ? P[(m + j + 1) * 3 + 2] < z : P[(m + j + 1) * 3 + 2] > z)) j++; let y = this.M.table;
+    for (let i = 0; i < a - 1; i++) { const p = (i * b + j) * 3, q = p + b * 3, x0 = P[p], x1 = P[q]; if ((x0 - x) * (x1 - x) <= 0 && x0 !== x1) y = Math.max(y, P[p + 1] + (P[q + 1] - P[p + 1]) * (x - x0) / (x1 - x0)); } return y;
+  }
+  wag(dt, still) {
+    let busy = false; if (this.t > 0) return busy;
+    for (const s of this.swings) {
+      if (!s.on && s.hold === null) continue; busy = true;
+      if (still) { s.a = s.hold ?? 0; s.b = s.v = s.w = 0; } else for (let k = 0; k < 4; k++) { const h = dt / 4, v0 = s.v;
+        s.v += (s.hold !== null ? (s.hold - s.a) * 900 - s.v * 55 : -s.a * 120 - s.v * 2.6) * h; s.a += s.v * h; if (Math.abs(s.a) > s.max) { s.a = Math.sign(s.a) * s.max; s.v *= -.35; }
+        if (s.parts[0] && s.J !== s.A) { s.w += (-s.b * 210 - s.w * 5.5) * h - (s.v - v0) * .55; s.b += s.w * h; s.b = clamp(s.b, -.7, .7); } }
+      if (s.hold === null && Math.abs(s.a) + Math.abs(s.b) < .0012 && Math.abs(s.v) + Math.abs(s.w) < .012) { s.a = s.b = s.v = s.w = s.tilt = 0; s.on = false; }
+      const [ax, , az] = s.A, ca = Math.cos(s.a), sa = Math.sin(s.a), [jx, , jz] = s.J, dx = jx - ax, dz = jz - az, Jx = ax + dx * ca + dz * sa, Jz = az - dx * sa + dz * ca, cb = Math.cos(s.a + s.b), sb = Math.sin(s.a + s.b);
+      const at = (link, x, z) => link === 1 ? [ax + (x - ax) * ca + (z - az) * sa, az - (x - ax) * sa + (z - az) * ca] : [Jx + (x - jx) * cb + (z - jz) * sb, Jz - (x - jx) * sb + (z - jz) * cb];
+      let need = 0; if (s.on || s.hold !== null) for (const [x, y, z, c] of s.probe) { const [X, Z] = at(2, x, z), r = Math.hypot(X - ax, Z - az); if (r > .012) need = Math.max(need, (this.top(X, Z) + c - y) / r); } need += Math.min(.07, Math.abs(s.a) * .09) + (s.hold !== null ? .03 : 0); s.tilt = s.on || s.hold !== null ? Math.max(need, s.tilt + (need - s.tilt) * (1 - Math.exp(-dt * 12))) : 0;
+      for (const q of s.parts) { const p = q.e.g.attributes.position.array, n = q.e.g.attributes.normal.array, c = q.link === 1 ? ca : cb, d = q.link === 1 ? sa : sb;
+        for (let i = 0; i < p.length; i += 3) { const [X, Z] = at(q.link, q.p[i], q.p[i + 2]); p[i] = X; p[i + 1] = q.p[i + 1] + s.tilt * Math.hypot(X - ax, Z - az); p[i + 2] = Z; n[i] = q.n[i] * c + q.n[i + 2] * d; n[i + 1] = q.n[i + 1]; n[i + 2] = -q.n[i] * d + q.n[i + 2] * c; }
+        q.e.g.attributes.position.needsUpdate = q.e.g.attributes.normal.needsUpdate = true; q.e.g.computeBoundingSphere(); }
+    } return busy;
+  }
+  get wagSig() { return this.swings.map(s => s.on || s.hold !== null ? s.a.toFixed(4) + s.b.toFixed(4) + s.tilt.toFixed(4) : '').join(); }
   // سماكة كل كتلة على قد عدد الأوراق اللي فيها
   paper() {
     const { nx, ny } = this.M.pages, half = nx * ny * 3, G = this.G, k = clamp((this.t - .8) / .2); this.V = G.slice();

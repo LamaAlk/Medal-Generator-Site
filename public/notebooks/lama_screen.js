@@ -8,8 +8,8 @@ const I = {
   grid: 'M4 4h16v16H4zM4 9.33h16M4 14.66h16M9.33 4v16M14.66 4v16',
   dots: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',
   none: '',
-  full: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5',
-  back: 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5',
+  full: 'M14 4h6v6M20 4L4 20M10 20H4v-6',
+  back: 'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',
   saves: 'M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6',
   er: 'M7 20h12M4 15l9-10 7 7-7 8H9z',
   undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
@@ -26,6 +26,7 @@ const CSS = `
 #ln svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ln .pt{position:fixed;width:38px;height:38px;padding:0;border-radius:50%;background:#1d130cb8;color:#f6ead6;transform:translate(-50%,-50%)}
 #ln .pt:hover{background:#4a3322}
+#ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}
 #ln .pat{position:fixed;width:44px;height:44px;padding:0;border-radius:50%;background:#e9e7e2;color:#333;transform:translate(-50%,-50%)}
 #ln .pat[data-p=dots] svg{stroke-width:2.8}
 #ln .pat[aria-pressed=true]{background:#2a1a10;color:#fff}
@@ -103,8 +104,8 @@ export function makeScreen(o) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div'); el.id = 'ln';
   el.innerHTML = ['grid', 'dots', 'none'].map((k, i) => `<button class="pat" data-p="${k}" title="${['مربعات', 'نقاط', 'سادة'][i]}" aria-label="${['مربعات', 'نقاط', 'سادة'][i]}" aria-pressed="false" hidden>${svg(I[k])}</button>`).join('') +
-    `<button class="pt" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt" id="ln-wall" title="ملء الشاشة" aria-label="ملء الشاشة بالسبورة" hidden></button>` +
-    books.map((b, i) => `<button class="pt bk" data-i="${i}" title="ملء الشاشة" aria-label="ملء الشاشة بدفتر ${o.names[i]}" hidden></button>`).join('') +
+    `<button class="pt fs" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt fs" id="ln-wall" title="ملء الشاشة" aria-label="ملء الشاشة بالسبورة" hidden></button>` +
+    books.map((b, i) => `<button class="pt fs bk" data-i="${i}" title="ملء الشاشة" aria-label="ملء الشاشة بدفتر ${o.names[i]}" hidden></button>`).join('') +
     `<div id="ln-bar" role="group" aria-label="أدوات اللوحة البيضاء" hidden>${INKS.map(c => `<button data-c="${c}" aria-label="قلم"><i style="background:${c}"></i></button>`).join('')}<button data-a="er" title="ممحاة" aria-label="ممحاة">${svg(I.er)}</button><button data-a="un" title="تراجع" aria-label="تراجع">${svg(I.undo)}</button><button data-a="cl" title="مسح الكل" aria-label="مسح الكل">${svg(I.clear)}</button><button data-a="up" title="رفع الستارة" aria-label="رفع الستارة">${svg(I.up)}</button></div><div id="ln-box" role="dialog" aria-label="اللوحات المحفوظة" hidden></div>`;
   document.body.append(el);
   const $ = s => el.querySelector(s), bar = $('#ln-bar'), box = $('#ln-box');
@@ -213,11 +214,12 @@ export function makeScreen(o) {
     el.querySelectorAll('.pat').forEach((b, i) => place(b, ax + i * 52, ay, full));
     bar.hidden = !full;
     const rail = px(X0 + W - .022, TOP + .016, -.259), show = vis && seen(rail);
-    place($('#ln-saves'), rail[0], rail[1], show);
-    place($('#ln-wall'), rail[0] - 46, rail[1], show && p < .02 || show && wall); icon($('#ln-wall'), wall);
+    const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
+    place($('#ln-saves'), rail[0] - sx, rail[1], show);
+    place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show && p < .02 || show && wall); icon($('#ln-wall'), wall);
     const level = o.level();
     el.querySelectorAll('.bk').forEach((b, i) => {
-      const k = books[i], g = k.group.position, on = level === 4 && o.focus() === i, q = px(g.x - .011, .01, g.z), x = Math.max(q[0], 26);      // على يسار الدفتر، ما يغطي الزوايا ولا الشريط
+      const k = books[i], g = k.group.position, on = level === 4 && o.focus() === i, q = px(g.x + (k.want ? .247 : .171), .03, g.z - .083), x = clamp(q[0], 26, innerWidth - 26);      // الزاوية العلوية من الدفتر نفسه، مثل رسمة لمى
       place(b, x, q[1], !wall && k.group.visible && (level ? o.focus() === i : !k.want && seen(q))); icon(b, on);
     });
     if (off) box.hidden = true;
