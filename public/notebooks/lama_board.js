@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const NS = 'http://www.w3.org/2000/svg', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];
-const FONT = '"Caveat","Aref Ruqaa",cursive', AR = /[\u0590-\u08ff]/;
+const FONT = '"Lama Hand",cursive', AR = /[\u0590-\u08ff]/;
 const ICON = { note: 'M5 4h14v11l-5 5H5zM14 20v-5h5', paper: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', text: 'M5 6V4h14v2M12 4v16M9 20h6', photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M8.5 9.5h.01', paint: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', pin: 'M12 13v8M8 3h8l-1 6 3 4H6l3-4z', rope: 'M4 6c0 14 16 0 16 12M4 6h.01M20 18h.01', edit: 'M4 20l1-5L16 4l4 4L9 19z', color: 'M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z', copy: 'M8 8h12v12H8zM16 8V4H4v12h4', del: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', front: 'M12 20V5M6 11l6-6 6 6', close: 'M6 6l12 12M18 6L6 18' };
 const SIZE = { note: [.078, .078], paper: [.128, .151], photo: [.105, .128], text: [.17, .1] };
 
@@ -24,7 +24,7 @@ export function makeBoard(o) {
   // ---------- الرسم على الورق ----------
   const lines = s => (s ?? '').split('\n');
   function layout(x, s, w, h, max, min) { // أكبر خط يكفي، ويصغر كل ما طال الكلام
-    let out; for (let f = max; ; f *= .93) { x.font = `${f}px ${FONT}`; const lh = f * 1.16; out = { f, lh, L: [] }; let ok = true, off = 0;
+    let out; for (let f = max; ; f *= .93) { x.font = `${f}px ${FONT}`; const lh = f * 1.2; out = { f, lh, L: [] }; let ok = true, off = 0;
       for (const raw of lines(s)) { const m = raw.match(/^\[( |x)\] ?/), box = m ? (m[1] === 'x' ? 2 : 1) : 0, body = raw.slice(m ? m[0].length : 0), pad = box ? f * 1.05 : 0, rtl = AR.test(body || s), head = off, skip = m ? m[0].length : 0; let cur = '', st = 0;
         const push = (t, a, first) => out.L.push({ t, a: head + skip + a, box: first ? box : 0, pad, rtl, raw: head });
         let first = true; for (const w1 of body.split(/(?<= )/)) { if (cur && x.measureText((cur + w1).trimEnd()).width > w - pad) { push(cur, st, first); first = false; st += cur.length; cur = w1; } else cur += w1; if (x.measureText(w1.trimEnd()).width > w - pad) ok = false; }
@@ -165,6 +165,6 @@ export function makeBoard(o) {
     for (const i of items) { const t = edit?.i === i ? front(i) : home(i), q = i.cur, f = still ? 1 : 1 - Math.exp(-dt * (act?.i === i ? 26 : 8.5)); let m = 0; for (const k in t) { const d = t[k] - q[k]; if (Math.abs(d) > 2e-5) { q[k] += d * f; m = 1; } else q[k] = t[k]; } if (m) { put(i); if (i.t !== 'text' || edit) srev++; rev++; for (const r of ropes) if (r.a === i.id || r.b === i.id) wake(r); if (i === sel) marks(); } }
     for (const r of ropes) if (simRope(r, dt)) dirty(); if (edit) { const b = Math.floor(blink); blink += dt * 1.8; if (Math.floor(blink) !== b) { draw(edit.i); rev++; } } if (sel) { const s = C.position.toArray().map(v => v.toFixed(4)).join(); if (s !== vs) { vs = s; marks(); } }
   }
-  Promise.all([document.fonts?.load('40px Caveat', 'Abc'), document.fonts?.load('40px "Aref Ruqaa"', 'لمى')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const ready = load();
+  Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const ready = load();
   return { tick, ready, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo };
 }
