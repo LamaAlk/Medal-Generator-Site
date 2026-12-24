@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
 <style>
-@font-face{font-family:"Lama Hand";src:url(fonts/LamaHand-Regular.woff?v=2) format("woff");font-display:swap}
+@font-face{font-family:"Lama Hand";src:url(fonts/LamaHand-Regular.woff?v=3) format("woff");font-display:swap}
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#1d130c;color:#f6ead6;font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -102,7 +102,7 @@ const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), 
 const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.webp'),tex(d+n+'_n.webp',{c:0}),noR?null:tex(d+n+'_r.webp',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [skins,medals,page,edge,paper,polaroid,phototape,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
   Promise.all(['shader','croco','j1'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex(B+f+'.webp',{wrap:f==='edge'})), tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.webp',{wrap:f==='edge'})), tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
