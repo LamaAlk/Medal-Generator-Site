@@ -40,20 +40,27 @@ import {loadBooks,Notebook} from './lama_books.js';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين'], HOME=[[.2897,-.1226],[.5103,-.1226],[.2897,.1226],[.5103,.1226]], MID=.102, PANEL=[MID+.4,MID-.4], WALLY=.33;
 try{
+// ظل ناعم نظيف: 40 عينة موزعة على قرص بدل شبكة 17 اللي تطلّع خطوط
+{ const k='shadowmap_pars_fragment', c=THREE.ShaderChunk[k], a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',a);
+  if(a>0&&b>a)THREE.ShaderChunk[k]=c.slice(0,a)+`#if defined( SHADOWMAP_TYPE_PCF )
+      float ph=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), sm=0.; vec2 px=shadowRadius/shadowMapSize;
+      for(int i=0;i<40;i++){ float q=float(i), rr=sqrt((q+.5)/40.), an=q*2.3999632+ph; sm+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*rr*px,shadowCoord.z); }
+      shadow=sm/40.;
+    `+c.slice(b) }
 const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true}); let res=Math.min(3,Math.max(2,devicePixelRatio*1.5)); R.setPixelRatio(res); const ANI=R.capabilities.getMaxAnisotropy();      // المشهد يُرسم أكبر من الشاشة ثم يُصغَّر: حواف ونقوش حادة
 R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;
 const S=new THREE.Scene(); S.background=new THREE.Color(0x1d130c);
 const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environment=env; S.environmentIntensity=.16; S.add(new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42));
 const C=new THREE.PerspectiveCamera(26,1,.02,6);
-const key=new THREE.SpotLight(0xfff7ec,21,0,.56,.7,2); key.position.set(-1.3,1.6,-.6); key.target.position.set(MID+.05,0,0); key.castShadow=true; key.shadow.mapSize.set(4096,4096); key.shadow.bias=-.0003; key.shadow.normalBias=.0006; key.shadow.camera.near=1; key.shadow.camera.far=3.6; key.shadow.radius=6; S.add(key,key.target);
-const wash=new THREE.SpotLight(0xffe9cc,0,0,.75,.9,2); wash.position.set(-.9,1.5,.9); wash.target.position.set(MID+.1,.3,-.31); wash.castShadow=true; wash.shadow.mapSize.set(2048,2048); wash.shadow.bias=-.0004; wash.shadow.normalBias=.001; wash.shadow.radius=6; wash.shadow.camera.near=.6; wash.shadow.camera.far=3.4; S.add(wash,wash.target);
+const key=new THREE.SpotLight(0xfff7ec,21,0,.56,.7,2); key.position.set(-1.3,1.6,-.6); key.target.position.set(MID+.05,0,0); key.castShadow=true; key.shadow.mapSize.set(4096,4096); key.shadow.bias=-.0003; key.shadow.normalBias=.0016; key.shadow.camera.near=1; key.shadow.camera.far=3.6; key.shadow.radius=11; S.add(key,key.target);
+const wash=new THREE.SpotLight(0xffe9cc,0,0,.75,.9,2); wash.position.set(-.9,1.5,.9); wash.target.position.set(MID+.1,.3,-.31); wash.castShadow=true; wash.shadow.mapSize.set(2048,2048); wash.shadow.bias=-.0004; wash.shadow.normalBias=.001; wash.shadow.radius=9; wash.shadow.camera.near=.6; wash.shadow.camera.far=3.4; S.add(wash,wash.target);
 let got=0; const tick=()=>{const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+Math.min(99,Math.round(++got/42*100))+'%'};
 const TL=new THREE.TextureLoader(), tex=async(f,o={})=>{const t=await TL.loadAsync(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;R.initTexture(t);tick();return t};
 const B='books/', Q='medals/', std=o=>new THREE.MeshStandardMaterial(o), phys=o=>new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o});
 const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.webp'),tex(d+n+'_n.webp',{c:0}),noR?null:tex(d+n+'_r.webp',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [skins,medals,page,edge,paper,polaroid,phototape,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
   Promise.all(['shader','croco','j1'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex(B+f+'.webp',{wrap:f==='edge'})), tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.jpg'),tex('wood_n.webp',{c:0})]);
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex(B+f+'.webp',{wrap:f==='edge'})), tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
@@ -118,7 +125,7 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
   if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; paged=false; want.d=pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)); keep(); return }
   if(!act.moved&&Math.hypot(e.clientX-act.x,e.clientY-act.y)<6)return; const first=!act.moved; act.moved=true; const b=act.b, dx=e.clientX-act.lx, dy=e.clientY-act.ly; act.lx=e.clientX; act.ly=e.clientY;
   if(act.k==='empty'){ act.axis??=Math.abs(e.clientX-act.x)>Math.abs(e.clientY-act.y)?'x':'y'; level=0;
-    if(act.axis==='x')want.x-=dx*2*cam.d*HALF()/innerHeight; else want.tilt-=dy*2*HALF()/innerHeight*1.4; keep(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
+    if(act.axis==='x')want.x-=dx*2*cam.d*HALF()/innerHeight; else want.tilt-=dy*2*HALF()/innerHeight*2.6; keep(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
   if(act.k==='blue'){ const p=onPlane(e,act.y0); if(!p)return; b.pos.set(cl(p.x+act.off.x,MID-.81,MID+.61),0,cl(p.z+act.off.z,-.19,.19)); b.carry=1; last=b; room(); return }
   if(act.k==='next'||act.k==='prev'){ const p=onPlane(e,.02); if(!p)return; const x=p.x-b.group.position.x;
     if(b.open<1&&!act.f||act.scrub){ act.scrub=true; act.x0??=x; b.hold=cl((act.x0-x)/.30,0,1); return }

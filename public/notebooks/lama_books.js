@@ -41,7 +41,7 @@ export class Notebook {
       const g = new THREE.BufferGeometry(), len = e.uv[1] / 2; g.setIndex(new THREE.BufferAttribute(M.u(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(M.f(e.uv), 2));
       const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? M.f(e.pos) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
       const o = mesh(g, mats.part(e.mat), own ? this.cords : this.group); o.name = e.name;
-      if (!own) this.bound.push({ g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len });
+      if (!own) this.bound.push({ g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len, flap: e.flap });
     }
     this.sheetMat = mats.sheet; this.pool = [];
     this.pose(0);
@@ -97,6 +97,7 @@ export class Notebook {
         const W = (X, s, o) => X[c * s + o] * w0 + X[c1 * s + o] * w1 + X[c2 * s + o] * w2 + X[c3 * s + o] * w3;
         const r = (c / b | 0) * 2; let tx = T[r] * (1 - u) + T[r + 2] * u, ty = T[r + 1] * (1 - u) + T[r + 3] * u; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; const nx = sg * ty, ny = -sg * tx, k = i * 3, o = e.off, m = e.nl;
         p[k] = W(P, 3, 0) + tx * o[k] + nx * o[k + 2]; p[k + 1] = W(P, 3, 1) + ty * o[k] + ny * o[k + 2]; p[k + 2] = W(P, 3, 2) - o[k + 1];
+        if (e.flap && this.t > .97) p[k + 1] = Math.min(p[k + 1], this.M.table - .001);      // المعلّق على اللسان صار تحته
         n[k] = tx * m[k] + nx * m[k + 2]; n[k + 1] = ty * m[k] + ny * m[k + 2]; n[k + 2] = -m[k + 1];
       }
       up(e.g);
