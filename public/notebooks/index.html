@@ -11,19 +11,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #read b{display:block;font-size:30px;line-height:1.15;font-weight:600}#read span{font-variant-numeric:tabular-nums}
 #pad{position:fixed;bottom:18px;right:18px;display:grid;grid-template:repeat(3,48px)/repeat(3,48px);direction:ltr;border-radius:50%;background:#1d130c8c}
 #pad button,#map{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none}
+#giz{position:fixed;top:14px;left:14px;display:flex;gap:10px;direction:ltr}#giz svg{width:138px;height:138px;border-radius:50%;background:#1d130cb0;touch-action:none;cursor:pointer}
 #where{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:30px;background:#1d130c8c}
 #where button{width:56px;height:48px;border:0;border-radius:26px;background:none;color:inherit;cursor:pointer}#where button:hover{background:#f6ead629}#where button[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 #pad svg,#where svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #map{position:fixed;bottom:18px;left:18px;min-height:44px;padding:0 18px;border-radius:22px;background:#1d130c8c}
 #pad button:hover,#map:hover{background:#f6ead629}#pad button:active,#map[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
-@media(max-width:560px){#where{left:18px;bottom:74px;transform:none}}
+@media(max-width:560px){#giz svg{width:106px;height:106px}#where{left:18px;bottom:74px;transform:none}}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 </style></head><body>
 <canvas id="view" aria-label="دفاتر لمى على الطاولة"></canvas>
 <div id="read"><b id="name"></b><span id="info"></span></div>
 <div id="wait" role="status">تجهيز الدفاتر…</div>
 <button id="map" aria-pressed="false">المناطق</button>
+<div id="giz"><svg id="gmove" viewBox="-54 -54 108 108" role="img" aria-label="تحريك الكاميرا على المحاور"></svg><svg id="gturn" viewBox="-54 -54 108 108" role="img" aria-label="تدوير الكاميرا حول المحاور"></svg></div>
 <div id="where" role="group" aria-label="المكان">
 <button id="table" aria-label="الطاولة" title="الطاولة"><svg viewBox="0 0 24 24"><path d="M2.5 8h19M4 8l1.2 11M20 8l-1.2 11M4.6 13h14.8"/></svg></button><button id="wall" aria-label="الحائط" title="الحائط"><svg viewBox="0 0 24 24"><path d="M3 3.5h18v17H3zM7 7.5h10v7H7zM3 17.5h18"/></svg></button>
 </div>
@@ -86,20 +88,22 @@ for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('positio
 $('wait').remove();
 // ---------- الكاميرا: نقطة نظر + دوران حول Y + ميلان حول X + بُعد ----------
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const cam={x:0,y:0,z:0,yaw:0,tilt:0,d:1.3,py:0,pt:0}, want={...cam}, E=new THREE.Euler(0,0,0,'YXZ'), HALF=()=>Math.tan(THREE.MathUtils.degToRad(C.fov/2));
+const cam={x:0,y:0,z:0,d:1.3,pt:0}, want={...cam,tilt:0}, E=new THREE.Euler(0,0,0,'YXZ'), HALF=()=>Math.tan(THREE.MathUtils.degToRad(C.fov/2));
 // pt زاوية وقفة الكاميرا، وtilt اتجاه النظر من مكانها. الدوران يمين ويسار مقفول
-const place=()=>{E.set(cam.pt-Math.PI/2,cam.py,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));E.set(cam.tilt-Math.PI/2,cam.yaw,0);C.quaternion.setFromEuler(E);C.updateMatrixWorld()};
+const GQ=new THREE.Quaternion(), WQ=new THREE.Quaternion(), TQ=new THREE.Quaternion(), look=t=>WQ.setFromEuler(E.set(t-Math.PI/2,0,0)), turn=(axis,a)=>WQ.premultiply(TQ.setFromAxisAngle(axis,a)).normalize();      // GQ اتجاه النظر الحالي، WQ المطلوب
+const place=()=>{E.set(cam.pt-Math.PI/2,0,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));C.quaternion.copy(GQ);C.updateMatrixWorld()};
 let mode='table', panel=0, paged=true;          // paged: الكاميرا على شاشة كاملة، فالسحب ينقل بين الشاشتين
-const wallOn=()=>mode==='wall', keep=()=>{want.x=cl(want.x,MID-.75,MID+.75);want.z=wallOn()?-.31:cl(want.z,-.45,.6);want.tilt=cl(want.tilt,wallOn()?.7:-.2,2.7);want.pt=wallOn()?Math.PI/2:cl(want.pt,0,1.38);want.yaw=want.py=0;want.d=cl(want.d,wallOn()?.35:.14,3.4)};
+const wallOn=()=>mode==='wall', keep=()=>{want.x=cl(want.x,MID-1.3,MID+1.3);want.d=cl(want.d,wallOn()?.35:.14,3.4);want.pt=wallOn()?Math.PI/2:cl(want.pt,0,1.38);
+  want.y=cl(want.y+Math.cos(want.pt)*want.d,.07,1.95)-Math.cos(want.pt)*want.d; const s=Math.sin(want.pt)*want.d; want.z=cl(want.z+s,-.24,Math.max(1.6,s-.3))-s};      // الكاميرا تبقى داخل الغرفة وفوق الطاولة
 // كل شاشة 80×60 سم = نسبة الآيباد 4:3، والطاولة شاشتين والحائط شاشتين
 const far=()=>{ const f=HALF(), fitD=(w,hh)=>Math.max(hh/2/f,w/2/f/C.aspect), tall=C.aspect<1; paged=true;
-  Object.assign(want,wallOn()?{x:PANEL[panel],y:WALLY,z:-.31,tilt:Math.PI/2,d:fitD(tall?.76:.8,.6)}:{x:PANEL[panel],y:0,z:.004,tilt:.27,d:fitD(tall?.45:.79,.585)}); want.pt=want.tilt };
+  Object.assign(want,wallOn()?{x:PANEL[panel],y:WALLY,z:-.31,tilt:Math.PI/2,d:fitD(tall?.76:.8,.6)}:{x:PANEL[panel],y:0,z:.004,tilt:.27,d:fitD(tall?.45:.79,.585)}); want.pt=want.tilt; look(want.tilt) };
 function go(m,p=panel){ mode=m; panel=p; level=0; far(); say() }
 // المستويات: 1 و2 تقريب، 3 رأسي تماماً بدون ملء، 4 رأسي مع ملء الشاشة، وبعدها رجوع
 let focus=null, level=0;
 const LV=[null,{tilt:.62,k:1.95},{tilt:.36,k:1.5},{tilt:0,k:1.32},{tilt:0,k:1}];
 function frame(){ if(!level){panel=focus&&focus.to.x+.1<MID?1:0;return far()} const o=focus.want,w=o?.441:.178,h=o?.206:.224,f=HALF(),L=LV[level];
-  Object.assign(want,{x:focus.to.x+(o?.0465:.102),y:0,z:focus.to.z+(o?0:-.007),tilt:L.tilt,d:Math.max(h/2/f*L.k,w/2/f/C.aspect*(1+(L.k-1)*(C.aspect<1?.25:1)))+(o?.0:.026)}); want.pt=want.tilt }
+  Object.assign(want,{x:focus.to.x+(o?.0465:.102),y:0,z:focus.to.z+(o?0:-.007),tilt:L.tilt,d:Math.max(h/2/f*L.k,w/2/f/C.aspect*(1+(L.k-1)*(C.aspect<1?.25:1)))+(o?.0:.026)}); want.pt=want.tilt; look(want.tilt) }
 function zoom(b){ paged=false; level=focus===b?(level+1)%5:1; focus=b; frame(); say() }
 // ---------- المناطق، بإحداثيات الدفتر نفسه (الرأس = z سالب) ----------
 const COR=.034, CO=.040;
@@ -125,11 +129,12 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
   if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; paged=false; want.d=pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)); keep(); return }
   if(!act.moved&&Math.hypot(e.clientX-act.x,e.clientY-act.y)<6)return; const first=!act.moved; act.moved=true; const b=act.b, dx=e.clientX-act.lx, dy=e.clientY-act.ly; act.lx=e.clientX; act.ly=e.clientY;
   if(act.k==='empty'){ act.axis??=Math.abs(e.clientX-act.x)>Math.abs(e.clientY-act.y)?'x':'y'; level=0;
-    if(act.axis==='x')want.x-=dx*2*cam.d*HALF()/innerHeight; else want.tilt-=dy*2*HALF()/innerHeight*2.6; keep(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
+    if(act.axis==='x'){const r=V(1,0,0).applyQuaternion(TQ.copy(GQ).invert()).x;want.x-=(r<0?-1:1)*dx*2*cam.d*HALF()/innerHeight} else gaze(-dy*2*HALF()/innerHeight*2.6); keep(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
   if(act.k==='blue'){ const p=onPlane(e,act.y0); if(!p)return; b.pos.set(cl(p.x+act.off.x,MID-.81,MID+.61),0,cl(p.z+act.off.z,-.19,.19)); b.carry=1; last=b; room(); return }
   if(act.k==='next'||act.k==='prev'){ const p=onPlane(e,.02); if(!p)return; const x=p.x-b.group.position.x;
     if(b.open<1&&!act.f||act.scrub){ act.scrub=true; act.x0??=x; b.hold=cl((act.x0-x)/.30,0,1); return }
     if(first)act.f=b.turn(act.k==='next'?1:-1,true); if(act.f){ const s=inv(Math.acos(cl((x+.004)/.146,-1,1))/Math.PI); act.f.hold=cl(act.k==='next'?s:1-s,.02,.98) } return } });
+const gaze=a=>{ const q=WQ.clone(); WQ.multiply(TQ.setFromAxisAngle(V(1,0,0),a)); if(V(0,1,0).applyQuaternion(WQ).y<-.15&&a*1)WQ.copy(q) };      // رفع النظر وتنزيله بدون ما ينقلب
 function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.k==='empty'&&a.axis==='x'&&paged){ const q=want.x-PANEL[panel]; if(q<-.14)panel=1; if(q>.14)panel=0; want.x=PANEL[panel]; say() } if(b)b.carry=0;
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
   else if(!a.moved&&!cancel){ if(a.k==='green')zoom(b); if(a.k==='yellow'){ if(b.want)setOpen(b,false); else{ b.pos.copy(b.home); last=b; room(); if(level&&focus===b)frame() } }
@@ -138,11 +143,36 @@ const up=e=>{ ptr.delete(e.pointerId); if(act?.k==='pinch'){ if(!ptr.size)act=nu
 cv.addEventListener('wheel',e=>{ e.preventDefault(); paged=false; want.d*=Math.exp(e.deltaY*.001); keep() },{passive:false});
 // ---------- الأسهم: قدّام/ورا على Z، يمين/يسار ميلان حول X ----------
 const held=new Set(), KEYS={ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'tiltL',ArrowRight:'tiltR'};
+// ---------- دائرة التحريك ودائرة التدوير ----------
+const AX=[['X',V(1,0,0),'#ff4d43'],['Y',V(0,1,0),'#3ecf5f'],['Z',V(0,0,1),'#4a90ff']], NS='http://www.w3.org/2000/svg', RM=36, RR=43, STEPS=48, DEG=2*Math.PI/STEPS; let grab=null;
+const draw=(s,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);s.append(e);return e};
+const inView=v=>v.clone().applyQuaternion(TQ.copy(GQ).invert());           // المحور كما تراه الكاميرا الآن
+const BASIS=AX.map(([,v])=>{const u=V(v.y,v.z,v.x);return[u,v.clone().cross(u)]}), ringAt=(i,a)=>inView(BASIS[i][0].clone().multiplyScalar(Math.cos(a)).addScaledVector(BASIS[i][1],Math.sin(a)));
+function gizmos(){
+  const m=$('gmove'), r=$('gturn'); m.replaceChildren(); r.replaceChildren();
+  for(const [i,p] of AX.map(([,v],i)=>[i,inView(v)]).sort((a,b)=>Math.abs(b[1].x)+Math.abs(b[1].y)-Math.abs(a[1].x)-Math.abs(a[1].y))){ const [n,,c]=AX[i], x=p.x*RM, y=-p.y*RM, l=Math.hypot(x,y), on=grab?.g==='m'&&grab.i===i, w=on?4.6:3;
+    if(l<9){ draw(m,'circle',{cx:0,cy:0,r:on?8.5:7,fill:c}); draw(m,'circle',{cx:0,cy:0,r:2.3,fill:'#1d130c'}); }      // المحور متجه لعينك مباشرة
+    else { const ux=x/l, uy=y/l, hd=Math.min(9,l*.45), b=l-hd*.8; draw(m,'line',{x1:-ux*b,y1:-uy*b,x2:ux*b,y2:uy*b,stroke:c,'stroke-width':w,'stroke-linecap':'round'});
+      for(const s of [1,-1])draw(m,'path',{d:`M${s*x} ${s*y}L${s*ux*(l-hd)-uy*hd*.55} ${s*uy*(l-hd)+ux*hd*.55}L${s*ux*(l-hd)+uy*hd*.55} ${s*uy*(l-hd)-ux*hd*.55}Z`,fill:c}); }
+    draw(m,'text',{x:l<9?12:x*(l+8.5)/l,y:(l<9?-11:y*(l+8.5)/l)+3.6,fill:c,'font-size':10.5,'font-weight':600,'text-anchor':'middle','font-family':'sans-serif'}).textContent=n; }
+  const back=[],front=[]; for(let i=0;i<3;i++){ const pts=Array.from({length:STEPS+1},(_,k)=>ringAt(i,k*DEG)); let seg=null, side=null; for(let k=0;k<STEPS;k++){ const f=pts[k].z+pts[k+1].z>-.02; if(f!==side){side=f;seg=[pts[k]];(f?front:back).push([i,seg])} seg.push(pts[k+1]) } }
+  for(const [L,o] of [[back,.38],[front,1]])for(const [i,s] of L)draw(r,'path',{d:'M'+s.map(p=>(p.x*RR).toFixed(2)+' '+(-p.y*RR).toFixed(2)).join('L'),fill:'none',stroke:AX[i][2],'stroke-opacity':o,'stroke-width':grab?.g==='r'&&grab.i===i?5:3.2,'stroke-linecap':'round','stroke-linejoin':'round'});
+}
+const local=(s,e)=>{const b=s.getBoundingClientRect();return[(e.clientX-b.left)/b.width*108-54,(e.clientY-b.top)/b.height*108-54]};
+const pick={ m(x,y){ let best=null,bd=13; AX.forEach(([,v],i)=>{const p=inView(v),ax=p.x*RM,ay=-p.y*RM,l=Math.hypot(ax,ay),d=l<9?Math.hypot(x,y)-4:(t=>Math.hypot(x-ax*t,y-ay*t)+(Math.hypot(x,y)<9?l*.2:0))(cl((x*ax+y*ay)/(l*l),-1,1)); if(d<bd){bd=d;best={i,s:x*ax+y*ay<0?-1:1}}}); return best },
+  r(x,y){ let best=null,bd=13; for(let i=0;i<3;i++)for(let k=0;k<STEPS;k++){const p=ringAt(i,k*DEG),d=Math.hypot(x-p.x*RR,y+p.y*RR)+(p.z<-.05?4:0); if(d<bd){bd=d;best={i,a:k*DEG}}} return best } };
+const shift=(i,q)=>{want['xyz'[i]]+=q;keep()}, free=()=>{level=0;paged=false;say()};
+for(const [id,g] of [['gmove','m'],['gturn','r']]){ const s=$(id);
+  s.addEventListener('pointerdown',e=>{ e.preventDefault(); const[x,y]=local(s,e),h=pick[g](x,y); if(!h)return; try{s.setPointerCapture(e.pointerId)}catch{} grab={g,...h,x,y,moved:0}; free() });
+  s.addEventListener('pointermove',e=>{ if(grab?.g!==g)return; const[x,y]=local(s,e),dx=x-grab.x,dy=y-grab.y; grab.x=x;grab.y=y;grab.moved+=Math.hypot(dx,dy); if(grab.moved<2)return; const i=grab.i;
+    if(g==='m'){ const p=inView(AX[i][1]),l=Math.hypot(p.x,p.y); shift(i,(l>.35?(dx*p.x-dy*p.y)/l:dy*Math.sign(p.z))*.011*Math.max(.35,cam.d)) }      // محور متجه لعينك: اسحبي فوق للأمام وتحت للخلف
+    else { const p=ringAt(i,grab.a),q=ringAt(i,grab.a+.01),tx=(q.x-p.x)*100,ty=-(q.y-p.y)*100,l=Math.max(.3,Math.hypot(tx,ty)),a=(dx*tx+dy*ty)/l/RR/Math.max(.45,l); grab.a+=a; turn(AX[i][1],-a); grab.a-=a } });
+  const end=()=>{ if(grab?.g!==g)return; const q=grab; grab=null; if(q.moved<2&&g==='m')shift(q.i,q.s*.08*Math.max(.5,cam.d)) }; s.addEventListener('pointerup',end); s.addEventListener('pointercancel',end) }
 const goHome=()=>{focus=null;go(mode,0)};
 for(const b of document.querySelectorAll('#pad button')){ const k=b.dataset.k; if(k==='home'){b.onclick=goHome;continue}
   b.addEventListener('pointerdown',()=>{held.add(k);nudge(k,.09)}); for(const n of ['pointerup','pointerleave','pointercancel'])b.addEventListener(n,()=>held.delete(k)); b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')nudge(k,.2)}) }
 addEventListener('keydown',e=>{ if(KEYS[e.key]){held.add(KEYS[e.key]);e.preventDefault()} if(e.key==='Escape')goHome() }); addEventListener('keyup',e=>held.delete(KEYS[e.key])); addEventListener('blur',()=>held.clear());
-function nudge(k,dt){ level=0; paged=false; const s=.42*dt*Math.max(.4,cam.d); if((k==='fwd'||k==='back')&&wallOn())want.d*=Math.exp((k==='fwd'?-1:1)*.9*dt); else if(k==='fwd'||k==='back'){want.z+=k==='fwd'?-s:s} else{const q=(k==='tiltR'?1:-1)*.8*dt;want.tilt+=q;if(!wallOn())want.pt+=q} keep() }
+function nudge(k,dt){ level=0; paged=false; const s=.42*dt*Math.max(.4,cam.d); if((k==='fwd'||k==='back')&&wallOn())want.d*=Math.exp((k==='fwd'?-1:1)*.9*dt); else if(k==='fwd'||k==='back'){want.z+=k==='fwd'?-s:s} else{const q=(k==='tiltR'?1:-1)*.8*dt,o=want.pt;if(wallOn())gaze(q);else{want.pt=cl(want.pt+q,0,1.38);turn(V(1,0,0),want.pt-o)}} keep() }
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600, dots=books.map(b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
@@ -157,16 +187,16 @@ function say(){ for(const k of ['table','wall'])$(k).setAttribute('aria-pressed'
   const p=b&&b.want?b.spread*2:0; $('info').textContent=mapOn&&!wallOn()?'أحمر: فتح وتقليب · أزرق: تحريك · أخضر: تقريب · أصفر: إغلاق ورجوع':level?['تقريب '+level+' من 4',p?'صفحة '+p+' و '+(p+1):''].filter(Boolean).join(' · '):p?'صفحة '+p+' و '+(p+1):'الشاشة '+(panel+1)+' من 2' }
 $('table').onclick=()=>go('table'); $('wall').onclick=()=>go('wall');
 for(const b of books){ b.pos=b.home.clone(); b.want=0; b.hold=null; b.carry=0 }
-const fit=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight,false);if(level)frame();else if(paged)far()}; addEventListener('resize',fit); fit(); Object.assign(cam,want); place(); say();
+const fit=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight,false);if(level)frame();else if(paged)far()}; addEventListener('resize',fit); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 function step(dt){
   for(const k of held)nudge(k,dt);
-  const c=still?1:1-Math.exp(-dt*(act?14:5)); for(const k of ['py','pt','x','y','z','yaw','tilt','d'])cam[k]+=(want[k]-cam[k])*c; place(); wash.intensity=8.5*cl(cam.y/WALLY); key.intensity=21-13*cl(cam.y/WALLY); for(const o of boardMesh)o.castShadow=cam.y>.12;
+  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); wash.intensity=8.5*cl(cam.y/WALLY); key.intensity=21-13*cl(cam.y/WALLY); for(const o of boardMesh)o.castShadow=cam.y>.12;
   for(const b of books){ const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?.014:0; b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
 }
 const clock=new THREE.Clock(); let run=true, slow=0; R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); slow=dt>.045&&dt<.5?slow+1:Math.max(0,slow-.5); if(slow>45&&res>devicePixelRatio){slow=0;res=Math.max(devicePixelRatio,res-.5);R.setPixelRatio(res);fit()} step(Math.min(dt,.05)); R.render(S,C) });
-window.lama={HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},get focus(){return focus?.i}};
+window.lama={HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
