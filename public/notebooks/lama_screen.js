@@ -26,7 +26,7 @@ const CSS = `
 #ln svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ln .pt{position:fixed;width:38px;height:38px;padding:0;border-radius:50%;background:#1d130cb8;color:#f6ead6;transform:translate(-50%,-50%)}
 #ln .pt:hover{background:#4a3322}
-#ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}
+#ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}#ln .bk svg{width:15.6px;height:15.6px;stroke-width:2}
 #ln .pat{position:fixed;width:44px;height:44px;padding:0;border-radius:50%;background:#e9e7e2;color:#333;transform:translate(-50%,-50%)}
 #ln .pat[data-p=dots] svg{stroke-width:2.8}
 #ln .pat[aria-pressed=true]{background:#2a1a10;color:#fff}

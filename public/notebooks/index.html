@@ -70,9 +70,9 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=3';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=3';
-import {makeRack} from './lama_rack.js?v=1';
+import {makeRack} from './lama_rack.js?v=2';
 import {makeBoard} from './lama_board.js?v=3';
-import {makeScreen} from './lama_screen.js?v=3';
+import {makeScreen} from './lama_screen.js?v=4';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
