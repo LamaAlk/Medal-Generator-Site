@@ -22,9 +22,13 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 @media(max-width:560px){#giz svg{width:106px;height:106px}#where{left:18px;bottom:74px;transform:none}}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #where{align-items:center;max-width:calc(100vw - 330px);overflow-x:auto;scrollbar-width:none}#where button{flex:none}#where button:not([id]){width:auto;height:44px;padding:0 7px;font:inherit;font-size:14px}#where #wall{margin-inline-start:12px}
+#where{height:84px;border-radius:24px;padding:0 8px}#shelf{display:flex;align-items:flex-end;gap:6px;height:84px;margin-inline-start:10px}
+#where button.cv{position:relative;width:56px;height:84px;padding:0 0 13px;border-radius:0;background:none;display:flex;align-items:flex-end;justify-content:center}#where button.cv img{height:63px;width:auto;display:block;transition:transform .22s cubic-bezier(.2,1.4,.5,1)}
+#where button.cv:hover img{transform:translateY(-2px)}#where button.cv[data-s]:not([data-s="0"]) img{transform:translateY(-3px) scale(1.07)}#where button.cv i{position:absolute;bottom:5px;left:50%;width:26px;height:4px;transform:translateX(-50%);opacity:0;background:radial-gradient(circle at 2px 2px,#ffb668 2px,#0000 2.3px) 0 0/7.33px 4px repeat-x;transition:opacity .2s}#where button.cv[data-s="1"] i{width:4px;opacity:1}#where button.cv[data-s="2"] i{width:11.4px;opacity:1}#where button.cv[data-s="3"] i{width:18.7px;opacity:1}#where button.cv[data-s="4"] i{width:26px;opacity:1}
+@media(prefers-reduced-motion:reduce){#where button.cv img{transition:none}}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
 #live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}.studio #live{display:none}#studio,#over,.heat{display:none}#over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font-family:inherit;direction:ltr}
-.studio #studio{display:flex}.studio #over{display:block}.studio .heat{display:block}.studio #open-studio,.studio #pad,.studio #map,.studio #read,.studio #where button:not([id]){display:none}
+.studio #studio{display:flex}.studio #over{display:block}.studio .heat{display:block}.studio #open-studio,.studio #pad,.studio #map,.studio #read,.studio #where button:not([id]){display:none}.studio #shelf{display:none}
 .studio #giz{top:calc(var(--vy) + 8px);left:calc(var(--vx) + 8px)}.studio #giz svg{width:92px;height:92px}.studio #where{left:calc(var(--vx) + var(--vw)/2);bottom:calc(var(--vb) + 8px);transform:translateX(-50%)}
 .heat{position:fixed;min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#1d130cb8;color:inherit;font:inherit;font-size:14px;cursor:pointer}.heat.on{background:#f6ead6;color:#2a1a10}
 #studio{position:fixed;flex-direction:column;gap:10px;padding:12px 16px;background:#241910;font-size:14px;overflow:hidden}
@@ -64,12 +68,12 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js';
+import {loadBooks,Notebook} from './lama_books.js?v=2';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js';
 import {makeBoard} from './lama_board.js?v=2';
 import {makeScreen} from './lama_screen.js?v=1';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226]], MID=.102, WALLY=.33,
+const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
 LEN=2.2, PANEL=[MID-2,MID,MID+2], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
 try{
@@ -97,21 +101,21 @@ R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=.95; R.shadowMap.e
 const S=new THREE.Scene(); S.background=new THREE.Color(0x1d130c);
 const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environment=env; S.environmentIntensity=.16; const hemi=new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42); S.add(hemi);
 const C=new THREE.PerspectiveCamera(26,1,.02,6);
-let got=0; const tick=()=>{const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+Math.min(99,Math.round(++got/42*100))+'%'};
+let got=0; const tick=()=>{const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+Math.min(99,Math.round(++got/46*100))+'%'};
 const TL=new THREE.TextureLoader(), tex=async(f,o={})=>{const t=await TL.loadAsync(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;R.initTexture(t);tick();return t};
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
 const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.webp'),tex(d+n+'_n.webp',{c:0}),noR?null:tex(d+n+'_r.webp',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
-const [skins,medals,page,edge,paper,polaroid,phototape,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
-  Promise.all(['shader','croco','j1'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.webp',{wrap:f==='edge'})), tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
+const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
+  Promise.all(['shader','croco','j1','ostrich'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.webp',{wrap:f==='edge'})), tex(B+'ostrich_in.webp'),tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
-const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034)};
+const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
 const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.85}), PAP={paper:sheet(paper),polaroid:sheet(polaroid),phototape:sheet(phototape)};
 const strap=std({map:sc,normalMap:sn,roughnessMap:sr}); 
 const books=M.books.map((spec,i)=>{
   const own={}, part=n=>own[n]??=PAP[n]??(n==='gold'?gold:n==='brass'?brass:n==='strap'?strap:n==='rope'?std({map:rc,normalMap:rn,normalScale:new THREE.Vector2(.45,.45),roughness:.85}):n.startsWith('medal:')?phys(MD[n.slice(6)]):n.startsWith('side:')?phys({map:MD[n.slice(5)].map,roughness:.9}):phys({color:n==='edge:palm'?col(.0136,.0042,.0018):col(.0347,.012,.0064),roughness:.9}));
-  const mt={leather:std({...SK[spec.skin]}),lining:std({color:LIN[spec.skin],roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
+  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,roughness:.7}:{color:LIN[spec.skin],roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
@@ -180,9 +184,10 @@ function hit(e){ aim(e); const h=ray.intersectObjects(books.map(b=>b.group),true
 function setOpen(b,o){ b.want=o?1:0; if(o)last=b; room(); if(level&&focus===b)frame(); say() }
 let last=null;
 const box=(b,p)=>b.want?[p.x-.175,p.x+.268,p.z-.11,p.z+.105]:[p.x+.012,p.x+.192,p.z-.118,p.z+.105];
-function room(){ for(const b of books)b.to.copy(b.pos);      // الأهم أولاً: آخر دفتر لمستيه، ثم المفتوح، والباقي يفسح
-  const L=[...books].sort((a,b)=>(b===last)-(a===last)||b.want-a.want);
-  for(let k=0;k<3;k++)for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){ const A=box(L[i],L[i].to),B=box(L[j],L[j].to); if(A[0]<B[1]-.002&&B[0]<A[1]-.002&&A[2]<B[3]-.014&&B[2]<A[3]-.014){ const right=B[0]+B[1]>A[0]+A[1]; L[j].to.x+=right?A[1]-B[0]+.012:A[0]-B[1]-.012 } } }
+function room(){ for(const b of books)b.to.copy(b.pos); if(!last)return;      // آخر دفتر لمستيه ثابت، واللي يمينه يفسح لليمين واللي يساره لليسار بالترتيب
+  const put=[last]; for(const d of [-1,1]){ for(const b of books.filter(b=>b!==last&&(b.pos.x>last.pos.x||b.pos.x===last.pos.x&&b.i>last.i)===(d>0)).sort((a,b)=>d*(a.pos.x-b.pos.x))){
+    for(let k=0;k<put.length;k++)for(const o of put){ const A=box(o,o.to),B=box(b,b.to); if(A[0]<B[1]-.002&&B[0]<A[1]-.002&&A[2]<B[3]-.014&&B[2]<A[3]-.014)b.to.x+=d>0?A[1]-B[0]+.012:A[0]-B[1]-.012 }
+    put.push(b) } } }
 // ---------- اللمس والماوس ----------
 const inv=y=>.5-Math.sin(Math.asin(cl(1-2*y,-1,1))/3), ptr=new Map(); let act=null, pinch=0;
 cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); if(ptr.size===2){ drop(true); const[a,b]=[...ptr.values()]; pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/want.d**-1; act={k:'pinch'}; return } if(ptr.size>2)return;
@@ -240,9 +245,16 @@ addEventListener('keydown',e=>{ if(KEYS[e.key]){held.add(KEYS[e.key]);e.preventD
 function nudge(k,dt){ level=0; paged=false; if(k==='tiltL'||k==='tiltR'){ toRail(); rail.g=rail.s=cl(rail.s+(k==='tiltR'?1:-1)*.75*dt); rail.v=0; ride(); if(k!==nudge.k||mode!==nudge.m){nudge.k=k;nudge.m=mode;say()} return }
   rail.on=false; const s=.42*dt*Math.max(.4,cam.d); if(wallOn()){want.d*=Math.exp((k==='fwd'?-1:1)*.9*dt);keep(0)} else step1(()=>{want.z+=k==='fwd'?-s:s}) }
 // ---------- المحطات ----------
-const STOPS=[['يمين',()=>go('table',2)],['وسط',()=>go('table',1)],['يسار',()=>go('table',0)],...NAMES.map((n,i)=>[n.split(' ')[0],()=>{mode='table';level=0;focus=null;zoom(books[i])}]),['السبورة',()=>go('wall')]];
-STOPS.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;(i<7?$('table'):$('wall')).parentNode.insertBefore(b,i<7?$('wall'):null)});
-const stopNow=()=>wallOn()?(paged?7:-1):level?3+focus.i:paged?2-panel:-1;
+const STOPS=[['يمين',()=>go('table',2)],['وسط',()=>go('table',1)],['يسار',()=>go('table',0)],['السبورة',()=>go('wall')]];
+STOPS.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('wall').parentNode.insertBefore(b,i<3?$('wall'):null)});
+// ---------- مكتبة الأغلفة: نقرة توجّه الكاميرا بدون تقريب، ثم كل نقرة تقرّب، والرابعة ملء الشاشة ----------
+const STEP=[0,2,3,3,4], sig=()=>[want.x,want.z,want.d,want.pt].map(v=>v.toFixed(4)).join(); let aimed=null, aimSig='';
+const stepOf=b=>focus!==b||wallOn()?0:level?STEP[level]:aimed===b&&aimSig===sig()?1:0;
+function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; Object.assign(want,{x:b.to.x+(b.want?.0465:.102),y:0,z:-.0423+b.to.z,d:1.483,tilt:.45}); want.pt=want.tilt; look(want.tilt); keep(0); aimed=b; aimSig=sig(); if(!still)b.hop=1; say() }
+function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
+const shelf=document.createElement('div'); shelf.id='shelf'; shelf.setAttribute('role','group'); shelf.setAttribute('aria-label','مكتبة الدفاتر'); $('wall').before(shelf);
+const covers=books.map((b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="books/cover_${i}.webp" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e });
+const stopNow=()=>wallOn()?(paged?3:-1):level?-1:paged?2-panel:-1;
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600, dots=books.map(b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
@@ -252,9 +264,10 @@ const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600, dots=books.map(b=>{co
 let mapOn=false; $('map').onclick=()=>{mapOn=!mapOn;$('map').setAttribute('aria-pressed',mapOn);say()};
 // ---------- النص ----------
 let shown=null; const focusName=b=>{shown=b;say()};
-function say(){ for(const k of ['table','wall'])$(k).setAttribute('aria-pressed',mode===k); [...document.querySelectorAll('#where button:not([id])')].forEach((b,i)=>b.setAttribute('aria-pressed',i===stopNow()));
-  const b=wallOn()?null:level?focus:(shown?.want?shown:books.find(b=>b.want)); $('name').textContent=b?NAMES[b.i]:wallOn()?(Math.abs(want.x-BOARD.x)<.2?'السبورة':'الجدار'):'الطاولة';
-  const p=b&&b.want?b.spread*2:0; $('info').textContent=mapOn&&!wallOn()?'أحمر: فتح وتقليب · أزرق: تحريك · أخضر: تقريب · أصفر: إغلاق ورجوع':level?['تقريب '+level+' من 4',p?'صفحة '+p+' و '+(p+1):''].filter(Boolean).join(' · '):p?'صفحة '+p+' و '+(p+1):(q=>q<-.12?'يسار':q>.12?'يمين':'الوسط')(want.x-MID) }
+function say(){ for(const k of ['table','wall'])$(k).setAttribute('aria-pressed',mode===k); [...document.querySelectorAll('#where button:not([id]):not(.cv)')].forEach((b,i)=>b.setAttribute('aria-pressed',i===stopNow()));
+  covers.forEach((e,i)=>{const s=stepOf(books[i]);if(e.dataset.s!==String(s)){e.dataset.s=s;e.setAttribute('aria-label','دفتر '+NAMES[i]+(s?'، خطوة '+s+' من 4':''));if(s&&shelf.parentNode.scrollWidth>shelf.parentNode.clientWidth)e.scrollIntoView({block:'nearest',inline:'center'})}});
+  const b=wallOn()?null:level||focus&&stepOf(focus)?focus:(shown?.want?shown:books.find(b=>b.want)); $('name').textContent=b?NAMES[b.i]:wallOn()?(Math.abs(want.x-BOARD.x)<.2?'السبورة':'الجدار'):'الطاولة';
+  const p=b&&b.want?b.spread*2:0; $('info').textContent=mapOn&&!wallOn()?'أحمر: فتح وتقليب · أزرق: تحريك · أخضر: تقريب · أصفر: إغلاق ورجوع':b&&stepOf(b)?['خطوة '+stepOf(b)+' من 4',p?'صفحة '+p+' و '+(p+1):''].filter(Boolean).join(' · '):p?'صفحة '+p+' و '+(p+1):(q=>q<-.12?'يسار':q>.12?'يمين':'الوسط')(want.x-MID) }
 $('table').onclick=()=>go('table'); $('wall').onclick=()=>go('wall');
 for(const b of books){ b.pos=b.home.clone(); b.want=0; b.hold=null; b.carry=0 }
 // ---------- الاستديو ----------
@@ -280,7 +293,7 @@ function step(dt){
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
-  for(const b of books){ const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?.014:0; b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
+  for(const b of books){ const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?.014:b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0; b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
@@ -298,6 +311,6 @@ if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.cr
   es.onopen=()=>tag.textContent='متصل ببلندر'; es.onerror=()=>tag.textContent='بلندر غير متصل';
   es.onmessage=e=>{ const o=JSON.parse(e.data), c=o.cam; delete o.cam; studio.fromBlender(o); const j=JSON.stringify(c??null); if(j!==camS){camS=j;setExt(c??null)} };
   for(const t of ['pointerdown','wheel'])addEventListener(t,()=>{if(ext)setExt(null)},{capture:true,passive:true}); }
-window.lama={board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>

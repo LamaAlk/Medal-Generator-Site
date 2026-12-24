@@ -8,7 +8,7 @@ const ease = t => t * t * (3 - 2 * t);
 const SHEETS = 240, SEG = 16;
 
 export async function loadBooks(folder) {
-  const [M, bin] = await Promise.all([fetch(folder + 'books.json').then(r => r.json()), fetch(folder + 'books.bin').then(r => r.arrayBuffer())]);
+  const [M, bin] = await Promise.all([fetch(folder + 'books.json?v=2').then(r => r.json()), fetch(folder + 'books.bin').then(r => r.arrayBuffer())]);
   M.f = ([o, n]) => new Float32Array(bin, o, n); M.u = ([o, n]) => new Uint16Array(bin, o, n);
   M.pos = M.cover.pos.map(M.f); M.nor = M.cover.nor.map(M.f); M.uv = M.f(M.cover.uv); M.pg = M.pages.pos.map(M.f);
   return M;
@@ -28,7 +28,7 @@ export class Notebook {
     this.flip = this.windingWrong(out); if (this.flip) for (const l of [out, inn]) for (let k = 0; k < l.length; k += 3) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]];
     const geo = (len, idx, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
     const mesh = (g, m, parent = this.group) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
-    this.outer = mesh(geo(n, out, M.uv), mats.leather); this.inner = mesh(geo(n, inn), mats.lining);
+    this.outer = mesh(geo(n, out, M.uv), mats.leather); this.inner = mesh(geo(n, inn, M.uv), mats.lining);
     // الحافة: سماكة الجلد
     const ring = []; for (let i = 0; i < a; i++) ring.push(q(i, 0)); for (let j = 1; j < b; j++) ring.push(q(a - 1, j)); for (let i = a - 2; i >= 0; i--) ring.push(q(i, b - 1)); for (let j = b - 2; j > 0; j--) ring.push(q(0, j));
     this.ring = ring; ring.forEach((_, k) => { const l = (k + 1) % ring.length; rim.push(2 * k, 2 * l, 2 * l + 1, 2 * k, 2 * l + 1, 2 * k + 1); });
