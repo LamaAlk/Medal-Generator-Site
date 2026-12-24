@@ -31,7 +31,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'el']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
   try { merge(JSON.parse(localStorage.getItem(KEY))); } catch {}
-  let on = false, dirty = false, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
+  let rev = 0, on = false, dirty = false, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
 
   // ---------- اللمبات ----------
   const live = new Map();
@@ -73,6 +73,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   const heat = react(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
   heat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `float L=clamp(dot(outgoingLight,vec3(.2126,.7152,.0722))/2.4,0.,1.); vec3 h=mix(vec3(.02,.02,.12),vec3(.10,.22,.75),smoothstep(0.,.12,L)); h=mix(h,vec3(.05,.70,.72),smoothstep(.12,.30,L)); h=mix(h,vec3(.25,.80,.25),smoothstep(.30,.48,L)); h=mix(h,vec3(.98,.86,.15),smoothstep(.48,.68,L)); h=mix(h,vec3(.95,.25,.10),smoothstep(.68,.88,L)); h=mix(h,vec3(1.),smoothstep(.90,1.,L)); gl_FragColor=vec4(h,1.);`); }; heat.customProgramCacheKey = () => 'heat';
   function layout() {
+    rev++;
     const W = innerWidth, H = innerHeight, g = 6, r = (p, x, y, w, h) => Object.assign(panes[p], { x, y, w, h });
     if (W / H > 1.1) { const w = (W - g) / 2, h = (H - g) / 2; r('front', 0, 0, w, h); r('top', w + g, 0, w, h); r('set', 0, h + g, w, h); r('view', w + g, h + g, w, h); }
     else { const w = (W - g) / 2, a = H * .24, b = H * .3; r('front', 0, 0, w, a); r('top', w + g, 0, w, a); r('view', 0, a + g, W, b); r('set', 0, a + b + 2 * g, W, H - a - b - 2 * g); }
@@ -83,8 +84,8 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
     Object.assign(VP, { x: v.x, y: v.y, w: v.w, h: v.h });
   }
   const rect = p => { const y = innerHeight - p.y - p.h; R.setViewport(p.x, y, p.w, p.h); R.setScissor(p.x, y, p.w, p.h); };
-  function render() {
-    R.shadowMap.needsUpdate = true;
+  function render(shadows = true) {
+    if (shadows) R.shadowMap.needsUpdate = true;
     if (!on) { R.render(S, C); return; }
     R.setScissorTest(true);
     for (const k of ['view', 'top', 'front']) { const p = panes[k]; rect(p); const v = sky.visible; if (p.heat) { S.overrideMaterial = heat; sky.visible = false; } R.render(S, p.cam); S.overrideMaterial = null; sky.visible = v; R.shadowMap.needsUpdate = false; }
@@ -108,7 +109,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   let act = null; const fingers = new Map(), inPane = e => ['top', 'front'].map(k => panes[k]).find(p => e.clientX >= p.x && e.clientX < p.x + p.w && e.clientY >= p.y && e.clientY < p.y + p.h), world = (p, dx) => dx / p.px;
   const ray = new THREE.Raycaster();
   function pickEl(p, e) { ray.setFromCamera(new THREE.Vector2((e.clientX - p.x) / p.w * 2 - 1, 1 - (e.clientY - p.y) / p.h * 2), p.cam); const h = ray.intersectObjects(S.children, true).find(h => h.object.isMesh && h.object.visible && h.object !== sky && h.face); if (!h) return; const m = [].concat(h.object.material)[h.face.materialIndex] ?? h.object.material; const k = Object.keys(els).find(k => els[k].mats.has(m)); if (k) { tab = 'els'; elSel = k; flash(k); panel(); } }
-  function flash(k) { for (const m of els[k].mats) { m.emissive.setHex(0x3a5f8a); m.emissiveIntensity = .5; } setTimeout(() => { for (const m of els[k].mats) m.emissive.setHex(0); }, 380); }
+  function flash(k) { for (const m of els[k].mats) { m.emissive.setHex(0x3a5f8a); m.emissiveIntensity = .5; } setTimeout(() => { for (const m of els[k].mats) m.emissive.setHex(0); rev++; }, 380); }
   addEventListener('pointerdown', e => { if (!on || e.target !== R.domElement) return; const p = inPane(e); if (!p) return; e.stopImmediatePropagation(); fingers.set(e.pointerId, e);
     if (fingers.size === 2) { const [a, b] = [...fingers.values()]; act = { k: 'pinch', p, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) * p.zoom }; return; }
     let best = null, bd = 22; for (const l of state.lights) for (const t of l.type === 'spot' ? ['pos', 'aim'] : ['pos']) { const [x, y] = to(p, l[t]), d = Math.hypot(e.clientX - x, e.clientY - y) - (l.id === sel ? 4 : 0); if (d < bd) { bd = d; best = { l, t }; } }
@@ -117,17 +118,18 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
     if (act.k === 'pinch') { const [a, b] = [...fingers.values()]; if (b) { p.zoom = clamp(act.d / Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), .2, 1.6); layout(); } return; }
     const dx = world(p, e.clientX - act.x), dy = world(p, e.clientY - act.y) * p.sg; act.m += Math.abs(e.clientX - act.x) + Math.abs(e.clientY - act.y); act.x = e.clientX; act.y = e.clientY;
     if (act.k === 'light') { const v = act.l[act.t], j = p.ax[1]; v[0] = clamp(v[0] + dx, -3, 3); v[j] = clamp(v[j] + dy, j === 1 ? -.8 : -2, j === 1 ? 2.4 : 3); syncLights(); touch(); const s = $('s-y'); if (s && act.t === 'pos') { s.value = Math.round(v[1] * 100); s.oninput?.(1); } }
-    else { p.cam.position.x = clamp(p.cam.position.x - dx, MID - 1.5, MID + 1.5); const j = p.ax[1]; p.cam.position.setComponent(j, clamp(p.cam.position.getComponent(j) - dy, j === 1 ? -.6 : -.8, 1.9)); } }, true);
+    else { rev++; p.cam.position.x = clamp(p.cam.position.x - dx, MID - 1.5, MID + 1.5); const j = p.ax[1]; p.cam.position.setComponent(j, clamp(p.cam.position.getComponent(j) - dy, j === 1 ? -.6 : -.8, 1.9)); } }, true);
   const up = e => { if (!on || !fingers.has(e.pointerId)) return; e.stopImmediatePropagation(); fingers.delete(e.pointerId); if (act?.k === 'pan' && act.m < 6 && e.type === 'pointerup') pickEl(act.p, e); if (!fingers.size) act = null; }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   addEventListener('wheel', e => { if (!on || e.target !== R.domElement) return; const p = inPane(e); if (!p) return; e.stopImmediatePropagation(); e.preventDefault(); p.zoom = clamp(p.zoom * Math.exp(e.deltaY * .001), .2, 1.6); layout(); }, { capture: true, passive: false });
 
   // ---------- لوحة الإعدادات ----------
-  const touch = () => { dirty = true; note = ''; foot(); }, foot = () => { $('st-save').textContent = note || (dirty ? 'حفظ' : 'محفوظ'); $('st-save').classList.toggle('on', dirty); };
+  const touch = () => { rev++; dirty = true; note = ''; foot(); }, foot = () => { $('st-save').textContent = note || (dirty ? 'حفظ' : 'محفوظ'); $('st-save').classList.toggle('on', dirty); };
   const slider = (id, label, v, a, b, unit, step = 1) => `<label class="sl"><span>${label}</span><input type="range" id="s-${id}" min="${a}" max="${b}" step="${step}" value="${v}"><output>${v}${unit}</output></label>`;
   function bind(id, unit, f) { const i = $('s-' + id); if (!i) return; const paint = () => { i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min) * 100 + '%'); i.nextElementSibling.textContent = i.value + unit; }; paint(); i.oninput = q => { paint(); if (q !== 1) { f(+i.value); touch(); } }; }
   const seg = (id, items, v) => `<div class="seg" id="g-${id}">${items.map(([k, n]) => `<button data-v="${k}" class="${k === v ? 'on' : ''}">${n}</button>`).join('')}</div>`, onSeg = (id, f) => { for (const b of $('g-' + id).children) b.onclick = () => { f(b.dataset.v); touch(); panel(); }; };
   const check = (id, label, v) => `<button class="ck ${v ? 'on' : ''}" id="k-${id}" role="switch" aria-checked="${!!v}"><i></i>${label}</button>`, onCheck = (id, f) => { $('k-' + id).onclick = () => { f(); touch(); panel(); }; };
   function panel() {
+    rev++;
     for (const t of ['lights', 'sky', 'els']) $('t-' + t).classList.toggle('on', tab === t); const B = $('st-body');
     if (tab === 'lights') { const l = state.lights.find(l => l.id === sel);
       B.innerHTML = `<div class="chips">${state.lights.map(x => `<button data-l="${x.id}" class="${x.id === sel ? 'on' : ''}" style="--c:${x.color}"><i></i>${x.name}</button>`).join('')}<button id="add-spot" class="add">+ كشاف</button><button id="add-point" class="add">+ ضوء</button></div>` + (l ? `<div class="grid">${slider('power', 'الشدة', l.power, 0, 60, '', .5)}${slider('y', 'الارتفاع', Math.round(l.pos[1] * 100), -80, 240, ' سم')}${l.type === 'spot' ? slider('angle', 'الاتساع', l.angle, 4, 75, '°') + slider('soft', 'نعومة الحافة', l.soft, 0, 100, '%') : ''}${slider('blur', 'نعومة الظل', l.blur, 0, 30, '')}<label class="sl"><span>اللون</span><input type="color" id="s-color" value="${l.color}"></label></div><div class="row">${check('on', 'شغّال', l.on)}${check('shadow', 'يرمي ظل', l.shadow)}${seg('where', [['all', 'دائماً'], ['table', 'للطاولة'], ['wall', 'للحائط']], l.where)}<button id="del" class="txt">حذف</button></div>` : '<p>أضيفي كشاف أو ضوء، واسحبيه في شاشة أعلى أو أمامي.</p>');
@@ -156,9 +158,9 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   for (const t of ['lights', 'sky', 'els']) $('t-' + t).onclick = () => { if (tab === t) elSel = null; tab = t; panel(); };
   $('st-save').onclick = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); dirty = false; note = 'انحفظ ✓'; } catch { note = 'المتصفح منع الحفظ'; } foot(); setTimeout(() => { note = ''; foot(); }, 1600); };
   $('st-copy').onclick = async () => { const t = JSON.stringify(state); try { await navigator.clipboard.writeText(t); $('st-copy').textContent = 'انتسخ ✓'; } catch { $('st-copy').textContent = 'تعذّر النسخ'; } setTimeout(() => $('st-copy').textContent = 'نسخ للنشر', 1600); };
-  for (const k of ['top', 'front']) { const b = $('heat-' + k), show = () => b.classList.toggle('on', panes[k].heat); show(); b.onclick = () => { panes[k].heat = !panes[k].heat; show(); }; }
+  for (const k of ['top', 'front']) { const b = $('heat-' + k), show = () => b.classList.toggle('on', panes[k].heat); show(); b.onclick = () => { rev++; panes[k].heat = !panes[k].heat; show(); }; }
   const toggle = v => { on = v; document.body.classList.toggle('studio', on); R.setScissorTest(false); if (!on) { $('over').innerHTML = ''; Object.assign(VP, { x: 0, y: 0, w: innerWidth, h: innerHeight }); } fit(); if (on) panel(); };
   $('open-studio').onclick = () => toggle(true); $('st-exit').onclick = () => toggle(false);
   R.shadowMap.autoUpdate = false; apply();
-  return { state, tick, render, layout, apply, toggle, get on() { return on; }, live, panes };
+  return { state, get rev() { return rev; }, tick, render, layout, apply, toggle, get on() { return on; }, live, panes };
 }
