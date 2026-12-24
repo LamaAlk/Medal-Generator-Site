@@ -66,9 +66,19 @@ try{
 // ظل ناعم نظيف: 40 عينة موزعة على قرص بدل شبكة 17 اللي تطلّع خطوط
 { const k='shadowmap_pars_fragment', c=THREE.ShaderChunk[k], a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',a);
   if(a>0&&b>a)THREE.ShaderChunk[k]=c.slice(0,a)+`#if defined( SHADOWMAP_TYPE_PCF )
-      float ph=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), sm=0.; vec2 px=shadowRadius/shadowMapSize;
+      float ph=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), sm=0.;
+      if(shadowRadius<0.){      // مصدر له حجم: حاد عند التلامس وينعم كل ما بعد
+        const float N=.06, F=9.; float zr=N*F/(F-(F-N)*min(shadowCoord.z,.9999)), k=-shadowRadius; vec3 ax=dFdx(shadowCoord.xyz), ay=dFdy(shadowCoord.xyz); float dt=ax.x*ay.y-ax.y*ay.x;
+        vec2 g=abs(dt)>1e-12?vec2(ay.y*ax.z-ax.y*ay.z,ax.x*ay.z-ay.x*ax.z)/dt:vec2(0.); g*=min(1.,.25/max(length(g),1e-6));
+        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0.;
+        for(int i=0;i<44;i++){ float q=float(i), rr=exp2(-7.*(1.-(q+.5)/44.)), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*s; float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o)); if(d<shadowCoord.z+dot(g,o)){float zd=N*F/(F-(F-N)*d); if(rr*s<=1.15*k*(1./zd-1./zr)+1./shadowMapSize.x){zb+=zd;c+=1.;}} }
+        vec2 qd=mod(floor(gl_FragCoord.xy),2.)-.5; c-=dFdx(c)*qd.x; zb-=dFdx(zb)*qd.x; c-=dFdy(c)*qd.y; zb-=dFdy(zb)*qd.y;      // تنعيم مجاني بين كل أربع بكسلات
+        shadow=1.; if(c>.2){ zb/=c; float r=max(k*(zr-zb)/(zb*zr),1.5/shadowMapSize.x);
+          for(int i=0;i<56;i++){ float q=float(i), rr=sqrt((q+.5)/56.), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*r; sm+=texture2DCompare(shadowMap,shadowCoord.xy+o,shadowCoord.z+dot(g,o)); } shadow=mix(1.,sm/56.,smoothstep(.2,3.,c)); }
+        shadow-=dFdx(shadow)*qd.x; shadow-=dFdy(shadow)*qd.y; shadow=clamp(shadow,0.,1.);
+      } else { vec2 px=shadowRadius/shadowMapSize;
       for(int i=0;i<40;i++){ float q=float(i), rr=sqrt((q+.5)/40.), an=q*2.3999632+ph; sm+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*rr*px,shadowCoord.z); }
-      shadow=sm/40.;
+      shadow=sm/40.; }
     `+c.slice(b) }
 patchLight();
 const VP={x:0,y:0,w:innerWidth,h:innerHeight};      // المساحة اللي ينرسم فيها المنظور الثلاثي
@@ -239,7 +249,7 @@ const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=books.flatM
 for(const k in els)if(!els[k].mats.size)delete els[k];
 let refit=()=>{}; const studio=await makeStudio({R,S,C,cam,VP,els,ceiling,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
-function setPlace(o){ for(const m of blockers)m.visible=!!o; if(!o)return;
+function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(o?.wall)ceiling.material.color.set(o.wall); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.group.visible=q.v!==0;b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(paged)far();else keep(0)}; refit=fit; addEventListener('resize',fit); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
