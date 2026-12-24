@@ -30,6 +30,7 @@ const CSS = `
 #ln .pat{position:fixed;width:44px;height:44px;padding:0;border-radius:50%;background:#e9e7e2;color:#333;transform:translate(-50%,-50%)}
 #ln .pat[data-p=dots] svg{stroke-width:2.8}
 #ln .pat[aria-pressed=true]{background:#2a1a10;color:#fff}
+#ln #ln-pct{position:fixed;width:58px;height:58px;padding:0;border-radius:50%;background:conic-gradient(#2a1a10 var(--p),#cfcac1 0);color:#2a1a10;font-size:14px;font-weight:600;transform:translate(-50%,-50%);cursor:ew-resize;touch-action:none;isolation:isolate}#ln #ln-pct:before{content:"";position:absolute;inset:5px;border-radius:50%;background:#e9e7e2;z-index:-1}
 #ln-bar{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:28px;background:#efede8;pointer-events:auto;direction:rtl}
 #ln-bar button{width:42px;height:42px;padding:0;border-radius:50%;background:none;color:#222}
 #ln-bar button:hover{background:#dedbd4}
@@ -54,38 +55,58 @@ body.ln-down #giz,body.ln-down #pad,body.ln-down #map,body.ln-down #open-studio,
 `;
 
 export function makeScreen(o) {
-  const { S, C, R, cv, VP, books, still } = o;
-  const X0 = .15, W = .704, TOP = .604, H = .448, Z = -.244, COLS = 3, PER = 6;
+  const { S, C, R, cv, VP, books, still, std } = o;
+  const X0 = .157, W = .69, TOP = .604, H = .428, Z = -.2446, LIP = .6023, COLS = 3, PER = 6;
   R.localClippingEnabled = true;
-  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP)];
-  const flat = (color, extra) => new THREE.MeshBasicMaterial({ color, toneMapped: false, side: THREE.DoubleSide, clippingPlanes: clip, ...extra });
-  const rect = (w, h, m, x, y, z) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(x, y, z); return q; };
+  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004)];
+  const lit = (color, extra) => std({ color, roughness: .95, side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: true, ...extra });      // قماش وحبر يستقبلون الضوء والظل
 
-  // ---------- المجسم: قماش أبيض ينزل، وتحته عارضة وشريط سحب ----------
+  // ---------- راس الستارة: صندوق خشبي بكورنيش مقعّر وحبّة سفلية، والقماش ينزل من فتحة تحته (على طراز علب خرائط المدارس القديمة) ----------
+  const arc = (cz, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cz + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+  const HEAD = [[-.31, .633], [-.2292, .633], ...arc(-.2292, .6322, .0008, 90, 0, 4), [-.2284, .6298], ...arc(-.2292, .6298, .0008, 0, -90, 4), [-.2306, .629], ...arc(-.2306, .6205, .0079, 90, 180, 12), [-.2385, .6085], [-.2374, .6085], ...arc(-.2374, .6047, .0036, 90, -90, 14), [-.2395, .6011], [-.2395, .6125], [-.2494, .6125], [-.2494, .6011], [-.31, .6011]];
+  const SLAT = [[-.0036, 0], [.0026, 0], ...arc(.0026, -.001, .001, 90, 0, 3), [.0036, -.0032], ...arc(.0024, -.0072, .0036, 75, -90, 12), [-.0026, -.0108], ...arc(-.0026, -.0098, .001, -90, -180, 3)];
+  function mould(prof, x0, x1, vScale = 33) { // مقطع مسحوب على الطول، بحواف حادة عند الزوايا وناعمة على الأقواس
+    const P = [], N = [], U = [], I = [], n = prof.length, dir = prof.map(([z, y], i) => { const [z2, y2] = prof[(i + 1) % n], l = Math.hypot(z2 - z, y2 - y) || 1; return [-(y2 - y) / l, (z2 - z) / l, l]; }); let v = 1;
+    const nor = (i, e) => { const a = dir[i], b = dir[(e + n) % n], d = a[0] * b[0] + a[1] * b[1]; if (d < .8) return a; const z = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(z, y); return [z / l, y / l]; };
+    for (let i = 0; i < n; i++) { const A = prof[i], B = prof[(i + 1) % n], l = dir[i][2], na = nor(i, i - 1), nb = nor(i, i + 1), k = P.length / 3; if (l < 1e-6) continue;
+      for (const [x, u] of [[x0, 0], [x1, 1]]) { P.push(x, A[1], A[0], x, B[1], B[0]); N.push(0, na[1], na[0], 0, nb[1], nb[0]); U.push(u, v, u, v - l * vScale); } I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); v -= l * vScale; }
+    for (const [x, s] of [[x0, -1], [x1, 1]]) { const k = P.length / 3; for (const [z, y] of prof) { P.push(x, y, z); N.push(s, 0, 0); U.push(z * 1.42, y * vScale); } for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(prof.map(([z, y]) => new THREE.Vector2(z, y)), [])) s < 0 ? I.push(k + a, k + b, k + c) : I.push(k + a, k + c, k + b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
+  o.crown.geometry.dispose(); o.crown.geometry = mould(HEAD, .148, .856);
+
+  // ---------- القماش: ينزل من الفتحة، ظله من المشهد نفسه، وأعلاه معتم شوي تحت الصندوق ----------
   const root = new THREE.Group(); S.add(root);
-  const cloth = rect(W, 1, flat(0xfcfbf8), X0 + W / 2, TOP, Z); root.add(cloth);
+  const CX = 72, DROP = [0, .002, .004, .006, .009, .013, .018, .025, .035, .05, .07, .1, .14, .19, .25, .31, .37, H], clothG = new THREE.PlaneGeometry(W, 1, CX, DROP.length - 1); clothG.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(clothG.attributes.position.count * 3), 3));
+  const clothM = lit(0xffffff, { vertexColors: true }), cloth = new THREE.Mesh(clothG, clothM); cloth.position.set(X0 + W / 2, 0, Z); cloth.frustumCulled = false; cloth.receiveShadow = true; root.add(cloth);
+  function hang() { // تموّج خفيف جداً بالإضاءة فقط: السطح يبقى مستوي للكتابة
+    const q = clothG.attributes.position.array, n = clothG.attributes.normal.array, c = clothG.attributes.color.array; let k = 0;
+    for (const d of DROP) { const y = Math.max(TOP - d, TOP - p * H), t = Math.max(0, LIP - y), s = p * H - (TOP - y), ao = 1 - .5 * Math.exp(-t / .006) - .16 * Math.exp(-t / .035);
+      for (let i = 0; i <= CX; i++, k += 3) { const u = i / CX, e = Math.min(u, 1 - u) * W, nx = .02 * Math.sin(u * 19 + .9 * Math.sin(s * 9)) + (u < .5 ? -1 : 1) * .13 * Math.exp(-e / .006), ny = .014 * Math.sin(s * 34 + u * 2.4); q[k + 1] = y; n[k] = nx; n[k + 1] = ny; n[k + 2] = 1; c[k] = .985 * ao; c[k + 1] = .975 * ao; c[k + 2] = .95 * ao; } }
+    for (const a of ['position', 'normal', 'color']) clothG.attributes[a].needsUpdate = true; }
   const layer = new THREE.Group(); root.add(layer);          // الرسم ملصوق بالقماش وينزل معه
-  const hem = new THREE.Group(); root.add(hem);
-  hem.add(rect(W + .008, .008, flat(0xd9d5cc, { clippingPlanes: null }), X0 + W / 2, 0, Z + .001));
-  const tabM = flat(0xf4f1ea, { clippingPlanes: null });
-  hem.add(rect(.022, .014, tabM, X0 + W / 2, -.01, Z + .001));
-  const knob = new THREE.Mesh(new THREE.CircleGeometry(.011, 32), tabM); knob.position.set(X0 + W / 2, -.019, Z + .0012); hem.add(knob);
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(.004, 24), flat(0x6b5a48, { clippingPlanes: null })); hole.position.set(X0 + W / 2, -.019, Z + .0014); hem.add(hole);
+  // عارضة بنفس خشب الصندوق وحبّته، وحلقة نحاس للسحب
+  const hem = new THREE.Group(); hem.position.z = Z; root.add(hem); const MX = X0 + W / 2;
+  const slat = new THREE.Mesh(mould(SLAT, X0 - .001, X0 + W + .001), o.wood), eye = new THREE.Mesh(new THREE.CylinderGeometry(.0013, .0017, .003, 20), o.brass), ring = new THREE.Mesh(new THREE.TorusGeometry(.0056, .00095, 16, 56), o.brass);
+  eye.position.set(MX, -.0118, 0); ring.position.set(MX, -.0182, .0004); ring.rotation.y = .16; hem.add(slat, eye, ring); for (const m of hem.children) m.receiveShadow = true;
 
   // ---------- طبقة الفيكتور ----------
-  const merged = (pos, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = new THREE.Mesh(g, flat(color)); m.frustumCulled = false; return m; };
+  const merged = (pos, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const N = new Float32Array(pos.length); for (let k = 2; k < N.length; k += 3) N[k] = 1; g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); const m = new THREE.Mesh(g, lit(color)); m.frustumCulled = false; m.receiveShadow = true; return m; };
   const quad = (P, ax, ay, bx, by, w, z) => { const l = Math.hypot(bx - ax, by - ay) || 1e-9, nx = -(by - ay) / l * w / 2, ny = (bx - ax) / l * w / 2; P.push(ax + nx, ay + ny, z, ax - nx, ay - ny, z, bx - nx, by - ny, z, ax + nx, ay + ny, z, bx - nx, by - ny, z, bx + nx, by + ny, z); };
   const disc = (P, x, y, r, z, n = 12) => { for (let k = 0; k < n; k++) { const a = k / n * 6.2831853, b = (k + 1) / n * 6.2831853; P.push(x, y, z, x + Math.cos(a) * r, y + Math.sin(a) * r, z, x + Math.cos(b) * r, y + Math.sin(b) * r, z); } };
   const STEP = .022, NX = Math.floor(W / STEP), NY = Math.floor(H / STEP), OX = X0 + (W - NX * STEP) / 2, OY = TOP - H + (H - NY * STEP) / 2;
-  const patterns = {};
-  { const P = []; for (let i = 0; i <= NX; i++) quad(P, OX + i * STEP, OY, OX + i * STEP, OY + NY * STEP, .0008, Z + .0004); for (let j = 0; j <= NY; j++) quad(P, OX, OY + j * STEP, OX + NX * STEP, OY + j * STEP, .0008, Z + .0004); patterns.grid = merged(P, 0xc3cdd6); }
-  { const P = []; for (let i = 0; i <= NX; i++) for (let j = 0; j <= NY; j++) disc(P, OX + i * STEP, OY + j * STEP, .0012, Z + .0004, 10); patterns.dots = merged(P, 0x9aa0a8); }
+  const mats = [clothM], patterns = {}, geo = {      // حجم النقط وسماكة المربعات حسب النسبة
+    grid(k) { const P = [], w = .0006 * k; for (let i = 0; i <= NX; i++) quad(P, OX + i * STEP, OY, OX + i * STEP, OY + NY * STEP, w, Z + .0004); for (let j = 0; j <= NY; j++) quad(P, OX, OY + j * STEP, OX + NX * STEP, OY + j * STEP, w, Z + .0004); return P; },
+    dots(k) { const P = []; for (let i = 0; i <= NX; i++) for (let j = 0; j <= NY; j++) disc(P, OX + i * STEP, OY + j * STEP, .0012 * k, Z + .0004, k > 1.6 ? 24 : 14); return P; } };
+  patterns.grid = merged(geo.grid(1), 0xa9b5c0); patterns.dots = merged(geo.dots(1), 0x7f858d); mats.push(patterns.grid.material, patterns.dots.material);
   layer.add(patterns.grid, patterns.dots);
   const inkG = new THREE.Group(); layer.add(inkG);
 
-  let pat = 'none', strokes = [], hist = [], rev = 0, p = 0, goal = 0, act = null, ink = INKS[0], erase = false;
+  let pat = 'none', strokes = [], hist = [], rev = 0, size = 100, sized = 100, p = 0, goal = 0, act = null, ink = INKS[0], erase = false;
   const dirty = () => { rev++; };
-  const applyPat = () => { patterns.grid.visible = pat === 'grid'; patterns.dots.visible = pat === 'dots'; for (const b of el.querySelectorAll('.pat')) b.setAttribute('aria-pressed', b.dataset.p === pat); dirty(); };
+  const applyPat = () => { patterns.grid.visible = pat === 'grid'; patterns.dots.visible = pat === 'dots'; for (const b of el.querySelectorAll('.pat')) b.setAttribute('aria-pressed', b.dataset.p === pat); if (sized !== size) { sized = size; for (const k in geo) { const m = merged(geo[k](size / 100), 0); m.material.dispose(); patterns[k].geometry.dispose(); patterns[k].geometry = m.geometry; } } const z = $('#ln-pct'); z.textContent = size + '%'; z.setAttribute('aria-valuenow', size); z.style.setProperty('--p', (size - 25) / 3.75 + '%'); dirty(); };
+  const resize = v => { size = Math.round(clamp(v, 25, 400) / 5) * 5; applyPat(); };
+  // لوحات انحفظت على مقاس الستارة القديم: تنتقل بنفس النسب بدون تمطيط
+  const fresh = d => { if (!d.g) for (const s of d.strokes ?? []) s.p = s.p.map(([u, v]) => [+(.5 + (u - .5) * .704 * (H / .448) / W).toFixed(4), v]); return d; };
   const world = ([u, v]) => [X0 + u * W, TOP - v * H];
   function strokeMesh(s, n) {
     const P = [], w = s.w, z = Z + .0008 + Math.min(n, 400) * 1e-6, pts = s.p.map(world);
@@ -97,13 +118,13 @@ export function makeScreen(o) {
   // ---------- التخزين على جهازك ----------
   let dbP = null; const DB = () => dbP ??= new Promise((r, j) => { const q = indexedDB.open('lama-screen', 1); q.onupgradeneeded = () => { q.result.createObjectStore('cur'); q.result.createObjectStore('saves', { keyPath: 'id' }); }; q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
   const req = async (store, mode, fn) => { const d = await DB(); return new Promise((r, j) => { const t = d.transaction(store, mode), q = fn(t.objectStore(store)); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => j(t.error); }); };
-  const keepCur = () => req('cur', 'readwrite', s => s.put({ pat, strokes }, 'screen')).catch(() => {});
+  const keepCur = () => req('cur', 'readwrite', s => s.put({ g: 2, pat, size, strokes }, 'screen')).catch(() => {});
   const mark = () => { hist.push(JSON.stringify(strokes)); if (hist.length > 60) hist.shift(); };
 
   // ---------- الواجهة ----------
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div'); el.id = 'ln';
-  el.innerHTML = ['grid', 'dots', 'none'].map((k, i) => `<button class="pat" data-p="${k}" title="${['مربعات', 'نقاط', 'سادة'][i]}" aria-label="${['مربعات', 'نقاط', 'سادة'][i]}" aria-pressed="false" hidden>${svg(I[k])}</button>`).join('') +
+  el.innerHTML = ['grid', 'dots', 'none'].map((k, i) => `<button class="pat" data-p="${k}" title="${['مربعات', 'نقاط', 'سادة'][i]}" aria-label="${['مربعات', 'نقاط', 'سادة'][i]}" aria-pressed="false" hidden>${svg(I[k])}</button>`).join('') + `<button id="ln-pct" role="slider" aria-label="حجم النقاط" aria-valuemin="25" aria-valuemax="400" title="اسحبي يمين أو يسار لتكبير وتصغير النقاط · نقرتين ترجعها 100%" hidden></button>` +
     `<button class="pt fs" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt fs" id="ln-wall" title="ملء الشاشة" aria-label="ملء الشاشة بالسبورة" hidden></button>` +
     books.map((b, i) => `<button class="pt fs bk" data-i="${i}" title="ملء الشاشة" aria-label="ملء الشاشة بدفتر ${o.names[i]}" hidden></button>`).join('') +
     `<div id="ln-bar" role="group" aria-label="أدوات اللوحة البيضاء" hidden>${INKS.map(c => `<button data-c="${c}" aria-label="قلم"><i style="background:${c}"></i></button>`).join('')}<button data-a="er" title="ممحاة" aria-label="ممحاة">${svg(I.er)}</button><button data-a="un" title="تراجع" aria-label="تراجع">${svg(I.undo)}</button><button data-a="cl" title="مسح الكل" aria-label="مسح الكل">${svg(I.clear)}</button><button data-a="up" title="رفع الستارة" aria-label="رفع الستارة">${svg(I.up)}</button></div><div id="ln-box" role="dialog" aria-label="اللوحات المحفوظة" hidden></div>`;
@@ -121,6 +142,11 @@ export function makeScreen(o) {
   };
   for (const b of el.querySelectorAll('.pat')) b.onclick = () => { pat = b.dataset.p; applyPat(); keepCur(); };
 
+  // دائرة النسبة: سحب، عجلة، أسهم، ونقرتين ترجع 100%
+  { const z = $('#ln-pct'); let g = null;
+    z.onpointerdown = e => { z.setPointerCapture(e.pointerId); g = { x: e.clientX, y: e.clientY, s: size }; }; z.onpointermove = e => { if (g) resize(g.s * Math.exp((e.clientX - g.x - e.clientY + g.y) / 130)); }; z.onpointerup = z.onpointercancel = () => { if (g) { g = null; keepCur(); } };
+    z.ondblclick = () => { resize(100); keepCur(); }; z.onwheel = e => { e.preventDefault(); e.stopPropagation(); resize(size + (e.deltaY < 0 ? 10 : -10)); keepCur(); };
+    z.onkeydown = e => { const d = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[e.key]; if (d) { eat(e); resize(size + d); keepCur(); } }; }
   // ---------- ملء الشاشة ----------
   $('#ln-wall').onclick = () => o.atWall() ? o.home() : o.wall();
   for (const b of el.querySelectorAll('.bk')) b.onclick = () => o.fill(+b.dataset.i);
@@ -152,12 +178,12 @@ export function makeScreen(o) {
     box.hidden = false;
   }
   async function save() {
-    const kind = p > .5 ? 'screen' : 'cork', data = kind === 'screen' ? { pat, strokes: structuredClone(strokes) } : structuredClone(o.board().pack());
+    const kind = p > .5 ? 'screen' : 'cork', data = kind === 'screen' ? { g: 2, pat, size, strokes: structuredClone(strokes) } : structuredClone(o.board().pack());
     try { await req('saves', 'readwrite', s => s.put({ id: Date.now(), kind, data, thumb: shot() })); page = 0; await list('انحفظت'); } catch { list('ما انحفظت: المتصفح منع الحفظ'); }
   }
   function restore(q) {
     box.hidden = true; if (!o.atWall()) o.wall();
-    if (q.kind === 'screen') { mark(); pat = q.data.pat; strokes = structuredClone(q.data.strokes); applyPat(); rebuild(); keepCur(); goal = 1; }
+    if (q.kind === 'screen') { mark(); const d = fresh(structuredClone(q.data)); pat = d.pat; size = d.size ?? 100; strokes = d.strokes; applyPat(); rebuild(); keepCur(); goal = 1; }
     else { goal = 0; o.board().load(structuredClone(q.data)); }
   }
   $('#ln-saves').onclick = () => { page = 0; list(); };
@@ -203,17 +229,20 @@ export function makeScreen(o) {
   const place = (b, x, y, show) => { b.hidden = !show; if (show) { b.style.left = x + 'px'; b.style.top = y + 'px'; } };
   const icon = (b, on) => { if (b.dataset.on !== String(on)) { b.dataset.on = on; b.innerHTML = svg(on ? I.back : I.full); } };
   const seen = ([x, y, z]) => z < 1 && x > 20 && y > 20 && x < innerWidth - 20 && y < innerHeight - 20;
+  let hung = -1, srev = 0;
   function tick(dt) {
     if (!act || act.k !== 'pull') { const d = goal - p; if (d) { p = still || Math.abs(d) < .002 ? goal : p + d * (1 - Math.exp(-dt * 7)); dirty(); } }
     const vis = o.shown(), wall = o.atWall(), off = o.off(); root.visible = vis;
-    cloth.scale.y = Math.max(1e-4, p * H); cloth.position.y = TOP - p * H / 2; cloth.visible = layer.visible = p > .002; layer.position.y = (1 - p) * H; hem.position.y = hemY() - .004;
+    if (hung !== p) { hung = p; hang(); srev++; } const cast = o.cast(); if (cloth.castShadow !== cast) { srev++; for (const m of [cloth, ...hem.children]) m.castShadow = cast; }
+    cloth.visible = layer.visible = p > .002; layer.position.y = (1 - p) * H; hem.position.y = hemY();
     if (!wall && goal && !act) goal = 0;                  // تطلع من السبورة فترتفع الستارة
     const down = wall && p > .02; document.body.classList.toggle('ln-down', down && !off); el.style.display = off ? 'none' : '';
     const full = wall && p > .98;
     const [ax, ay] = px(X0 + .032, TOP - .032, Z);
     el.querySelectorAll('.pat').forEach((b, i) => place(b, ax + i * 52, ay, full));
+    place($('#ln-pct'), ax + 3 * 52 + 8, ay, full && pat !== 'none');
     bar.hidden = !full;
-    const rail = px(X0 + W - .022, TOP + .016, -.259), show = vis && seen(rail);
+    const rail = px(X0 + W - .022, .6145, -.2385), show = vis && seen(rail);
     const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
     place($('#ln-saves'), rail[0] - sx, rail[1], show);
     place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show && p < .02 || show && wall); icon($('#ln-wall'), wall);
@@ -225,7 +254,7 @@ export function makeScreen(o) {
     if (off) box.hidden = true;
   }
 
-  req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && !strokes.length) { pat = d.pat ?? 'none'; strokes = d.strokes ?? []; rebuild(); } applyPat(); }, () => applyPat());
+  req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && !strokes.length) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); } applyPat(); }, () => applyPat());
   tools(); applyPat();
-  return { tick, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
+  return { tick, mats, resize, get size() { return size; }, get srev() { return srev; }, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
 }
