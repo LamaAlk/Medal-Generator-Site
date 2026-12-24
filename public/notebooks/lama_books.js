@@ -1,0 +1,144 @@
+// دفاتر لمى الخفيفة — Three.js
+// الغلاف: شبكة واحدة ~2700 مضلع تنتقل بين أوضاع الفتح المأخوذة من بلندر.
+// الورق: كتلتان مسطحتان عليهما صورة حواف الورق، والورقة المقلوبة وحدها تنحني وقت الحركة ثم تختفي.
+import * as THREE from 'three';
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = t => t * t * (3 - 2 * t);
+const SHEETS = 240, SEG = 16;
+
+export async function loadBooks(folder) {
+  const [M, bin] = await Promise.all([fetch(folder + 'books.json').then(r => r.json()), fetch(folder + 'books.bin').then(r => r.arrayBuffer())]);
+  M.f = ([o, n]) => new Float32Array(bin, o, n); M.u = ([o, n]) => new Uint16Array(bin, o, n);
+  M.pos = M.cover.pos.map(M.f); M.nor = M.cover.nor.map(M.f); M.uv = M.f(M.cover.uv); M.pg = M.pages.pos.map(M.f);
+  return M;
+}
+
+export class Notebook {
+  constructor(M, spec, mats) {
+    this.M = M; this.spec = spec; this.group = new THREE.Group(); this.cords = new THREE.Group(); this.group.add(this.cords);
+    this.t = -1; this.lift = 0; this.page = SHEETS / 2; this.flips = [];
+    const { a, b } = M, n = a * b;
+    this.kp = [M.f(spec.pos0), ...M.pos.slice(1)]; this.kn = [M.f(spec.nor0), ...M.nor.slice(1)]; this.kg = [M.f(spec.pages0), ...M.pg.slice(1)];
+    this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.T = new Float32Array(a * 2); this.G = new Float32Array(this.kg[0].length);
+    // الوجه الخارجي
+    const q = (i, j) => i * b + j, out = [], inn = [], rim = [], vi = M.inner_v;
+    for (let i = 0; i < a - 1; i++) for (let j = 0; j < b - 1; j++) out.push(q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j), q(i + 1, j + 1), q(i, j + 1));
+    for (let i = 0; i < a - 1; i++) for (let k = 0; k < vi.length - 1; k++) inn.push(q(i, vi[k]), q(i + 1, vi[k + 1]), q(i + 1, vi[k]), q(i, vi[k]), q(i, vi[k + 1]), q(i + 1, vi[k + 1]));
+    this.flip = this.windingWrong(out); if (this.flip) for (const l of [out, inn]) for (let k = 0; k < l.length; k += 3) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]];
+    const geo = (len, idx, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
+    const mesh = (g, m, parent = this.group) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
+    this.outer = mesh(geo(n, out, M.uv), mats.leather); this.inner = mesh(geo(n, inn), mats.lining);
+    // الحافة: سماكة الجلد
+    const ring = []; for (let i = 0; i < a; i++) ring.push(q(i, 0)); for (let j = 1; j < b; j++) ring.push(q(a - 1, j)); for (let i = a - 2; i >= 0; i--) ring.push(q(i, b - 1)); for (let j = b - 2; j > 0; j--) ring.push(q(0, j));
+    this.ring = ring; ring.forEach((_, k) => { const l = (k + 1) % ring.length; rim.push(2 * k, 2 * l, 2 * l + 1, 2 * k, 2 * l + 1, 2 * k + 1); });
+    this.rim = mesh(geo(ring.length * 2, rim), mats.rim);
+    // الورق
+    this.blocks = [0, 1].map(h => this.makeBlock(h, mats, mesh));
+    // كل ما هو مثبت على الغلاف
+    this.bound = [];
+    for (const e of spec.parts) {
+      const g = new THREE.BufferGeometry(), len = e.uv[1] / 2; g.setIndex(new THREE.BufferAttribute(M.u(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(M.f(e.uv), 2));
+      const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? M.f(e.pos) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
+      const o = mesh(g, mats.part(e.mat), own ? this.cords : this.group); o.name = e.name;
+      if (!own) this.bound.push({ g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len });
+    }
+    this.sheetMat = mats.sheet; this.pool = [];
+    this.pose(0);
+  }
+  windingWrong(idx) {
+    const p = this.kp[0], n = this.kn[0]; let s = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
+    for (let k = 0; k < idx.length; k += 3) { A.fromArray(p, idx[k] * 3); B.fromArray(p, idx[k + 1] * 3).sub(A); C.fromArray(p, idx[k + 2] * 3).sub(A); s += B.cross(C).dot(N.fromArray(n, idx[k] * 3)); }
+    return s < 0;
+  }
+  makeBlock(h, mats, mesh) {
+    const { nx, ny } = this.M.pages, at = (f, i, j) => ((h * 2 + f) * nx + i) * ny + j, src = [], uv = [], page = [], edge = [];
+    const quad = (list, v, w) => { const o = src.length; v.forEach((s, k) => { src.push(s); uv.push(...w[k]); }); list.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    const U = i => i / (nx - 1), V = j => j / (ny - 1);
+    for (let f = 0; f < 2; f++) { const o = src.length; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { src.push(at(f, i, j)); uv.push(U(i), V(j)); }
+      for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) { const k = o + i * ny + j; page.push(k, k + ny, k + ny + 1, k, k + ny + 1, k + 1); } }
+    for (const j of [0, ny - 1]) for (let i = 0; i < nx - 1; i++) quad(edge, [at(0, i, j), at(0, i + 1, j), at(1, i + 1, j), at(1, i, j)], [[U(i), 0], [U(i + 1), 0], [U(i + 1), .5], [U(i), .5]]);
+    for (let j = 0; j < ny - 1; j++) quad(edge, [at(0, nx - 1, j), at(0, nx - 1, j + 1), at(1, nx - 1, j + 1), at(1, nx - 1, j)], [[V(j), 0], [V(j + 1), 0], [V(j + 1), .5], [V(j), .5]]);
+    // كل مثلث وجهه للخارج: سطح الصفحات بعيد عن السطح المقابل، والحواف بعيدة عن مركز الكتلة
+    const K = this.kg[0], c = [0, 0, 0], half = nx * ny * 2; for (let v = h * half; v < (h + 1) * half; v++) for (let q = 0; q < 3; q++) c[q] += K[v * 3 + q] / half;
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(...c), X = new THREE.Vector3(), flat = nx * ny;
+    for (const l of [page, edge]) for (let k = 0; k < l.length; k += 3) { const P = [0, 1, 2].map(q => src[l[k + q]]); A.fromArray(K, P[0] * 3); B.fromArray(K, P[1] * 3).sub(A); D.fromArray(K, P[2] * 3).sub(A);
+      if (l === page) { X.set(0, 0, 0); for (const v of P) { const o = Math.floor(v / flat) % 2 ? v - flat : v + flat; for (let q = 0; q < 3; q++) X.setComponent(q, X.getComponent(q) + K[v * 3 + q] - K[o * 3 + q]); } } else X.copy(A).sub(E);
+      if (B.cross(D).dot(X) < 0) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]]; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(src.length * 3), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex([...page, ...edge]);
+    g.addGroup(0, page.length, 0); g.addGroup(page.length, edge.length, 1);
+    return { h, src, g, mesh: mesh(g, [mats.page, mats.edge]) };
+  }
+  // t: ‏0 مغلق، 1 مفتوح تماماً
+  pose(t) {
+    t = clamp(t); if (t === this.t) return; this.t = t;
+    const F = this.M.frames; let k = 0; while (k < F.length - 2 && t > F[k + 1]) k++;
+    const h = F[k + 1] - F[k], s = (t - F[k]) / h, s2 = s * s, s3 = s2 * s, h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+    const mix = (K, out) => { const A = K[k], B = K[k + 1], Z = K[k - 1], Y = K[k + 2], d0 = Z ? h / (F[k + 1] - F[k - 1]) : 0, d1 = Y ? h / (F[k + 2] - F[k]) : 0;
+      for (let i = 0; i < out.length; i++) out[i] = h00 * A[i] + h01 * B[i] + (Z ? h10 * d0 * (B[i] - Z[i]) : 0) + (Y ? h11 * d1 * (Y[i] - A[i]) : 0); };
+    mix(this.kp, this.P); mix(this.kg, this.G);
+    const n0 = this.kn[k], n1 = this.kn[k + 1], N = this.N; for (let i = 0; i < N.length; i += 3) { const x = n0[i] + (n1[i] - n0[i]) * s, y = n0[i + 1] + (n1[i + 1] - n0[i + 1]) * s, z = n0[i + 2] + (n1[i + 2] - n0[i + 2]) * s, l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+    this.skin(); this.paper();
+  }
+  skin() {
+    const { a, b, thick } = this.M, { P, N, T } = this, up = g => { for (const n of ['position', 'normal']) g.attributes[n].needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); };
+    const og = this.outer.geometry, ig = this.inner.geometry, rg = this.rim.geometry; og.attributes.position.array.set(P); og.attributes.normal.array.set(N);
+    const ip = ig.attributes.position.array, inn = ig.attributes.normal.array; for (let i = 0; i < P.length; i++) { ip[i] = P[i] - N[i] * thick; inn[i] = -N[i]; }
+    const rp = rg.attributes.position.array; this.ring.forEach((v, k) => { for (let c = 0; c < 3; c++) { rp[k * 6 + c] = P[v * 3 + c]; rp[k * 6 + 3 + c] = ip[v * 3 + c]; } });
+    rg.computeVertexNormals(); [og, ig, rg].forEach(up);
+    // اتجاه الغلاف عند كل مقطع
+    const j0 = Math.floor(b / 6), j1 = b - 1 - j0; let sg = 0;
+    for (let i = 0; i < a; i++) { const p = Math.max(0, i - 1) * b, q = Math.min(a - 1, i + 1) * b, v = i * b + j0, x = P[(q + j0) * 3] + P[(q + j1) * 3] - P[(p + j0) * 3] - P[(p + j1) * 3], y = P[(q + j0) * 3 + 1] + P[(q + j1) * 3 + 1] - P[(p + j0) * 3 + 1] - P[(p + j1) * 3 + 1], l = Math.hypot(x, y) || 1; T[i * 2] = x / l; T[i * 2 + 1] = y / l; sg += y / l * N[v * 3] - x / l * N[v * 3 + 1]; }
+    sg = Math.sign(sg);
+    for (const e of this.bound) {
+      const p = e.g.attributes.position.array, n = e.g.attributes.normal.array;
+      for (let i = 0; i < e.len; i++) {
+        const c = e.cell[i], u = e.f[i * 2], v = e.f[i * 2 + 1], w0 = (1 - u) * (1 - v), w1 = (1 - u) * v, w2 = u * (1 - v), w3 = u * v, c1 = c + 1, c2 = c + b, c3 = c + b + 1;
+        const W = (X, s, o) => X[c * s + o] * w0 + X[c1 * s + o] * w1 + X[c2 * s + o] * w2 + X[c3 * s + o] * w3;
+        const r = (c / b | 0) * 2; let tx = T[r] * (1 - u) + T[r + 2] * u, ty = T[r + 1] * (1 - u) + T[r + 3] * u; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; const nx = sg * ty, ny = -sg * tx, k = i * 3, o = e.off, m = e.nl;
+        p[k] = W(P, 3, 0) + tx * o[k] + nx * o[k + 2]; p[k + 1] = W(P, 3, 1) + ty * o[k] + ny * o[k + 2]; p[k + 2] = W(P, 3, 2) - o[k + 1];
+        n[k] = tx * m[k] + nx * m[k + 2]; n[k + 1] = ty * m[k] + ny * m[k + 2]; n[k + 2] = -m[k + 1];
+      }
+      up(e.g);
+    }
+  }
+  // سماكة كل كتلة على قد عدد الأوراق اللي فيها
+  paper() {
+    const { nx, ny } = this.M.pages, half = nx * ny * 3, G = this.G, k = clamp((this.t - .8) / .2); this.V = G.slice();
+    const left = clamp(this.page / (SHEETS / 2), .04, 1.96), right = clamp(2 - this.page / (SHEETS / 2), .04, 1.96);
+    for (const [h, base, face, r] of [[0, 0, 1, right], [1, 1, 0, left]]) for (let i = 1; i < half; i += 3) { const B = (h * 2 + base) * half + i, S = (h * 2 + face) * half + i; this.V[S] = G[B] + (G[S] - G[B]) * (1 + (r - 1) * k); }
+    for (const b of this.blocks) { const p = b.g.attributes.position; b.src.forEach((v, i) => { p.array[i * 3] = this.V[v * 3]; p.array[i * 3 + 1] = this.V[v * 3 + 1]; p.array[i * 3 + 2] = this.V[v * 3 + 2]; }); p.needsUpdate = true; b.g.computeVertexNormals(); b.g.computeBoundingSphere(); }
+  }
+  line(h, face, z) { const { nx, ny } = this.M.pages, r = []; for (let i = 0; i < nx; i++) { const v = (((h * 2 + face) * nx + i) * ny + z) * 3; r.push([this.V[v], this.V[v + 1], this.V[v + 2]]); } return r; }
+  even(L) { // نقاط متساوية البعد على طول الصفحة
+    const s = [0]; for (let i = 1; i < L.length; i++) s.push(s[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const o = []; let k = 0;
+    for (let i = 0; i <= SEG; i++) { const d = s.at(-1) * i / SEG; while (k < s.length - 2 && d > s[k + 1]) k++; const f = (d - s[k]) / (s[k + 1] - s[k]); o.push([L[k][0] + (L[k + 1][0] - L[k][0]) * f, L[k][1] + (L[k + 1][1] - L[k][1]) * f]); } return o;
+  }
+  get spread() { return this.page + this.flips.reduce((s, f) => s + (f.dir > 0 && f.goal && f.hold === null ? 1 : 0), 0); }
+  // hold: الورقة تتبع الإصبع (0..1) بدل ما تكمل لوحدها، وترجع الورقة نفسها للتحكم فيها
+  turn(dir, hold = false) {
+    if (this.t < 1 || this.flips.length > 4) return null; const now = this.spread;
+    if (dir > 0 && now >= SHEETS - 2 || dir < 0 && now <= 2 || this.flips.some(f => f.dir !== dir)) return null;
+    let m = this.pool.pop(); if (!m) { const g = new THREE.PlaneGeometry(1, 1, SEG, 1); m = new THREE.Mesh(g, this.sheetMat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = this.group.userData; }
+    const f = { dir, k: 0, m, hold: hold ? 0 : null, goal: 1 }; this.group.add(m); this.flips.push(f); if (dir < 0) { this.page--; this.paper(); } return f;
+  }
+  tick(dt) {
+    for (const f of this.flips) {
+      if (f.hold !== null) f.k += (f.hold - f.k) * (1 - Math.exp(-dt * 22)); else f.k += (f.goal ? 1 : -1) * dt / .85;
+      this.bend(f.m.geometry, clamp(f.dir > 0 ? f.k : 1 - f.k));
+    }
+    const end = f => f.hold === null && (f.goal ? f.k >= 1 : f.k <= 0), done = this.flips.filter(end); if (!done.length) return this.flips.length > 0;
+    for (const f of done) { this.group.remove(f.m); this.pool.push(f.m); if (f.goal && f.dir > 0) this.page++; if (!f.goal && f.dir < 0) this.page++; }
+    this.flips = this.flips.filter(f => !done.includes(f)); this.paper(); return true;
+  }
+  // الورقة من كتلة اليمين إلى اليسار: زاوية كل جزء تسبق أو تتأخر فتنحني الورقة
+  bend(g, t) {
+    const ny = this.M.pages.ny, R = this.even(this.line(0, 1, 1)), L = this.even(this.line(1, 0, 1)), z0 = this.line(0, 1, 0)[0][2], z1 = this.line(0, 1, ny - 1)[0][2], p = g.attributes.position.array, uv = g.attributes.uv.array, w = SEG + 1;
+    let x = R[0][0] + (L[0][0] - R[0][0]) * t, y = R[0][1] + (L[0][1] - R[0][1]) * t + .0002;
+    for (let i = 0; i <= SEG; i++) {
+      if (i) { const u = i / SEG, e = ease(clamp(t + .17 * Math.sin(2 * Math.PI * t) * (u - .25) * 1.3)), rx = R[i][0] - R[i - 1][0], ry = R[i][1] - R[i - 1][1], lx = L[i][0] - L[i - 1][0], ly = L[i][1] - L[i - 1][1]; let aR = Math.atan2(ry, rx), aL = Math.atan2(ly, lx); if (aL < 0) aL += 2 * Math.PI; const A = aR + (aL - aR) * e, d = Math.hypot(rx, ry) * (1 - t) + Math.hypot(lx, ly) * t; x += Math.cos(A) * d; y += Math.sin(A) * d; }
+      for (const [r, z] of [[0, z0], [1, z1]]) { const k = (r * w + i); p[k * 3] = x; p[k * 3 + 1] = y; p[k * 3 + 2] = z; uv[k * 2] = i / SEG; uv[k * 2 + 1] = r; }
+    }
+    g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = true; g.computeVertexNormals();
+  }
+}
