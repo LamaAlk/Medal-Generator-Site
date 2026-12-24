@@ -69,8 +69,8 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=2';
-import {makeStudio,patchLight,react,SHARED} from './lama_studio.js';
-import {makeBoard} from './lama_board.js?v=2';
+import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=2';
+import {makeBoard} from './lama_board.js?v=3';
 import {makeScreen} from './lama_screen.js?v=1';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
@@ -82,13 +82,14 @@ try{
   if(a>0&&b>a)THREE.ShaderChunk[k]='uniform float lamaFast;\n'+c.slice(0,a)+`#if defined( SHADOWMAP_TYPE_PCF )
       float ph=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), sm=0.;
       if(shadowRadius<0.){      // مصدر له حجم: حاد عند التلامس وينعم كل ما بعد
-        const float N=.06, F=9.; float zr=N*F/(F-(F-N)*min(shadowCoord.z,.9999)), k=-shadowRadius; vec3 ax=dFdx(shadowCoord.xyz), ay=dFdy(shadowCoord.xyz); float dt=ax.x*ay.y-ax.y*ay.x;
-        vec2 g=abs(dt)>1e-12?vec2(ay.y*ax.z-ax.y*ay.z,ax.x*ay.z-ay.x*ax.z)/dt:vec2(0.); g*=min(1.,.25/max(length(g),1e-6));
-        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?10.:44., np=lamaFast>.5?9.:56.;
-        for(int i=0;i<44;i++){ float q=float(i); if(q>=nb)break; float rr=exp2(-7.*(1.-(q+.5)/nb)), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*s; float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o)); if(d<shadowCoord.z+dot(g,o)){float zd=N*F/(F-(F-N)*d); if(rr*s<=1.15*k*(1./zd-1./zr)+1./shadowMapSize.x){zb+=zd;c+=1.;}} }
+        const float N=.06, F=9.; float zr=N*F/(F-(F-N)*min(shadowCoord.z,.9999)), k=-shadowRadius; vec3 sq=vec3(shadowCoord.xy,1./shadowCoord.w), ax=dFdx(sq), ay=dFdy(sq);      // ميل السطح من بُعده الحقيقي عن المصدر: يبقى دقيق مهما قربت الكاميرا
+        float dt=ax.x*ay.y-ax.y*ay.x;
+        vec2 g=abs(dt)>1e-12?vec2(ay.y*ax.z-ax.y*ay.z,ax.x*ay.z-ay.x*ax.z)/dt*(-F*N/(F-N)):vec2(0.); g*=min(1.,.25/max(length(g),1e-6)); float sl=(3.7e-9+3e-7*length(g))/max(min(length(ax.xy),length(ay.xy)),1e-9);
+        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?10.:lamaFast<-.5?128.:44., np=lamaFast>.5?9.:lamaFast<-.5?160.:56.;
+        for(int i=0;i<128;i++){ float q=float(i); if(q>=nb)break; float rr=exp2(-7.*(1.-(q+.5)/nb)), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*s; float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o)); if(d<shadowCoord.z+dot(g,o)-sl*length(o)){float zd=N*F/(F-(F-N)*d); if(rr*s<=1.15*k*(1./zd-1./zr)+1./shadowMapSize.x){zb+=zd;c+=1.;}} }
         vec2 qd=mod(floor(gl_FragCoord.xy),2.)-.5; c-=dFdx(c)*qd.x; zb-=dFdx(zb)*qd.x; c-=dFdy(c)*qd.y; zb-=dFdy(zb)*qd.y;      // تنعيم مجاني بين كل أربع بكسلات
         shadow=1.; if(c*44./nb>.6){ zb=clamp(zb/c,zr-.8,zr-.001); float r=max(k*(zr-zb)/(zb*zr),1.5/shadowMapSize.x);
-          for(int i=0;i<56;i++){ float q=float(i); if(q>=np)break; float rr=sqrt((q+.5)/np), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*r; sm+=texture2DCompare(shadowMap,shadowCoord.xy+o,shadowCoord.z+dot(g,o)); } shadow=mix(1.,sm/np,smoothstep(.6,4.,c*44./nb)); }
+          for(int i=0;i<160;i++){ float q=float(i); if(q>=np)break; float rr=sqrt((q+.5)/np), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*r; sm+=texture2DCompare(shadowMap,shadowCoord.xy+o,shadowCoord.z+dot(g,o)-sl*length(o)); } shadow=mix(1.,sm/np,smoothstep(.6,4.,c*44./nb)); }
         shadow-=dFdx(shadow)*qd.x; shadow-=dFdy(shadow)*qd.y; shadow=clamp(shadow,0.,1.);
       } else { vec2 px=shadowRadius/shadowMapSize;
       for(int i=0;i<40;i++){ float q=float(i), rr=sqrt((q+.5)/40.), an=q*2.3999632+ph; sm+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*rr*px,shadowCoord.z); }
@@ -96,18 +97,19 @@ try{
     `+c.slice(b) }
 patchLight();
 const VP={x:0,y:0,w:innerWidth,h:innerHeight};      // المساحة اللي ينرسم فيها المنظور الثلاثي
-const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true}); let res=Math.min(3,Math.max(2,devicePixelRatio*1.5)); R.setPixelRatio(res); const ANI=R.capabilities.getMaxAnisotropy();      // المشهد يُرسم أكبر من الشاشة ثم يُصغَّر: حواف ونقوش حادة
+const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'}); let res=Math.min(3,Math.max(2,devicePixelRatio*1.5)); R.setPixelRatio(res); const ANI=R.capabilities.getMaxAnisotropy();      // المشهد يُرسم أكبر من الشاشة ثم يُصغَّر: حواف ونقوش حادة
 R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;
 const S=new THREE.Scene(); S.background=new THREE.Color(0x1d130c);
-const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environment=env; S.environmentIntensity=.16; const hemi=new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42); S.add(hemi);
+const pmrem=new THREE.PMREMGenerator(R), roomSet=new RoomEnvironment(), env=pmrem.fromScene(roomSet,.04).texture; roomSet.dispose(); pmrem.dispose(); S.environment=env; S.environmentIntensity=.16; const hemi=new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42); S.add(hemi);
 const C=new THREE.PerspectiveCamera(26,1,.02,6);
-let got=0; const tick=()=>{const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+Math.min(99,Math.round(++got/46*100))+'%'};
-const TL=new THREE.TextureLoader(), tex=async(f,o={})=>{const t=await TL.loadAsync(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;R.initTexture(t);tick();return t};
+let got=0, all=0, pct=0; const tick=()=>{got++;pct=Math.max(pct,Math.min(99,Math.round(got/Math.max(all,47)*100)));const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+pct+'%'};
+const TL=new THREE.TextureLoader(), grab1=async(f,n=3)=>{for(;;)try{return await TL.loadAsync(f)}catch(e){if(--n<1)throw new Error('ما تحمّلت الصورة '+f);await new Promise(r=>setTimeout(r,900))}},      // انقطاع لحظي في الشبكة ما يطيّح المشهد
+tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=THREE.MirroredRepeatWrapping;t.repeat.x=o.mir}t.anisotropy=ANI;R.initTexture(t);tick();return t};
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
-const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.webp'),tex(d+n+'_n.webp',{c:0}),noR?null:tex(d+n+'_r.webp',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
+const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.png'),tex(d+n+'_n.png',{c:0}),noR?null:tex(d+n+'_r.png',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
   Promise.all(['shader','croco','j1','ostrich'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.webp',{wrap:f==='edge'})), tex(B+'ostrich_in.webp'),tex(B+'strap_c.webp',{wrap:1}),tex(B+'strap_n.webp',{c:0,wrap:1}),tex(B+'strap_r.webp',{c:0,wrap:1}),tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.webp'),tex('wood_n.webp',{c:0})]);
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/1.2}),tex('wood_n.png',{c:0,mir:LEN/1.2})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
@@ -115,11 +117,10 @@ const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSid
 const strap=std({map:sc,normalMap:sn,roughnessMap:sr}); 
 const books=M.books.map((spec,i)=>{
   const own={}, part=n=>own[n]??=PAP[n]??(n==='gold'?gold:n==='brass'?brass:n==='strap'?strap:n==='rope'?std({map:rc,normalMap:rn,normalScale:new THREE.Vector2(.45,.45),roughness:.85}):n.startsWith('medal:')?phys(MD[n.slice(6)]):n.startsWith('side:')?phys({map:MD[n.slice(5)].map,roughness:.9}):phys({color:n==='edge:palm'?col(.0136,.0042,.0018):col(.0347,.012,.0064),roughness:.9}));
-  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,roughness:.7}:{color:LIN[spec.skin],roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
+  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,normalMap:SK.ostrich.normalMap,roughness:.7}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
-for(const t of [wood,woodN]){t.wrapS=THREE.MirroredRepeatWrapping;t.repeat.x=LEN/1.2;t.needsUpdate=true}      // عرض لوح الخشب الحقيقي 120 سم
 const table=new THREE.Mesh(new THREE.PlaneGeometry(LEN,.6),std({map:wood,normalMap:woodN,roughness:.75})); table.rotation.x=-Math.PI/2; table.position.set(MID,M.table,0); table.receiveShadow=true; S.add(table);
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
@@ -129,7 +130,7 @@ const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blo
 const legs=std({color:0xb98d60,roughness:.75}), block=(w,hh,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),legs);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o)};
 block(LEN,.03,.6,MID,M.table-.0155,0); for(const x of [-(LEN/2-.04),LEN/2-.04])for(const z of [-.26,.26])block(.05,.87,.05,MID+x,M.table-.465,z);
 const boardMesh=[];
-const [bc,bn,wc,wn,parts]=await Promise.all([tex('board/pressed_c.webp',{wrap:1}),tex('board/pressed_n.webp',{c:0,wrap:1}),tex('board/burnt_c.webp',{wrap:1}),tex('board/burnt_n.webp',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
+const [bc,bn,wc,wn,parts]=await Promise.all([tex('board/pressed_c.png',{wrap:1}),tex('board/pressed_n.png',{c:0,wrap:1}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
 for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
 $('wait').remove();
@@ -189,11 +190,16 @@ function room(){ for(const b of books)b.to.copy(b.pos); if(!last)return;      //
     for(let k=0;k<put.length;k++)for(const o of put){ const A=box(o,o.to),B=box(b,b.to); if(A[0]<B[1]-.002&&B[0]<A[1]-.002&&A[2]<B[3]-.014&&B[2]<A[3]-.014)b.to.x+=d>0?A[1]-B[0]+.012:A[0]-B[1]-.012 }
     put.push(b) } } }
 // ---------- اللمس والماوس ----------
-const inv=y=>.5-Math.sin(Math.asin(cl(1-2*y,-1,1))/3), ptr=new Map(); let act=null, pinch=0;
-cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); if(ptr.size===2){ drop(true); const[a,b]=[...ptr.values()]; pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/want.d**-1; act={k:'pinch'}; return } if(ptr.size>2)return;
+const inv=y=>.5-Math.sin(Math.asin(cl(1-2*y,-1,1))/3), ptr=new Map(); let act=null, pinch=0, hover=null;
+function point(){ const e=hover; hover=null; if(act||wallOn())return; const h=hit(e); cv.style.cursor=h?(h.z==='blue'?'move':h.z==='green'?'zoom-in':'pointer'):'grab' }
+// تقريب نحو المكان اللي تأشرين عليه: النقطة تحت المؤشر تبقى تحته
+function under(x,y){ E.set(want.pt-Math.PI/2,0,0); eye.set(0,0,want.d).applyQuaternion(TQ.setFromEuler(E)); eye.x+=want.x; eye.y+=want.y; eye.z+=want.z; const f=HALF(); dirV.set(((x-VP.x)/VP.w*2-1)*f*C.aspect,(1-(y-VP.y)/VP.h*2)*f,-1).applyQuaternion(WQ);
+  const a=dirV.y<-1e-4?-eye.y/dirV.y:1e9, b=dirV.z<-1e-4?(WZ-eye.z)/dirV.z:1e9, t=Math.min(a,b); return t>9?null:{w:b<a,p:eye.clone().addScaledVector(dirV,t)} }
+function dolly(d,x,y,p0){ const a=p0??under(x,y); want.d=d; if(!wallOn())inRoom(); const b=under(x,y); if(a&&b&&a.w===b.w){ want.x+=a.p.x-b.p.x; if(a.w)want.y+=a.p.y-b.p.y; else want.z+=a.p.z-b.p.z } keep() }
+cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); if(ptr.size===2){ drop(true); const[a,b]=[...ptr.values()]; pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/want.d**-1; paged=false; rail.on=false; act={k:'pinch',p:under((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}; return } if(ptr.size>2)return;
   const h=hit(e); act={k:h?h.z:'empty',b:h?.b,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; if(h?.z==='blue'){const p=onPlane(e,h.p.y);act.y0=h.p.y;act.off=V(h.b.pos.x-p.x,0,h.b.pos.z-p.z)} });
-cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointerId,e); if(!act){ const h=hit(e); cv.style.cursor=h?(h.z==='blue'?'move':h.z==='green'?'zoom-in':'pointer'):'grab'; return }
-  if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; paged=false; rail.on=false; want.d=pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)); keep(); return }
+cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointerId,e); if(!act){ hover=e; return } hover=null;
+  if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; level=0; dolly(pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,act.p); return }
   if(!act.moved&&Math.hypot(e.clientX-act.x,e.clientY-act.y)<6)return; const first=!act.moved; act.moved=true; const b=act.b, dx=e.clientX-act.lx, dy=e.clientY-act.ly; act.lx=e.clientX; act.ly=e.clientY;
   if(act.k==='empty'){ act.axis??=Math.abs(e.clientX-act.x)>Math.abs(e.clientY-act.y)?'x':'y'; level=0; paged=false;
     toRail(); if(act.axis==='x')want.x-=dx*2*cam.d*HALF()/VP.h; else { act.s0??=rail.s; rail.s=cl(rail.s-dy/VP.h*1.1); rail.g=rail.s; rail.v=0 } ride(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
@@ -209,7 +215,7 @@ function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.k==='em
   else if(!a.moved&&!cancel){ if(a.k==='green')zoom(b); if(a.k==='yellow'){ if(b.want)setOpen(b,false); else{ b.pos.copy(b.home); last=b; room(); if(level&&focus===b)frame() } }
     if(a.k==='next'){ if(!b.want)setOpen(b,true); else if(b.open===1){b.turn(1);focusName(b)} } if(a.k==='prev'&&b.open===1){ if(b.spread<=2)setOpen(b,false); else b.turn(-1); focusName(b) } } }
 const up=e=>{ ptr.delete(e.pointerId); if(act?.k==='pinch'){ if(!ptr.size)act=null; return } drop(e.type==='pointercancel') }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{ e.preventDefault(); paged=false; rail.on=false; want.d*=Math.exp(e.deltaY*.001); keep() },{passive:false});
+cv.addEventListener('wheel',e=>{ e.preventDefault(); paged=false; rail.on=false; level=0; dolly(want.d*Math.exp(e.deltaY*(e.deltaMode===1?.03:.001)),e.clientX,e.clientY); say() },{passive:false});
 // ---------- الأسهم: قدّام/ورا على Z، يمين/يسار ميلان حول X ----------
 const held=new Set(), KEYS={ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'tiltL',ArrowRight:'tiltR'};
 // ---------- دائرة التحريك ودائرة التدوير ----------
@@ -253,7 +259,7 @@ const stepOf=b=>focus!==b||wallOn()?0:level?STEP[level]:aimed===b&&aimSig===sig(
 function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; Object.assign(want,{x:b.to.x+(b.want?.0465:.102),y:0,z:-.0423+b.to.z,d:1.483,tilt:.45}); want.pt=want.tilt; look(want.tilt); keep(0); aimed=b; aimSig=sig(); if(!still)b.hop=1; say() }
 function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
 const shelf=document.createElement('div'); shelf.id='shelf'; shelf.setAttribute('role','group'); shelf.setAttribute('aria-label','مكتبة الدفاتر'); $('wall').before(shelf);
-const covers=books.map((b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="books/cover_${i}.webp" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e });
+const covers=books.map((b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="books/cover_${i}.png" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e });
 const stopNow=()=>wallOn()?(paged?3:-1):level?-1:paged?2-panel:-1;
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
@@ -282,7 +288,7 @@ const curtain=makeScreen({S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
   shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return studio.on||!!ext||board.busy}catch{return true}},
   atWall:()=>wallOn()&&rail.on, level:()=>level, focus:()=>focus?.i, wall:()=>go('wall'), home:()=>{focus=null;go('table')},
   fill:i=>{ const b=books[i]; if(level===4&&focus===b){focus=null;go('table');return} paged=false; focus=b; level=4; frame(); say() }});
-const board=makeBoard({S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext&&!curtain.covers}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
+const board=makeBoard({ani:ANI,S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext&&!curtain.covers}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
 let refit=()=>{}; const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
@@ -290,6 +296,7 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 function step(dt){
+  if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
@@ -303,14 +310,16 @@ const clock=new THREE.Clock(); let run=true, slow=0, light=false, sigS='', sigV=
 const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.spread+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'b'+board.srev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
 function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?.8*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
-  if(mv){ if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
-  else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false) });
+  if(mv){ if(SHARED.lamaFast.value<0)SHARED.lamaFast.value=0; if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
+  else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false); else if(quiet===14&&!studio.on&&!board.busy){ SHARED.lamaFast.value=-1; studio.render(false) } });      // ثبتت الصورة: رسمة وحدة بأنقى ظل
 // ---------- الربط المباشر مع بلندر: فقط لما الصفحة مفتوحة من جهازك ----------
 function setExt(c){ ext=c; C.fov=c?c.fov:26; C.far=c?14:6; C.near=c?.05:.02; C.updateProjectionMatrix(); if(!c){place();fit()} }
 if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.createElement('div'); tag.id='live'; document.body.append(tag); let camS=''; const es=new EventSource('live');
   es.onopen=()=>tag.textContent='متصل ببلندر'; es.onerror=()=>tag.textContent='بلندر غير متصل';
   es.onmessage=e=>{ const o=JSON.parse(e.data), c=o.cam; delete o.cam; studio.fromBlender(o); const j=JSON.stringify(c??null); if(j!==camS){camS=j;setExt(c??null)} };
   for(const t of ['pointerdown','wheel'])addEventListener(t,()=>{if(ext)setExt(null)},{capture:true,passive:true}); }
-window.lama={setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+// الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
+cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
+window.lama={under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
