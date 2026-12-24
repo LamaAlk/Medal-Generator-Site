@@ -98,8 +98,10 @@ const books=M.books.map((spec,i)=>{
 const table=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.6),std({map:wood,normalMap:woodN,roughness:.75})); table.rotation.x=-Math.PI/2; table.position.set(MID,M.table,0); table.receiveShadow=true; S.add(table);
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
-const back=side(3,3,MID,YM,RZ[0],0,0,plaster); side(3,3,MID,YM,RZ[1],0,Math.PI,plaster); side(2,3,RX[0],YM,ZM,0,Math.PI/2,plaster); side(2,3,RX[1],YM,ZM,0,-Math.PI/2,plaster);
+side(3,3,MID,YM,RZ[0],0,0,plaster); side(3,3,MID,YM,RZ[1],0,Math.PI,plaster); side(2,3,RX[0],YM,ZM,0,Math.PI/2,plaster); side(2,3,RX[1],YM,ZM,0,-Math.PI/2,plaster);
 const ceiling=side(3,2,MID,RY[1],ZM,Math.PI/2,0,std({color:0xe2d9cb,roughness:1})), floor=side(3,2,MID,RY[0],ZM,-Math.PI/2,0,std({color:0x8d8780,roughness:.8}));
+// حواجز ما تنشاف: تمنع اللمبات اللي ورا الجدار أو فوق السقف مثل بلندر
+const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blockers=[[3,3,.05,MID,YM,RZ[0]-.045],[3,.05,2.05,MID,RY[1]+.045,ZM],[3,.05,2.05,MID,RY[0]-.045,ZM]].map(([w,h,d,x,y,z])=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),veil);o.position.set(x,y,z);o.castShadow=true;o.visible=false;o.raycast=()=>{};S.add(o);return o});
 const legs=std({color:0xb98d60,roughness:.75}), block=(w,hh,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),legs);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o)};
 block(1.6,.03,.6,MID,M.table-.0155,0); for(const x of [-.76,.76])for(const z of [-.26,.26])block(.05,.87,.05,MID+x,M.table-.465,z);
 const boardMesh=[];
@@ -237,7 +239,7 @@ const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=books.flatM
 for(const k in els)if(!els[k].mats.size)delete els[k];
 let refit=()=>{}; const studio=await makeStudio({R,S,C,cam,VP,els,ceiling,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
-function setPlace(o){ for(const m of [plaster,ceiling.material,floor.material])m.shadowSide=THREE.DoubleSide; for(const m of [back,ceiling,floor])m.castShadow=!!o; if(!o)return;
+function setPlace(o){ for(const m of blockers)m.visible=!!o; if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.group.visible=q.v!==0;b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(paged)far();else keep(0)}; refit=fit; addEventListener('resize',fit); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
