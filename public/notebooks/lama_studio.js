@@ -14,7 +14,7 @@ const DEF = {
 
 // منحنى ألوان بلندر (LUT) وانعكاس سمائه: قيم مشتركة بين كل الخامات
 const lutTex = new THREE.Data3DTexture(new Uint8Array(33 ** 3 * 4), 33, 33, 33); Object.assign(lutTex, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1, needsUpdate: true });
-export const SHARED = { lamaLut: { value: lutTex }, envGloss: { value: 0 } };
+export const SHARED = { lamaLut: { value: lutTex }, envGloss: { value: 0 }, lamaFast: { value: 0 } };
 // ---------- نموذج توزيع الضوء: قبل إنشاء أي خامة ----------
 export function patchLight() {
   const C = THREE.ShaderChunk, k = 'lights_physical_pars_fragment', a = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', at = C[k].indexOf('void RE_Direct_Physical'), i = C[k].indexOf(a, at);
