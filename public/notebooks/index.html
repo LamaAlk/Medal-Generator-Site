@@ -97,7 +97,7 @@ try{
     `+c.slice(b) }
 patchLight();
 const VP={x:0,y:0,w:innerWidth,h:innerHeight};      // المساحة اللي ينرسم فيها المنظور الثلاثي
-const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'}); let res=Math.min(3,Math.max(2,devicePixelRatio*1.5)); R.setPixelRatio(res); const ANI=R.capabilities.getMaxAnisotropy();      // المشهد يُرسم أكبر من الشاشة ثم يُصغَّر: حواف ونقوش حادة
+const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true}); let res=Math.min(3,Math.max(2,devicePixelRatio*1.5)); R.setPixelRatio(res); const ANI=R.capabilities.getMaxAnisotropy();      // المشهد يُرسم أكبر من الشاشة ثم يُصغَّر: حواف ونقوش حادة
 R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;
 const S=new THREE.Scene(); S.background=new THREE.Color(0x1d130c);
 const pmrem=new THREE.PMREMGenerator(R), roomSet=new RoomEnvironment(), env=pmrem.fromScene(roomSet,.04).texture; roomSet.dispose(); pmrem.dispose(); S.environment=env; S.environmentIntensity=.16; const hemi=new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42); S.add(hemi);
@@ -306,12 +306,14 @@ function step(dt){
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
 }
 // يرسم فقط لما يتغير شي. لو الجهاز بطيء: الحركة بدقة الشاشة، وأول ما تثبت ترجع الدقة الكاملة
-const clock=new THREE.Clock(); let run=true, slow=0, light=false, sigS='', sigV='', quiet=0;
+const clock=new THREE.Clock(); const STRIPS=12; let run=true, slow=0, light=false, sigS='', sigV='', quiet=0;
 const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.spread+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'b'+board.srev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
 function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?.8*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
-  if(mv){ if(SHARED.lamaFast.value<0)SHARED.lamaFast.value=0; if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
-  else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false); else if(quiet===14&&!studio.on&&!board.busy){ SHARED.lamaFast.value=-1; studio.render(false) } });      // ثبتت الصورة: رسمة وحدة بأنقى ظل
+  if(mv){ if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
+  else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false); else if(quiet>=14&&quiet<14+STRIPS&&!studio.on&&!board.busy)polish(quiet-14) });
+// ثبتت الصورة: تنعاد بأنقى ظل شريحة شريحة، وأي لمسة توقفها فوراً
+function polish(k){ const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); studio.render(false); R.setScissorTest(false); SHARED.lamaFast.value=0 }
 // ---------- الربط المباشر مع بلندر: فقط لما الصفحة مفتوحة من جهازك ----------
 function setExt(c){ ext=c; C.fov=c?c.fov:26; C.far=c?14:6; C.near=c?.05:.02; C.updateProjectionMatrix(); if(!c){place();fit()} }
 if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.createElement('div'); tag.id='live'; document.body.append(tag); let camS=''; const es=new EventSource('live');
@@ -320,6 +322,6 @@ if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.cr
   for(const t of ['pointerdown','wheel'])addEventListener(t,()=>{if(ext)setExt(null)},{capture:true,passive:true}); }
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-window.lama={under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={polish,STRIPS,under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
