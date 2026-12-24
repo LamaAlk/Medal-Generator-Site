@@ -66,7 +66,8 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js';
-import {makeBoard} from './lama_board.js';
+import {makeBoard} from './lama_board.js?v=2';
+import {makeScreen} from './lama_screen.js?v=1';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226]], MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
@@ -262,7 +263,13 @@ const els={ ...Object.fromEntries(books.map((b,i)=>['book'+i,mk('جلد '+NAMES[
   pages:mk('الصفحات',books.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',books.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=books.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
 for(const k in els)if(!els[k].mats.size)delete els[k];
-const board=makeBoard({S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
+// الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
+const curtain=makeScreen({S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
+  live:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},
+  shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return studio.on||!!ext||board.busy}catch{return true}},
+  atWall:()=>wallOn()&&rail.on, level:()=>level, focus:()=>focus?.i, wall:()=>go('wall'), home:()=>{focus=null;go('table')},
+  fill:i=>{ const b=books[i]; if(level===4&&focus===b){focus=null;go('table');return} paged=false; focus=b; level=4; frame(); say() }});
+const board=makeBoard({S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext&&!curtain.covers}catch{return false}},cancel:()=>{act=null;ptr.clear()}});
 let refit=()=>{}; const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
@@ -272,7 +279,7 @@ const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layo
 function step(dt){
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
-  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
+  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
   for(const b of books){ const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?.014:0; b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt);
@@ -280,7 +287,7 @@ function step(dt){
 }
 // يرسم فقط لما يتغير شي. لو الجهاز بطيء: الحركة بدقة الشاشة، وأول ما تثبت ترجع الدقة الكاملة
 const clock=new THREE.Clock(); let run=true, slow=0, light=false, sigS='', sigV='', quiet=0;
-const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.spread+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'b'+board.srev, viewSig=()=>board.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
+const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.spread+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'b'+board.srev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
 function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?.8*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
   if(mv){ if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
@@ -291,6 +298,6 @@ if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.cr
   es.onopen=()=>tag.textContent='متصل ببلندر'; es.onerror=()=>tag.textContent='بلندر غير متصل';
   es.onmessage=e=>{ const o=JSON.parse(e.data), c=o.cam; delete o.cam; studio.fromBlender(o); const j=JSON.stringify(c??null); if(j!==camS){camS=j;setExt(c??null)} };
   for(const t of ['pointerdown','wheel'])addEventListener(t,()=>{if(ext)setExt(null)},{capture:true,passive:true}); }
-window.lama={board,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>

@@ -166,5 +166,5 @@ export function makeBoard(o) {
     for (const r of ropes) if (simRope(r, dt)) dirty(); if (edit) { const b = Math.floor(blink); blink += dt * 1.8; if (Math.floor(blink) !== b) { draw(edit.i); rev++; } } if (sel) { const s = C.position.toArray().map(v => v.toFixed(4)).join(); if (s !== vs) { vs = s; marks(); } }
   }
   Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const ready = load();
-  return { tick, ready, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo };
+  return { tick, ready, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo, load: d => { mark(); restore(d); commit(); } };
 }
