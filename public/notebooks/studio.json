@@ -14,7 +14,7 @@
    "where": "all",
    "full": 1,
    "type": "spot",
-   "power": 239.583,
+   "power": 119.791,
    "aim": [
     -1.0712,
     0.385,
@@ -40,7 +40,7 @@
    "where": "all",
    "full": 1,
    "type": "spot",
-   "power": 2.228,
+   "power": 1.114,
    "aim": [
     1.0456,
     0.8215,
@@ -56,13 +56,13 @@
  "sky": {
   "type": "blender",
   "diff": 1,
-  "power": 22.0,
+  "power": 11.0,
   "src": "studio_env.png?a397d744",
   "open": 0
  },
  "lut": "studio_lut.bin?027b9222",
  "exposure": 100,
- "ambient": 12.35,
+ "ambient": 6.18,
  "place": {
   "wall": "#95938f",
   "floor": "#8d8780",
@@ -114,5 +114,5 @@
   "ground": "#e0bc91"
  },
  "el": {},
- "stamp": 1798105678100
+ "stamp": 1798149595498
 }
