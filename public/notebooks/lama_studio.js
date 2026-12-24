@@ -8,7 +8,7 @@ export const REACT = { on: 0, a: 15, b: 105, lo: 4, hi: 100, gloss: 100, cast: 1
 const DEF = {
   lights: [
     { id: 1, type: 'spot', name: 'كشاف الطاولة', on: 1, color: '#fff7ec', power: 21, pos: [-1.3, 1.6, -.6], aim: [.152, 0, 0], angle: 32, soft: 70, blur: 11, shadow: 1, where: 'table' },
-    { id: 2, type: 'spot', name: 'كشاف الحائط', on: 1, color: '#ffe9cc', power: 8.5, pos: [-.9, 1.5, .9], aim: [.202, .3, -.31], angle: 43, soft: 90, blur: 9, shadow: 1, where: 'wall' }],
+    { id: 2, type: 'spot', name: 'كشاف الحائط', on: 1, color: '#ffe9cc', power: 8.5, pos: [-.9, 1.5, .9], aim: [.4, .3, -.31], angle: 43, soft: 90, blur: 9, shadow: 1, where: 'wall' }],
   sky: { type: 'room', power: 16, sun: 35, dir: 210, open: 0 }, ambient: 42, exposure: 95, el: {}
 };
 
@@ -38,7 +38,7 @@ export function react(m) {
   m.onBeforeCompile = function (s) { s.uniforms.lrA = this.userData.lrA; s.uniforms.lrOn = this.userData.lrOn; Object.assign(s.uniforms, SHARED); }.bind(m); m.customProgramCacheKey = () => 'lr'; return m;
 }
 
-export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv, fit, wallY, MID, onPlace }) {
+export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wallY, MID, onPlace }) {
   const $ = i => document.getElementById(i), state = structuredClone(DEF);
   const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
@@ -69,7 +69,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   function syncSky() {
     const s = state.sky, bl = s.type === 'blender'; SHARED.envGloss.value = bl && !s.diff ? 1 : 0; for (const m of els.gold.mats) { const e = bl ? null : roomEnv; if (m.envMap !== e) { m.envMap = e; m.needsUpdate = true; } }
     if (state.lut) { if (state.lut !== lutSrc) first = loadLut(state.lut); } else { lutSrc = ''; R.toneMapping = THREE.NeutralToneMapping; }
-    hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); ceiling.visible = !(s.type === 'sky' && s.open); sky.visible = s.type === 'sky' && !!s.open; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
+    hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); sky.visible = s.type === 'sky'; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
     if (bl) { if (s.src !== envSrc) loadEnv(s.src); S.environment = envTex?.texture ?? null; S.environmentIntensity = s.power / 100; }
     else if (s.type === 'sky') { sun.setFromSphericalCoords(1, (90 - s.sun) * RAD, s.dir * RAD); sky.material.uniforms.sunPosition.value.copy(sun); const k = s.sun + '|' + s.dir;
       if (k !== skyKey) { skyKey = k; const v = sky.visible, sc = sky.scale.x; sky.visible = true; sky.scale.setScalar(50); skyScene.add(sky); const t = pm.fromScene(skyScene, 0, .1, 100); S.add(sky); sky.visible = v; sky.scale.setScalar(sc); skyTex?.dispose(); skyTex = t; }
@@ -160,8 +160,8 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
       $('add-spot').onclick = () => add('spot'); $('add-point').onclick = () => add('point');
       if (l) { const S1 = (k, u) => bind(k, u, v => { l[k] = v; syncLights(); }); S1('power', ''); S1('angle', '°'); S1('soft', '%'); S1('blur', ''); bind('src', ' سم', v => { l.src = v / 100; syncLights(); }); bind('y', ' سم', v => { l.pos[1] = v / 100; syncLights(); }); $('s-color').oninput = e => { l.color = e.target.value; syncLights(); touch(); B.querySelector(`[data-l="${l.id}"]`).style.setProperty('--c', l.color); };
         onCheck('on', () => l.on = l.on ? 0 : 1); onCheck('shadow', () => { l.shadow = l.shadow ? 0 : 1; syncLights(); }); onSeg('where', v => l.where = v); $('del').onclick = () => { state.lights = state.lights.filter(x => x !== l); sel = state.lights.at(-1)?.id; syncLights(); touch(); panel(); }; } }
-    if (tab === 'sky') { const s = state.sky; B.innerHTML = `<div class="row">${seg('sky', [...(s.src ? [['blender', 'بلندر']] : []), ['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}${s.type === 'sky' ? check('open', 'تظهر مكان السقف', s.open) : ''}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
-      onSeg('sky', v => { s.type = v; syncSky(); }); if ($('k-open')) onCheck('open', () => { s.open = s.open ? 0 : 1; syncSky(); }); bind('spower', '%', v => { s.power = v; syncSky(); }); bind('sun', '°', v => { s.sun = v; syncSky(); }); bind('dir', '°', v => { s.dir = v; syncSky(); }); bind('amb', '%', v => { state.ambient = v; syncSky(); }); bind('exp', '%', v => { state.exposure = v; syncSky(); }); }
+    if (tab === 'sky') { const s = state.sky; B.innerHTML = `<div class="row">${seg('sky', [...(s.src ? [['blender', 'بلندر']] : []), ['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
+      onSeg('sky', v => { s.type = v; syncSky(); });  bind('spower', '%', v => { s.power = v; syncSky(); }); bind('sun', '°', v => { s.sun = v; syncSky(); }); bind('dir', '°', v => { s.dir = v; syncSky(); }); bind('amb', '%', v => { state.ambient = v; syncSky(); }); bind('exp', '%', v => { state.exposure = v; syncSky(); }); }
     if (tab === 'els' && !elSel) { B.innerHTML = `<div class="chips">${Object.entries(els).map(([k, e]) => `<button data-e="${k}" class="${state.el[k] ? 'mod' : ''}">${e.name}</button>`).join('')}</div>`; for (const b of B.querySelectorAll('[data-e]')) b.onclick = () => { elSel = b.dataset.e; flash(elSel); panel(); }; }
     if (tab === 'els' && elSel) { const k = elSel, c = conf(k), set = (n, v) => { state.el[k] = { ...conf(k), [n]: v }; syncEl(k); draw(); };
       B.innerHTML = `<div class="row"><button id="el-back" class="txt">→ العناصر</button><b>${els[k].name}</b>${check('on', 'نموذج توزيع الضوء', c.on)}<button id="el-reset" class="txt">الأصل</button></div><div class="react"><svg id="curve" viewBox="0 0 220 112"></svg><canvas id="ball" width="220" height="220"></canvas><div class="grid">${slider('a', 'يبدأ الظل', c.a, 0, 120, '°')}${slider('b', 'يكتمل الظل', c.b, 20, 180, '°')}${slider('lo', 'أغمق ظل', c.lo, 0, 100, '%')}${slider('hi', 'أقوى نور', c.hi, 0, 200, '%')}${slider('gloss', 'اللمعان', c.gloss, 10, 400, '%')}<div class="row">${check('cast', 'يرمي ظل', c.cast)}${check('recv', 'يستقبل ظل', c.recv)}</div></div></div>`;
