@@ -12,25 +12,34 @@ const DEF = {
   sky: { type: 'room', power: 16, sun: 35, dir: 210, open: 0 }, ambient: 42, exposure: 95, el: {}
 };
 
+// منحنى ألوان بلندر (LUT) وانعكاس سمائه: قيم مشتركة بين كل الخامات
+const lutTex = new THREE.Data3DTexture(new Uint8Array(33 ** 3 * 4), 33, 33, 33); Object.assign(lutTex, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1, needsUpdate: true });
+export const SHARED = { lamaLut: { value: lutTex }, envGloss: { value: 0 } };
 // ---------- نموذج توزيع الضوء: قبل إنشاء أي خامة ----------
 export function patchLight() {
   const C = THREE.ShaderChunk, k = 'lights_physical_pars_fragment', a = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', at = C[k].indexOf('void RE_Direct_Physical'), i = C[k].indexOf(a, at);
   if (at < 0 || i < 0) return false;
-  C[k] = `uniform vec4 lrA; uniform float lrOn;
+  const g = 'iblIrradiance += getIBLIrradiance( geometryNormal );', t = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+  if (!C.lights_fragment_maps.includes(g) || !C.tonemapping_pars_fragment.includes(t)) return false;
+  C.lights_fragment_maps = C.lights_fragment_maps.replace(g, 'iblIrradiance += ( 1. - envGloss ) * getIBLIrradiance( geometryNormal );');
+  C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(t, `uniform highp sampler3D lamaLut;
+vec3 CustomToneMapping( vec3 color ) { vec3 x = clamp( ( log2( max( color * toneMappingExposure, vec3( 1e-6 ) ) ) + 12.5 ) / 18.5, 0., 1. ); vec3 s = texture( lamaLut, ( x * 32. + .5 ) / 33. ).rgb;
+return mix( pow( ( s + .055 ) / 1.055, vec3( 2.4 ) ), s / 12.92, vec3( lessThanEqual( s, vec3( .04045 ) ) ) ); }`);
+  C[k] = `uniform vec4 lrA; uniform float lrOn, envGloss;
 float lrCurve( float c ) { float t = clamp( ( acos( clamp( c, -1., 1. ) ) - lrA.x ) / max( .01, lrA.y - lrA.x ), 0., 1. ); return mix( lrA.w, lrA.z, .5 - .5 * cos( 3.14159265 * t ) ); }
 ` + C[k].slice(0, i) + `reflectedLight.directDiffuse += ( lrOn > .5 ? lrCurve( dot( geometryNormal, directLight.direction ) ) * directLight.color : irradiance ) * BRDF_Lambert( material.diffuseColor );` + C[k].slice(i + a.length);
   return true;
 }
 export function react(m) {
   m.userData.lrA = { value: new THREE.Vector4(15 * RAD, 105 * RAD, .04, 1) }; m.userData.lrOn = { value: 0 }; m.userData.rough = m.roughness;
-  m.onBeforeCompile = function (s) { s.uniforms.lrA = this.userData.lrA; s.uniforms.lrOn = this.userData.lrOn; }.bind(m); m.customProgramCacheKey = () => 'lr'; return m;
+  m.onBeforeCompile = function (s) { s.uniforms.lrA = this.userData.lrA; s.uniforms.lrOn = this.userData.lrOn; Object.assign(s.uniforms, SHARED); }.bind(m); m.customProgramCacheKey = () => 'lr'; return m;
 }
 
-export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv, fit, wallY, MID }) {
+export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv, fit, wallY, MID, onPlace }) {
   const $ = i => document.getElementById(i), state = structuredClone(DEF);
-  const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'el']) if (o[k] !== undefined) state[k] = o[k]; };
+  const merge = o => { if (!o) return; if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
-  try { merge(JSON.parse(localStorage.getItem(KEY))); } catch {}
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if ((o?.stamp ?? 0) >= (state.stamp ?? 0)) merge(o); } catch {}      // نشر جديد من بلندر يغلب الحفظ القديم
   let rev = 0, on = false, dirty = false, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
 
   // ---------- اللمبات ----------
@@ -41,7 +50,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
       let o = live.get(d.id);
       if (!o) { const l = d.type === 'spot' ? new THREE.SpotLight(0xffffff, 1, 0, .5, .5, 2) : new THREE.PointLight(0xffffff, 1, 0, 2); const n = d.type === 'spot' ? (d.id === 1 ? 4096 : 2048) : 1024; l.shadow.mapSize.set(n, n); S.add(l); if (l.target) S.add(l.target); o = { l, type: d.type }; live.set(d.id, o); }
       const l = o.l; l.color.set(d.color); l.position.set(...d.pos); l.castShadow = !!d.shadow; l.shadow.radius = d.blur; l.shadow.bias = -.0003; l.shadow.normalBias = d.type === 'spot' ? .0016 : .004;
-      if (l.target) { l.target.position.set(...d.aim); l.angle = d.angle * RAD; l.penumbra = d.soft / 100; const q = l.position.distanceTo(l.target.position); l.shadow.camera.near = Math.max(.1, q - 1.4); l.shadow.camera.far = q + 2.4; } else { l.shadow.camera.near = .08; l.shadow.camera.far = 5; }
+      if (l.target) { l.target.position.set(...d.aim); l.angle = d.angle * RAD; l.penumbra = d.soft / 100; const q = l.position.distanceTo(l.target.position); l.shadow.camera.near = Math.max(.1, q - 1.4); l.shadow.camera.far = q + 2.4; if (d.full) { l.shadow.camera.near = .06; l.shadow.camera.far = 9; } } else { l.shadow.camera.near = .08; l.shadow.camera.far = 5; }
       l.shadow.camera.updateProjectionMatrix();
     }
   }
@@ -49,29 +58,39 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
     const f = clamp(cam.y / wallY); for (const d of state.lights) { const l = live.get(d.id)?.l; if (!l) continue; const p = d.on ? d.power * (d.where === 'table' ? 1 - .62 * f : d.where === 'wall' ? f : 1) : 0; l.intensity = p; l.visible = d.on > 0; }
   }
   // ---------- السماء ----------
-  const sky = new Sky(), skyScene = new THREE.Scene(), sun = new THREE.Vector3(), pm = new THREE.PMREMGenerator(R); sky.scale.setScalar(5.5); sky.visible = false; S.add(sky);
+  const sky = new Sky(), skyScene = new THREE.Scene(), sun = new THREE.Vector3(), pm = new THREE.PMREMGenerator(R); sky.scale.setScalar(5.5); sky.visible = false; S.add(sky); Object.assign(sky.material.uniforms, SHARED);
   Object.entries({ turbidity: 4, rayleigh: 1.6, mieCoefficient: .004, mieDirectionalG: .8 }).forEach(([k, v]) => sky.material.uniforms[k].value = v); let skyTex = null, skyKey = '';
+  let envSrc = '', envTex = null, lutSrc = '';
+  async function loadEnv(src) { envSrc = src; try { const t = await new THREE.TextureLoader().loadAsync(src); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const n = pm.fromEquirectangular(t); t.dispose(); if (envSrc !== src) return n.dispose(); envTex?.dispose(); envTex = n; syncSky(); rev++; } catch { envSrc = ''; } }
+  async function loadLut(src) { lutSrc = src; try { const b = new Uint8Array(await fetch(src).then(r => r.ok ? r.arrayBuffer() : Promise.reject())); if (lutSrc !== src || b.length !== lutTex.image.data.length) return; lutTex.image.data.set(b); lutTex.needsUpdate = true; R.toneMapping = THREE.CustomToneMapping; rev++; } catch { lutSrc = ''; } }
   function syncSky() {
-    const s = state.sky; ceiling.visible = !(s.type === 'sky' && s.open); sky.visible = s.type === 'sky' && !!s.open; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
-    if (s.type === 'sky') { sun.setFromSphericalCoords(1, (90 - s.sun) * RAD, s.dir * RAD); sky.material.uniforms.sunPosition.value.copy(sun); const k = s.sun + '|' + s.dir;
+    const s = state.sky, bl = s.type === 'blender'; SHARED.envGloss.value = bl ? 1 : 0; for (const m of els.gold.mats) { const e = bl ? null : roomEnv; if (m.envMap !== e) { m.envMap = e; m.needsUpdate = true; } }
+    if (state.lut) { if (state.lut !== lutSrc) loadLut(state.lut); } else { lutSrc = ''; R.toneMapping = THREE.NeutralToneMapping; }
+    hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); ceiling.visible = !(s.type === 'sky' && s.open); sky.visible = s.type === 'sky' && !!s.open; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
+    if (bl) { if (s.src !== envSrc) loadEnv(s.src); S.environment = envTex?.texture ?? null; S.environmentIntensity = s.power / 100; }
+    else if (s.type === 'sky') { sun.setFromSphericalCoords(1, (90 - s.sun) * RAD, s.dir * RAD); sky.material.uniforms.sunPosition.value.copy(sun); const k = s.sun + '|' + s.dir;
       if (k !== skyKey) { skyKey = k; const v = sky.visible, sc = sky.scale.x; sky.visible = true; sky.scale.setScalar(50); skyScene.add(sky); const t = pm.fromScene(skyScene, 0, .1, 100); S.add(sky); sky.visible = v; sky.scale.setScalar(sc); skyTex?.dispose(); skyTex = t; }
       S.environment = skyTex.texture; S.environmentIntensity = s.power / 100 * 1.2; }
     else { S.environment = s.type === 'room' ? roomEnv : null; S.environmentIntensity = s.power / 100; }
   }
   // ---------- تأثر العناصر ----------
   const conf = k => ({ ...REACT, ...state.el[k] });
-  function syncEl(k) { const e = els[k], c = conf(k); if (!e) return;
+  function syncEl(k, all) { const e = els[k], c = conf(k); if (!e) return;
     for (const m of e.mats) { m.userData.lrA.value.set(c.a * RAD, Math.max(c.a + 2, c.b) * RAD, c.lo / 100, c.hi / 100); m.userData.lrOn.value = c.on ? 1 : 0; m.roughness = clamp(m.userData.rough * 100 / Math.max(10, c.gloss), .04, 1); }
-    if (state.el[k]) for (const o of e.meshes) { o.castShadow = !!c.cast && o.userData.cast0; o.receiveShadow = !!c.recv; } }
+    if (state.el[k] || all) for (const o of e.meshes) { o.castShadow = !!c.cast && o.userData.cast0; o.receiveShadow = !!c.recv; } }
   S.traverse(o => { if (!o.isMesh) return; const ms = [].concat(o.material); for (const k in els) if (ms.some(m => els[k].mats.has(m))) { els[k].meshes.push(o); o.userData.cast0 ??= o.castShadow || k.startsWith('board'); } });
-  const apply = () => { syncLights(); syncSky(); for (const k in els) syncEl(k); tick(); };
+  // ---------- ما يصل من بلندر: كل جزء ينطبق فقط إذا تغيّر في بلندر ----------
+  const last = {};
+  function fromBlender(o) { let ch = false; for (const k in o) { const j = JSON.stringify(o[k]); if (last[k] === j) continue; last[k] = j; ch = true; if (k === 'sky') Object.assign(state.sky, o.sky); else state[k] = o[k]; if (k === 'el') for (const e in els) syncEl(e, true); }
+    if (!ch) return; if (!state.lights.some(l => l.id === sel)) sel = state.lights[0]?.id; syncLights(); syncSky(); onPlace?.(state.place); tick(); rev++; if (on && !act) panel(); }
+  const apply = () => { syncLights(); syncSky(); for (const k in els) syncEl(k); tick(); onPlace?.(state.place); };
 
   // ---------- الشاشات ----------
   const top = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 8), front = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 8);
   top.up.set(0, 0, -1); top.position.set(MID, 1.95, .4); top.lookAt(MID, 0, .4); front.position.set(MID, .75, 1.6); front.lookAt(MID, .75, 0);
   const panes = { top: { cam: top, half: 1.2, ax: [0, 2], sg: 1, heat: true, name: 'أعلى' }, front: { cam: front, half: 1.05, ax: [0, 1], sg: -1, heat: false, name: 'أمامي' }, view: { cam: C, name: 'ثلاثي الأبعاد' }, set: {} };
   const heat = react(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
-  heat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `float L=clamp(dot(outgoingLight,vec3(.2126,.7152,.0722))/2.4,0.,1.); vec3 h=mix(vec3(.02,.02,.12),vec3(.10,.22,.75),smoothstep(0.,.12,L)); h=mix(h,vec3(.05,.70,.72),smoothstep(.12,.30,L)); h=mix(h,vec3(.25,.80,.25),smoothstep(.30,.48,L)); h=mix(h,vec3(.98,.86,.15),smoothstep(.48,.68,L)); h=mix(h,vec3(.95,.25,.10),smoothstep(.68,.88,L)); h=mix(h,vec3(1.),smoothstep(.90,1.,L)); gl_FragColor=vec4(h,1.);`); }; heat.customProgramCacheKey = () => 'heat';
+  heat.onBeforeCompile = s => { Object.assign(s.uniforms, SHARED); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `float L=clamp(dot(outgoingLight,vec3(.2126,.7152,.0722))/2.4,0.,1.); vec3 h=mix(vec3(.02,.02,.12),vec3(.10,.22,.75),smoothstep(0.,.12,L)); h=mix(h,vec3(.05,.70,.72),smoothstep(.12,.30,L)); h=mix(h,vec3(.25,.80,.25),smoothstep(.30,.48,L)); h=mix(h,vec3(.98,.86,.15),smoothstep(.48,.68,L)); h=mix(h,vec3(.95,.25,.10),smoothstep(.68,.88,L)); h=mix(h,vec3(1.),smoothstep(.90,1.,L)); gl_FragColor=vec4(h,1.);`); }; heat.customProgramCacheKey = () => 'heat';
   function layout() {
     rev++;
     const W = innerWidth, H = innerHeight, g = 6, r = (p, x, y, w, h) => Object.assign(panes[p], { x, y, w, h });
@@ -138,7 +157,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
       $('add-spot').onclick = () => add('spot'); $('add-point').onclick = () => add('point');
       if (l) { const S1 = (k, u) => bind(k, u, v => { l[k] = v; syncLights(); }); S1('power', ''); S1('angle', '°'); S1('soft', '%'); S1('blur', ''); bind('y', ' سم', v => { l.pos[1] = v / 100; syncLights(); }); $('s-color').oninput = e => { l.color = e.target.value; syncLights(); touch(); B.querySelector(`[data-l="${l.id}"]`).style.setProperty('--c', l.color); };
         onCheck('on', () => l.on = l.on ? 0 : 1); onCheck('shadow', () => { l.shadow = l.shadow ? 0 : 1; syncLights(); }); onSeg('where', v => l.where = v); $('del').onclick = () => { state.lights = state.lights.filter(x => x !== l); sel = state.lights.at(-1)?.id; syncLights(); touch(); panel(); }; } }
-    if (tab === 'sky') { const s = state.sky; B.innerHTML = `<div class="row">${seg('sky', [['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}${s.type === 'sky' ? check('open', 'تظهر مكان السقف', s.open) : ''}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
+    if (tab === 'sky') { const s = state.sky; B.innerHTML = `<div class="row">${seg('sky', [...(s.src ? [['blender', 'بلندر']] : []), ['room', 'استديو'], ['sky', 'سماء'], ['none', 'بدون']], s.type)}${s.type === 'sky' ? check('open', 'تظهر مكان السقف', s.open) : ''}</div><div class="grid">${s.type !== 'none' ? slider('spower', 'شدة السماء', s.power, 0, 200, '%') : ''}${s.type === 'sky' ? slider('sun', 'ارتفاع الشمس', s.sun, -4, 90, '°') + slider('dir', 'اتجاه الشمس', s.dir, 0, 360, '°') : ''}${slider('amb', 'الإضاءة العامة', state.ambient, 0, 200, '%')}${slider('exp', 'سطوع الصورة', state.exposure, 20, 250, '%')}</div>`;
       onSeg('sky', v => { s.type = v; syncSky(); }); if ($('k-open')) onCheck('open', () => { s.open = s.open ? 0 : 1; syncSky(); }); bind('spower', '%', v => { s.power = v; syncSky(); }); bind('sun', '°', v => { s.sun = v; syncSky(); }); bind('dir', '°', v => { s.dir = v; syncSky(); }); bind('amb', '%', v => { state.ambient = v; syncSky(); }); bind('exp', '%', v => { state.exposure = v; syncSky(); }); }
     if (tab === 'els' && !elSel) { B.innerHTML = `<div class="chips">${Object.entries(els).map(([k, e]) => `<button data-e="${k}" class="${state.el[k] ? 'mod' : ''}">${e.name}</button>`).join('')}</div>`; for (const b of B.querySelectorAll('[data-e]')) b.onclick = () => { elSel = b.dataset.e; flash(elSel); panel(); }; }
     if (tab === 'els' && elSel) { const k = elSel, c = conf(k), set = (n, v) => { state.el[k] = { ...conf(k), [n]: v }; syncEl(k); draw(); };
@@ -162,5 +181,5 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   const toggle = v => { on = v; document.body.classList.toggle('studio', on); R.setScissorTest(false); if (!on) { $('over').innerHTML = ''; Object.assign(VP, { x: 0, y: 0, w: innerWidth, h: innerHeight }); } fit(); if (on) panel(); };
   $('open-studio').onclick = () => toggle(true); $('st-exit').onclick = () => toggle(false);
   R.shadowMap.autoUpdate = false; apply();
-  return { state, get rev() { return rev; }, tick, render, layout, apply, toggle, get on() { return on; }, live, panes };
+  return { state, get rev() { return rev; }, tick, render, layout, apply, toggle, fromBlender, get on() { return on; }, live, panes };
 }
