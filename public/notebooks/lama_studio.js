@@ -60,12 +60,12 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   // ---------- السماء ----------
   const sky = new Sky(), skyScene = new THREE.Scene(), sun = new THREE.Vector3(), pm = new THREE.PMREMGenerator(R); sky.scale.setScalar(5.5); sky.visible = false; S.add(sky); Object.assign(sky.material.uniforms, SHARED);
   Object.entries({ turbidity: 4, rayleigh: 1.6, mieCoefficient: .004, mieDirectionalG: .8 }).forEach(([k, v]) => sky.material.uniforms[k].value = v); let skyTex = null, skyKey = '';
-  let envSrc = '', envTex = null, lutSrc = '';
+  let first = null, envSrc = '', envTex = null, lutSrc = '';
   async function loadEnv(src) { envSrc = src; try { const t = await new THREE.TextureLoader().loadAsync(src); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const n = pm.fromEquirectangular(t); t.dispose(); if (envSrc !== src) return n.dispose(); envTex?.dispose(); envTex = n; syncSky(); rev++; } catch { envSrc = ''; } }
   async function loadLut(src) { lutSrc = src; try { const b = new Uint8Array(await fetch(src).then(r => r.ok ? r.arrayBuffer() : Promise.reject())); if (lutSrc !== src || b.length !== lutTex.image.data.length) return; lutTex.image.data.set(b); lutTex.needsUpdate = true; R.toneMapping = THREE.CustomToneMapping; rev++; } catch { lutSrc = ''; } }
   function syncSky() {
     const s = state.sky, bl = s.type === 'blender'; SHARED.envGloss.value = bl ? 1 : 0; for (const m of els.gold.mats) { const e = bl ? null : roomEnv; if (m.envMap !== e) { m.envMap = e; m.needsUpdate = true; } }
-    if (state.lut) { if (state.lut !== lutSrc) loadLut(state.lut); } else { lutSrc = ''; R.toneMapping = THREE.NeutralToneMapping; }
+    if (state.lut) { if (state.lut !== lutSrc) first = loadLut(state.lut); } else { lutSrc = ''; R.toneMapping = THREE.NeutralToneMapping; }
     hemi.color.set(state.bounce?.color ?? '#ffe6c4'); hemi.groundColor.set(state.bounce?.ground ?? '#8a6a48'); ceiling.visible = !(s.type === 'sky' && s.open); sky.visible = s.type === 'sky' && !!s.open; hemi.intensity = state.ambient / 100; R.toneMappingExposure = state.exposure / 100;
     if (bl) { if (s.src !== envSrc) loadEnv(s.src); S.environment = envTex?.texture ?? null; S.environmentIntensity = s.power / 100; }
     else if (s.type === 'sky') { sun.setFromSphericalCoords(1, (90 - s.sun) * RAD, s.dir * RAD); sky.material.uniforms.sunPosition.value.copy(sun); const k = s.sun + '|' + s.dir;
@@ -180,6 +180,6 @@ export async function makeStudio({ R, S, C, cam, VP, els, ceiling, hemi, roomEnv
   for (const k of ['top', 'front']) { const b = $('heat-' + k), show = () => b.classList.toggle('on', panes[k].heat); show(); b.onclick = () => { rev++; panes[k].heat = !panes[k].heat; show(); }; }
   const toggle = v => { on = v; document.body.classList.toggle('studio', on); R.setScissorTest(false); if (!on) { $('over').innerHTML = ''; Object.assign(VP, { x: 0, y: 0, w: innerWidth, h: innerHeight }); } fit(); if (on) panel(); };
   $('open-studio').onclick = () => toggle(true); $('st-exit').onclick = () => toggle(false);
-  R.shadowMap.autoUpdate = false; apply();
+  R.shadowMap.autoUpdate = false; apply(); if (first) await Promise.race([first, new Promise(r => setTimeout(r, 6000))]);
   return { state, get rev() { return rev; }, tick, render, layout, apply, toggle, fromBlender, get on() { return on; }, live, panes };
 }
