@@ -1,9 +1,9 @@
 // مسطور فل فيو — تحرير مسطّح بالكامل للسبورة والدفاتر. ما فيه أي 3D: لوحة رسم واحدة، ونفس حفظ الغرفة
-import { onTexture, drawPhoto, drawSheet, drawNum, isPlain, insideOf, sheetKey, PW, PH, SHEET_W, SHEET_H } from './sheet.js?v=3';
+import { onTexture, drawPhoto, drawSheet, drawNum, isPlain, insideOf, sheetKey, PW, PH, SHEET_W, SHEET_H } from './sheet.js?v=4';
 import { strokes as strokesOn, stroke, sample, custom, PENS as PEN } from './brush.js?v=1';
-import { build, paintSlots, findSlots, img as cutImg } from './cut.js?v=2';
+import { build, paintSlots, findSlots, img as cutImg } from './cut.js?v=3';
 import { COVER, under, over, medal as outMedal, markSpread, ribbon } from './out.js?v=2';
-import { makeDesign, tools } from './design.js?v=3';
+import { makeDesign, tools } from './design.js?v=4';
 import { drawBox, tapBox, checkTop, newBox, pageBoxes, inList, doneTop, doneMax, weekStats, whereText, pageNo, rawNo, DIV, RIB, LAST, MONTH } from './plan.js?v=1';
 const $ = i => document.getElementById(i), N3 = '../notebooks/', NS = 'http://www.w3.org/2000/svg', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'], PENS = ['#1c1c1e', '#d33a2c', '#1f63c6', '#2f8a4a'];

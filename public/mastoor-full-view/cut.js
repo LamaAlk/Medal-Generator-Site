@@ -1,5 +1,7 @@
 // القصاصات: ورق ملاحظات وملصقات وإطارات. إزالة خلفية، حافة ممزقة، حد أبيض، وفتحات الصور
 import { load } from './brush.js?v=1';
+import { LIB_SLIP, LIB_MAIL, LIB_CARD, LIB_FRAME, LIB_STICK } from './library.js?v=1';
+const mine = (L, name, g) => L.map(n => ({ id: n, name, src: `lib/${n}.png`, th: `lib/t/${n}.png`, g }));
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), cv = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const imgs = new Map(); export const img = src => { if (!imgs.has(src)) { if (imgs.size > 60) imgs.delete(imgs.keys().next().value); imgs.set(src, load(src)); } return imgs.get(src); };
@@ -38,6 +40,7 @@ export async function unpack(src) {
 const paperish = (g, w, h, c, r, dot = .05) => { g.fillStyle = c; g.fillRect(0, 0, w, h); const q = rnd(r); for (let i = 0; i < w * h / 900; i++) { g.fillStyle = q() < .5 ? `rgba(90,60,30,${q() * dot})` : `rgba(255,255,255,${q() * dot * 1.6})`; g.fillRect(q() * w, q() * h, 1 + q() * 5, 1 + q() * 2); } };
 const rows = (g, w, h, y0, st, c, x0 = .07) => { g.strokeStyle = c; g.lineWidth = w * .0028; g.beginPath(); for (let y = h * y0; y < h * .95; y += st * w) { g.moveTo(w * x0, y); g.lineTo(w * .93, y); } g.stroke(); };
 export const SLIPS = [
+  ...mine(LIB_SLIP, 'ورقة ملاحظات'), ...mine(LIB_MAIL, 'ورقة بريد', 'mail'), ...mine(LIB_CARD, 'كرتون', 'card'),
   { id: 'l_punch', name: 'مثقوبة', src: 'lib/punch.png', th: 'lib/t/punch.png' },
   { id: 'l_square', name: 'مربعة', src: 'lib/square.png', th: 'lib/t/square.png' },
   { id: 'l_tall', name: 'مقصوصة', src: 'lib/tall.png', th: 'lib/t/tall.png' },
@@ -56,6 +59,7 @@ export const SLIPS = [
 const gold = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#7a5420'], [.2, '#e6c274'], [.42, '#a97a30'], [.6, '#f4dd9c'], [.8, '#94682a'], [1, '#dcb565']].forEach(([a, c]) => q.addColorStop(a, c)); return q; };
 const punch = (g, f) => { g.save(); g.fillStyle = '#000'; g.globalCompositeOperation = 'destination-out'; g.beginPath(); f(); g.fill(); g.restore(); };
 export const FRAMES = [
+  ...mine(LIB_FRAME, 'إطار صورة'),
   { id: 'l_frame_rose', name: 'مزخرف', src: 'lib/frame_rose.png', th: 'lib/t/frame_rose.png' },
   { id: 'l_frame_tape', name: 'بلاصق', src: 'lib/frame_tape.png', th: 'lib/t/frame_tape.png' },
   { id: 'l_frame_two', name: 'صورتين', src: 'lib/frame_two.png', th: 'lib/t/frame_two.png' },
@@ -71,6 +75,7 @@ export const FRAMES = [
 const star = (g, x, y, R, r, n, a0 = -Math.PI / 2) => { g.beginPath(); for (let i = 0; i < 2 * n; i++) { const a = a0 + i * Math.PI / n, q = i % 2 ? r : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
 const tape = (c, f) => (g, w, h) => { g.beginPath(); g.moveTo(0, 0); for (const [x, s] of [[w, 1], [0, -1]]) for (let i = 0; i <= 10; i++) g.lineTo(x - s * (i % 2) * h * .06, s > 0 ? i / 10 * h : h - i / 10 * h); g.closePath(); g.save(); g.clip(); g.globalAlpha = .84; g.fillStyle = c; g.fillRect(0, 0, w, h); g.globalAlpha = .8; f?.(g, w, h); g.restore(); };
 export const STICKERS = [
+  ...mine(LIB_STICK, 'ملصق'),
   { id: 'l_tape2', name: 'لاصق عريض', src: 'lib/tape2.png', th: 'lib/t/tape2.png' },
   { id: 'l_tape1', name: 'لاصق ورقي', src: 'lib/tape1.png', th: 'lib/t/tape1.png' },
   { id: 'l_tape4', name: 'لاصق مايل', src: 'lib/tape4.png', th: 'lib/t/tape4.png' },

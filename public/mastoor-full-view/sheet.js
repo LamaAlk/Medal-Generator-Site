@@ -1,10 +1,11 @@
 // ورقة الدفتر: نفس الرسم تستخدمه صفحة التحرير والغرفة، فتطلع متطابقة. كل المقاسات بالملم
+import { PAPERS } from './library.js?v=1';
 export const PH = 2048, PW = 1544, SHEET_H = .1915, SHEET_W = .1443; const MM = PH / 191.5;
 export const INSIDE = { tone: 'cream', rule: 'plain', gap: 6.92, lw: .22, la: .62, cols: 3, mw: 9, ml: 'none', num: 'none' };
-export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني', petal: 'ألياف وردية', fiber: 'ألياف منقّطة', laid: 'وردي مضلّع' }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };
-const TONE = { white: '#fbfaf6', recycled: '#d8cfbd', kraft: '#cda97a', petal: '#f7eaec', fiber: '#f6e9eb', laid: '#f5e8e6' }, INK = { cream: '#8d7f6b', white: '#8f98a3', recycled: '#7c7263', kraft: '#6e4d2c', petal: '#a08488', fiber: '#a08488', laid: '#a08488' };
+export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني', petal: 'ألياف وردية', fiber: 'ألياف منقّطة', laid: 'وردي مضلّع', ...Object.fromEntries(Object.keys(PAPERS).map(k => [k, 'ورق من مكتبتك'])) }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };
+const TONE = { white: '#fbfaf6', recycled: '#d8cfbd', kraft: '#cda97a', petal: '#f7eaec', fiber: '#f6e9eb', laid: '#f5e8e6', ...PAPERS }, INK = { cream: '#8d7f6b', white: '#8f98a3', recycled: '#7c7263', kraft: '#6e4d2c', petal: '#a08488', fiber: '#a08488', laid: '#a08488', ...Object.fromEntries(Object.keys(PAPERS).map(k => [k, '#8f8579'])) };
 // خامات لمى المصوّرة: تتحمّل أول ما تنطلب، ولما توصل ينعاد الرسم
-const TEX = ['petal', 'fiber', 'laid'], tex = {}, wait = new Set(); export const onTexture = f => wait.add(f), texReady = c => { const t = c?.tone; return !TEX.includes(t) || !!tex[t]?.ok; };
+export const TEX = [...Object.keys(PAPERS), 'petal', 'fiber', 'laid']; const tex = {}, wait = new Set(); export const onTexture = f => wait.add(f), texReady = c => { const t = c?.tone; return !TEX.includes(t) || !!tex[t]?.ok; };
 const texOf = t => { if (!TEX.includes(t)) return null; if (!tex[t]) { const m = new Image(); tex[t] = m; m.onload = () => { m.ok = true; for (const f of wait) f(t); }; m.src = new URL(`lib/paper_${t}.png`, import.meta.url).href; } return tex[t].ok ? tex[t] : null; };
 const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 export const insideOf = c => { const o = {}; for (const k in INSIDE) o[k] = c?.[k] ?? INSIDE[k]; return o; }, sheetKey = c => { const o = insideOf(c); delete o.num; return JSON.stringify(o); }, isPlain = c => { const o = insideOf(c); return o.tone === 'cream' && o.rule === 'plain' && o.ml === 'none'; };
