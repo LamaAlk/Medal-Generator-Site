@@ -27,6 +27,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #where #mk-new{width:48px;height:56px}#where button.cv[hidden]{display:none}#where button.cv{position:relative;width:56px;height:84px;padding:0 0 13px;border-radius:0;background:none;display:flex;align-items:flex-end;justify-content:center}#where button.cv img{height:63px;width:auto;display:block;transition:transform .22s cubic-bezier(.2,1.4,.5,1)}
 #where button.cv:hover img{transform:translateY(-2px)}#where button.cv[data-s]:not([data-s="0"]) img{transform:translateY(-3px) scale(1.07)}#where button.cv i{position:absolute;bottom:5px;left:50%;width:26px;height:4px;transform:translateX(-50%);opacity:0;background:radial-gradient(circle at 2px 2px,#ffb668 2px,#0000 2.3px) 0 0/7.33px 4px repeat-x;transition:opacity .2s}#where button.cv[data-s="1"] i{width:4px;opacity:1}#where button.cv[data-s="2"] i{width:11.4px;opacity:1}#where button.cv[data-s="3"] i{width:18.7px;opacity:1}#where button.cv[data-s="4"] i{width:26px;opacity:1}
 @media(prefers-reduced-motion:reduce){#where button.cv img{transition:none}}
+#spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
 #live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}.studio #live{display:none}#studio,#over,.heat{display:none}#over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font-family:inherit;direction:ltr}
 .studio #mk-new{display:none}.studio #studio{display:flex}.studio #over{display:block}.studio .heat{display:block}.studio #open-studio,.studio #pad,.studio #map,.studio #read,.studio #where button:not([id]){display:none}.studio #shelf{display:none}
@@ -57,7 +58,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <div id="where" role="group" aria-label="المكان">
 <button id="table" aria-label="الطاولة" title="الطاولة"><svg viewBox="0 0 24 24"><path d="M2.5 8h19M4 8l1.2 11M20 8l-1.2 11M4.6 13h14.8"/></svg></button><button id="wall" aria-label="الحائط" title="الحائط"><svg viewBox="0 0 24 24"><path d="M3 3.5h18v17H3zM7 7.5h10v7H7zM3 17.5h18"/></svg></button>
 </div>
-<button id="open-studio">استديو الإضاءة</button>
+<button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="open-studio">استديو الإضاءة</button>
 <svg id="over"></svg><button id="heat-top" class="heat">توزيع الإضاءة</button><button id="heat-front" class="heat">توزيع الإضاءة</button>
 <section id="studio" aria-label="إعدادات الإضاءة"><header><nav role="tablist"><button id="t-lights" role="tab">الإضاءة</button><button id="t-sky" role="tab">السماء</button><button id="t-els" role="tab">العناصر</button><button id="t-saved" role="tab">المحفوظة</button><button id="t-ready" role="tab">الجاهزة</button></nav><i></i><button id="st-undo" hidden>تراجع</button><button id="st-pub" hidden>رجوع للمنشور</button><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
 <div id="pad" role="group" aria-label="تحريك الكاميرا">
@@ -70,13 +71,14 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=5';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=7';
 import {makeRack} from './lama_rack.js?v=7';
-import {makeTable} from './lama_table.js?v=1';
-import {makeMaker,loadMine} from './lama_make.js?v=23';
+import {makeTable} from './lama_table.js?v=2';
+import {makePad} from './lama_pad.js?v=1';
+import {makeMaker,loadMine} from './lama_make.js?v=24';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
-import {loadDecor,makeLamp} from './lama_decor.js?v=3';
+import {loadDecor,makeLamp} from './lama_decor.js?v=4';
 import {makeScreen} from './lama_screen.js?v=10';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -202,7 +204,7 @@ function edit(b){ if(level===4&&focus===b){ setOpen(b,false); focus=null; go('ta
 // التحرير صفحة مستقلة مسطّحة: «مسطور فل فيو». الغرفة للعرض فقط
 async function openFull(b,wh){ await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
 async function comeBack(){ let r=null; try{r=JSON.parse(sessionStorage.getItem('lama-return'));sessionStorage.removeItem('lama-return')}catch{} if(!r)return; const b=books.find(q=>!q.dead&&maker.keyOf(q)===(r.make??r.book)); if(r.board){ focus=null; go('wall'); if(r.white)setTimeout(()=>curtain.pull(1),300) } else if(b){ if(rack.has(b.i))rack.set(b.i,false); if(r.make)return maker.enter(b,0); for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.paper(); if(r.closed)return aimAt(b); setOpen(b,true); paged=false; focus=b; level=3; frame(); say() } }
-addEventListener('pageshow',e=>{ if(e.persisted){ run=true; sigS=''; clock.getDelta(); maker.syncPages(); board.reload(); curtain.reload(); comeBack() } });
+addEventListener('pageshow',e=>{ if(e.persisted){ run=true; sigS=''; clock.getDelta(); maker.syncPages(); pad.draw().then(()=>{sigS=''}); goHome(); board.reload(); curtain.reload(); comeBack() } });
 function setOpen(b,o){ const was=b.want; if(o&&!was)desk?.pull(b); b.want=o?1:0; if(o)last=b; else if(was)desk?.settle(b); room(); if(level&&focus===b)frame(); say() }
 let last=null;
 function room(){ desk?.room(last?.group.visible?last:null) }
@@ -210,14 +212,23 @@ let desk=null;
 // ---------- اللمس والماوس ----------
 const inv=y=>.5-Math.sin(Math.asin(cl(1-2*y,-1,1))/3), ptr=new Map(); let act=null, pinch=0, hover=null;
 const thing=(e,h)=>{ if(!desk||document.body.classList.contains('making')||ext)return null; aim(e); const t=ray.intersectObjects(desk.things.map(t=>t.box),true)[0]; return t&&(!h||t.distance<h.p.distanceTo(C.position))?{t:desk.thing(t.object.userData.thing),p:t.point}:null };
-function grabThing(e,t,p){ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); t.from={...t.pos}; act={k:'thing',o:t,y0:p.y,off:V(t.pos.x-p.x,0,t.pos.z-p.z),x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false} }
+function grabThing(e,t,p){ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); spin(t); t.from={...t.pos}; act={k:'thing',o:t,y0:p.y,off:V(t.pos.x-p.x,0,t.pos.z-p.z),x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false} }
+// ---------- مقبض التدوير: يطلع عند القطعة اللي تلمسينها، اسحبيه حولها وتلف ----------
+let spun=null, turnA=null; const knob=$('spin'), spin=t=>{spun=t;turnA=null}, spinAt=()=>{ const on=spun&&!wallOn()&&!ext&&!document.body.classList.contains('making'); if(knob.hidden===!!on)knob.hidden=!on; if(!on)return; const p=V(...desk.knob(spun)).project(C); knob.style.transform=`translate(${cl(VP.x+(p.x+1)/2*VP.w,VP.x+26,VP.x+VP.w-26)-24}px,${cl(VP.y+(1-p.y)/2*VP.h,VP.y+26,VP.y+VP.h-26)-24}px)` };
+const angleOf=e=>{ const p=onPlane(e,M.table); return p?Math.atan2(p.x-spun.pos.x,p.z-spun.pos.z):null };
+knob.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{knob.setPointerCapture(e.pointerId)}catch{} const a=angleOf(e); if(a!==null)turnA=spun.box.rotation.y-a; spun.from={...spun.pos} });
+knob.addEventListener('pointermove',e=>{ if(turnA===null)return; const a=angleOf(e); if(a!==null)desk.turnT(spun,a+turnA) });
+for(const n of ['pointerup','pointercancel'])knob.addEventListener(n,()=>{ if(turnA===null)return; turnA=null; desk.settleT(spun) });
+knob.addEventListener('keydown',e=>{ const s={ArrowLeft:1,ArrowRight:-1}[e.key]; if(!s||!spun)return; e.preventDefault(); e.stopPropagation(); desk.turnT(spun,spun.box.rotation.y+s*Math.PI/12); desk.settleT(spun) });
+// الآيباد: الكاميرا تنزل على شاشته ثم تنفتح المكتبة بدقتها الكاملة
+function openPad(){ const t=desk.thing('ipad'); if(!t)return; focus=null; level=0; paged=false; rail.on=false; mode='table'; spin(null); Object.assign(want,{x:t.pos.x,y:0,z:t.pos.z,d:Math.max(.17/2/HALF(),.24/2/HALF()/C.aspect),tilt:0}); want.pt=0; look(0); keep(0); say(); try{sessionStorage.setItem('lama-room','1')}catch{} setTimeout(()=>{location.href='../ipad/'},still?0:620) }
 function point(){ const e=hover; hover=null; if(act||wallOn())return; const h=hit(e); if(thing(e,h)){cv.style.cursor='grab';return} cv.style.cursor=h?(h.z==='medal'?'grab':h.z==='blue'?'move':h.z==='green'?'zoom-in':'pointer'):'grab' }
 // تقريب نحو المكان اللي تأشرين عليه: النقطة تحت المؤشر تبقى تحته
 function under(x,y){ E.set(want.pt-Math.PI/2,0,0); eye.set(0,0,want.d).applyQuaternion(TQ.setFromEuler(E)); eye.x+=want.x; eye.y+=want.y; eye.z+=want.z; const f=HALF(); dirV.set(((x-VP.x)/VP.w*2-1)*f*C.aspect,(1-(y-VP.y)/VP.h*2)*f,-1).applyQuaternion(WQ);
   const a=dirV.y<-1e-4?-eye.y/dirV.y:1e9, b=dirV.z<-1e-4?(WZ-eye.z)/dirV.z:1e9, t=Math.min(a,b); return t>9?null:{w:b<a,p:eye.clone().addScaledVector(dirV,t)} }
 function dolly(d,x,y,p0){ const a=p0??under(x,y); want.d=d; if(!wallOn())inRoom(); const b=under(x,y); if(a&&b&&a.w===b.w){ want.x+=a.p.x-b.p.x; if(a.w)want.y+=a.p.y-b.p.y; else want.z+=a.p.z-b.p.z } keep() }
 cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); if(ptr.size===2){ drop(true); const[a,b]=[...ptr.values()]; pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/want.d**-1; paged=false; rail.on=false; act={k:'pinch',p:under((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}; return } if(ptr.size>2)return;
-  const h=hit(e), th=wallOn()?null:thing(e,h); if(th)return grabThing(e,th.t,th.p); act={k:h?h.z:'empty',p:h?.p.clone(),b:h?.b,sw:h?.sw,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; if(h?.z==='medal'){act.y0=h.p.y;act.g=swingAt(h.b,h.sw,h.p)-h.sw.a} if(h?.z==='blue'){const p=onPlane(e,h.p.y);act.y0=h.p.y;act.off=V(h.b.pos.x-p.x,0,h.b.pos.z-p.z)} });
+  const h=hit(e), th=wallOn()?null:thing(e,h); if(!th)spin(null); if(th)return grabThing(e,th.t,th.p); act={k:h?h.z:'empty',p:h?.p.clone(),b:h?.b,sw:h?.sw,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; if(h?.z==='medal'){act.y0=h.p.y;act.g=swingAt(h.b,h.sw,h.p)-h.sw.a} if(h?.z==='blue'){const p=onPlane(e,h.p.y);act.y0=h.p.y;act.off=V(h.b.pos.x-p.x,0,h.b.pos.z-p.z)} });
 cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointerId,e); if(!act){ hover=e; return } hover=null;
   if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; level=0; dolly(pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,act.p); return }
   if(!act.moved&&Math.hypot(e.clientX-act.x,e.clientY-act.y)<6)return; const first=!act.moved; act.moved=true; if(act.k==='edit')act.k='next'; const b=act.b, dx=e.clientX-act.lx, dy=e.clientY-act.ly; act.lx=e.clientX; act.ly=e.clientY;
@@ -233,7 +244,7 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
 const gaze=a=>{ const o=over(0,1.2), r=rot[0]; for(let k=0;k<6;k++,a/=2){ rot[0]=cl(r+a,...LIM()[0]); aimQ(); if(over(0,1.2)<=Math.max(o,.001))return } rot[0]=r; aimQ() };      // النظر يوقف عند طرف الطاولة
 const DG=Math.PI/180, LIM=()=>wallOn()?[[60*DG,90*DG],[-30*DG,30*DG],[-12*DG,12*DG]]:[[0,90*DG],[-30*DG,30*DG],[-12*DG,12*DG]], REST=[[0,.27,.62,60*DG,90*DG],[-30*DG,-15*DG,0,15*DG,30*DG],[-12*DG,0,12*DG]];      // حدود التدوير ومحطاته
 const swingAt=(b,s,p)=>Math.atan2(p.x-b.group.position.x-s.A[0],p.z-b.group.position.z-s.A[2]);      // زاوية الميدالية حول نقطة تعليقها
-function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(!a.moved&&!cancel){a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
+function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(!a.moved&&!cancel){a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); else if(!cancel&&a.o.name==='ipad')openPad(); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
   else if(!a.moved&&!cancel&&a.k==='empty'&&!wallOn()){ ndc.set((a.x-VP.x)/VP.w*2-1,1-(a.y-VP.y)/VP.h*2); ray.setFromCamera(ndc,C); if(ray.intersectObjects(boardMesh).length)go('wall') }
   else if(!a.moved&&!cancel){ if(a.k==='green')zoom(b); if(a.k==='shelf')rack.ask(b); if(a.k==='edit')openFull(b);
@@ -319,7 +330,7 @@ const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}),
 const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i],b.mt.leather)])), ...Object.fromEntries([['falcon','الصقر'],['knight','الفارس'],['horse','الخيل'],['palm','النخلة'],['swords','السيفين']].map(([k,n])=>['medal_'+k,mk('ميدالية '+n,own('medal:'+k),own('side:'+k),own('edge:'+k))])),
   pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
-const decor=await decorP; for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['typewriter','الآلة الكاتبة'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
+const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.17,.0005,.13); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['typewriter','الآلة الكاتبة'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
@@ -330,9 +341,9 @@ const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w
 els.curtain=mk('الستارة البيضاء',...curtain.mats);
 for(const [k,n] of [['kit','جلد أنماطك'],['charms','الزينة المعلّقة'],['clips','المشابك']])els[k]={name:n,mats:group(k).mats,meshes:[],live:true};
 const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,still,rect:{x:.15,y:.1591,w:.704,h:.4447}});
-const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
+const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
-const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],onPlace:o=>setPlace(o)});
+const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
@@ -340,7 +351,7 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 function step(dt){ document.body.classList.toggle('editing',level===4&&!wallOn());
-  maker.tick(); lamp?.step(dt); desk.step(dt); if(hover)point();
+  maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);

@@ -19,7 +19,7 @@ export async function loadDecor({ S, react, env, tableY, folder = 'decor/' }) {
   return out;
 }
 
-export function makeLamp({ box, S, C, cv, still, busy, wake, grab }) {
+export function makeLamp({ box, S, C, cv, still, busy, wake, grab, touch }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const s = { on: true, p: 55 }; try { Object.assign(s, JSON.parse(localStorage.getItem(KEY))); } catch {}
   const l = new THREE.SpotLight(WARM, 0, 0, 1.12, .85, 2), glow = []; const place = () => { l.position.copy(box.localToWorld(new THREE.Vector3(.004, .318, .03))); l.target.position.copy(box.localToWorld(new THREE.Vector3(0, 0, .11))); l.target.updateMatrixWorld(); }; place(); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.radius = 5; l.shadow.bias = -.0006; l.shadow.normalBias = .0012; l.shadow.camera.near = .02; l.shadow.camera.far = 2.2; S.add(l, l.target); l.target.updateMatrixWorld();
@@ -32,7 +32,7 @@ export function makeLamp({ box, S, C, cv, still, busy, wake, grab }) {
   // لمسة: تشغيل وإطفاء. ضغطة مطوّلة: القوة، والسحب فوق وتحت يغيّرها وإصبعك ما زال عليها
   const ray = new THREE.Raycaster(), P = new THREE.Vector2(), hit = e => { P.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(P, C); const h = ray.intersectObject(box, true)[0]; if (!h) return false; const f = ray.intersectObjects(S.children.filter(o => o !== box && o.isGroup && o.visible), true)[0]; return !f || f.distance > h.distance; };
   let act = null; const stop = e => { e.stopImmediatePropagation(); e.preventDefault(); };
-  addEventListener('pointerdown', e => { if (!el.hidden && !el.contains(e.target)) { shut(); } if (e.target !== cv || act || e.button || busy() || !hit(e)) return; stop(e); act = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!act) return; act.long = true; act.p = s.p; act.y = act.yy ?? act.y; open(); navigator.vibrate?.(12); }, 430) }; }, true);
+  addEventListener('pointerdown', e => { if (!el.hidden && !el.contains(e.target)) { shut(); } if (e.target !== cv || act || e.button || busy() || !hit(e)) return; stop(e); touch?.(); act = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!act) return; act.long = true; act.p = s.p; act.y = act.yy ?? act.y; open(); navigator.vibrate?.(12); }, 430) }; }, true);
   addEventListener('pointermove', e => { if (!act || e.pointerId !== act.id) { if (e.target === cv && e.pointerType === 'mouse' && !e.buttons && !busy()) { const h = hit(e); if (h !== hov) { hov = h; cv.style.cursor = h ? 'pointer' : ''; } } return; } stop(e); act.yy = e.clientY; if (act.long) power(act.p + (act.y - e.clientY) / 2); else if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 14) { clearTimeout(act.t); const a = act; act = null; if (grab) grab(e, a); } }, true); let hov = false;
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!act || e.pointerId !== act.id) return; stop(e); clearTimeout(act.t); if (!act.long && !act.dead && n === 'pointerup') { s.on = !s.on; if (s.on && !s.p) s.p = 55; keep(); wake?.(); } act = null; }, true);
   cv.addEventListener('contextmenu', e => { if (act) e.preventDefault(); });

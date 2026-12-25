@@ -25,6 +25,7 @@ export const STUDIOS = [
 const key = p => ({ id: 1, name: 'ضوء الظل الطويل', on: 1, color: '#fff5e6', pos: [-3.2, 1.15, 1.6], shadow: 1, where: 'all', full: 1, type: 'spot', power: p, aim: [-1.0712, .385, .5356], angle: 39, soft: 100, panel: 1, src: 1.65, blur: 30 }), fill = p => ({ id: 2, name: 'ضوء التعبئة', on: 1, color: '#e5efff', pos: [2.8, 2.2, 1.8], shadow: 0, where: 'all', full: 1, type: 'spot', power: p, aim: [1.0456, .8215, .6722], angle: 80, soft: 100, panel: 1, src: 2.8, blur: 16.2 }), right = p => ({ id: 3, name: 'لمبة اليمين', on: 1, color: '#ffe9cf', pos: [2.4, 1.5, 1.5], shadow: 0, where: 'all', type: 'spot', power: p, aim: [.5, .1, 0], angle: 45, soft: 100, panel: 1, blur: 8, key: 'right' });
 const P = (id, name, lights, power, ambient) => ({ id, name, past: 1, s: { lights, sky: { type: 'blender', power }, ambient, exposure: 100, master: 100, bounce: WARM } });
 export const PAST = [
+  P('p5', 'إضاءتك قبل التعديل', [key(54.53), fill(.507), right(9.1)], 11, 6.18),
   P('p4', 'إضاءتك 25 ديسمبر', [key(54.53), fill(.507), { ...right(8.5), pos: [2.28, 1.5, -.27] }], 11, 6.18),
   P('p3', 'لمبة اليمين القوية', [key(119.791), fill(1.114), right(20)], 11, 6.18),
   P('p2', 'نصف الإضاءة', [key(119.791), fill(1.114)], 11, 6.18),

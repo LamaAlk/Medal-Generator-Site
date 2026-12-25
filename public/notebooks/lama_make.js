@@ -1,7 +1,7 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
 import { pens, pen, chain } from './lama_pens.js?v=1';
-import { join } from './lama_studio.js?v=5';
+import { join } from './lama_studio.js?v=7';
 import { makeClips } from './lama_clips.js?v=2';
 import { Notebook } from './lama_books.js?v=11';
 import { holed } from './lama_flat.js?v=3';
