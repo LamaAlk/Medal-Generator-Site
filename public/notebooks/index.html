@@ -72,7 +72,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=5';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=3';
 import {makeRack} from './lama_rack.js?v=4';
-import {makeMaker,loadMine} from './lama_make.js?v=2';
+import {makeMaker,loadMine} from './lama_make.js?v=3';
 import {makeBoard} from './lama_board.js?v=4';
 import {makeScreen} from './lama_screen.js?v=6';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -107,12 +107,12 @@ const pmrem=new THREE.PMREMGenerator(R), roomSet=new RoomEnvironment(), env=pmre
 const C=new THREE.PerspectiveCamera(26,1,.02,6);
 let got=0, all=0, pct=0; const tick=()=>{got++;pct=Math.max(pct,Math.min(99,Math.round(got/Math.max(all,47)*100)));const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+pct+'%'};
 const TL=new THREE.TextureLoader(), grab1=async(f,n=3)=>{for(;;)try{return await TL.loadAsync(f)}catch(e){if(--n<1)throw new Error('ما تحمّلت الصورة '+f);await new Promise(r=>setTimeout(r,900))}},      // انقطاع لحظي في الشبكة ما يطيّح المشهد
-tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=THREE.MirroredRepeatWrapping;t.repeat.x=o.mir}t.anisotropy=ANI;R.initTexture(t);tick();return t};
+tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(o.mir,2)}t.anisotropy=ANI;R.initTexture(t);tick();return t};
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
 const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.png'),tex(d+n+'_n.png',{c:0}),noR?null:tex(d+n+'_r.png',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
   Promise.all(['shader','croco','j1','ostrich'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/1.2}),tex('wood_n.png',{c:0,mir:LEN/1.2})]);
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
