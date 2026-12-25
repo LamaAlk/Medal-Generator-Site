@@ -31,7 +31,7 @@ const CSS = `
 @media(min-width:561px) and (max-width:1000px) and (orientation:portrait){#where{bottom:180px!important;max-width:calc(100vw - 24px)!important}}
 @media(prefers-reduced-motion:reduce){#rack,#rack *,#rk-pop,#rk-pop *{animation:none;transition:none}}
 `;
-const KEY = 'lama-shelf';
+const KEY = 'lama-shelf', ONE = 'lama-shelf-one';      // على الطاولة دفتر واحد بس، والباقي بالرف: المشهد يبقى خفيف
 export function makeRack({ books, names, before, put, back }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const open = document.createElement('button'); open.id = 'rk-open'; open.title = 'رف الدفاتر'; open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5h18M5.5 19V6h3.5v13M9 19V4h3.5v15M14 18.6l2.3-12.8 3.3.6L17.4 19"/></svg><b></b>'; before.after(open);
@@ -59,7 +59,7 @@ export function makeRack({ books, names, before, put, back }) {
   // معاينة سريعة فوق الشريط: ضغطة على الغلاف ترجّعه للطاولة
   function mini() {
     if (pop.hidden) return; pop.replaceChildren(); const foot = document.createElement('footer'), act = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.onclick = fn; foot.append(b); };
-    if (on.size) { const m = document.createElement('div'); m.id = 'rk-mini'; m.append(...[...on].map(i => btn(i, 'رجّعي دفتر ' + names[i] + ' للطاولة', false, () => { set(i, false); if (!on.size) peek(false); }))); pop.append(m, document.createElement('hr')); act('فك الرف كله', 'main', () => { many(false); peek(false); }); }
+    if (on.size) { const m = document.createElement('div'); m.id = 'rk-mini'; m.append(...[...on].map(i => btn(i, 'رجّعي دفتر ' + names[i] + ' للطاولة', false, () => { set(i, false); if (!on.size) peek(false); }))); pop.append(m, document.createElement('hr')); }
     else { const p = document.createElement('p'); p.textContent = 'الرف فاضي'; pop.append(p); act('الكل للرف', 'main', () => many(true)); }
     act('افتحي الرف', '', () => { peek(false); el.hidden = false; draw(); $('#rk-x').focus({ preventScroll: true }); }); pop.append(foot); aim();
   }
@@ -68,10 +68,11 @@ export function makeRack({ books, names, before, put, back }) {
   const many = v => { for (const b of live()) set(b.i, v); };
   all.onclick = () => { many(true); peek(true); };
   addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !open.contains(e.target) && !all.contains(e.target)) peek(false); }, true); addEventListener('resize', () => { if (!pop.hidden) aim(); });
-  function set(i, v) { if (on.has(i) === v) return; v ? on.add(i) : on.delete(i); keep(); put(books[i], v); draw(); }
+  function only(i) { for (const b of live()) if (b.i !== i) set(b.i, true); try { localStorage.setItem(ONE, key(i)); } catch {} }
+  function set(i, v) { if (on.has(i) === v) return; if (!v) only(i); v ? on.add(i) : on.delete(i); keep(); put(books[i], v); draw(); }
   const hide = () => { el.hidden = true; open.focus({ preventScroll: true }); };
   open.onclick = () => peek(pop.hidden); $('#rk-x').onclick = hide;
   addEventListener('keydown', e => { if (!box.hidden) { e.stopImmediatePropagation(); if (e.key === 'Escape') box.hidden = true; return; } if (!pop.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); peek(false); open.focus({ preventScroll: true }); return; } if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); hide(); } }, true);
   const over = (x, y) => { const r = open.getBoundingClientRect(), m = 14; return r.width > 0 && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-  return { has: i => on.has(i), set, many, peek, ask, over, mark: v => open.classList.toggle('over', v), sync() { draw(); }, drop(i) { on.delete(i); keep(); draw(); }, start() { for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
+  return { has: i => on.has(i), set, many, peek, ask, over, mark: v => open.classList.toggle('over', v), sync() { draw(); }, drop(i) { on.delete(i); keep(); draw(); }, only, start() { const out = live().filter(b => !on.has(b.i)); if (out.length > 1) { let k = null; try { k = localStorage.getItem(ONE); } catch {} const stay = out.find(b => String(key(b.i)) === k) ?? out[0]; for (const b of out) if (b !== stay) on.add(b.i); keep(); } for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
 }

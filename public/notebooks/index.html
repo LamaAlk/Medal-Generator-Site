@@ -67,13 +67,14 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=7';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
-import {makeRack} from './lama_rack.js?v=5';
-import {makeMaker,loadMine} from './lama_make.js?v=14';
+import {makeRack} from './lama_rack.js?v=6';
+import {makeMaker,loadMine} from './lama_make.js?v=16';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=8';
+import {loadDecor,makeLamp} from './lama_decor.js?v=1';
 import {makeScreen} from './lama_screen.js?v=9';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
+const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
 LEN=2.2, PANEL=[MID-2,MID,MID+2], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
 try{
@@ -111,12 +112,13 @@ const bring=t=>t.userData.p??=(async()=>{all++;for(let n=3;;)try{const r=await f
 const unload=t=>{t.dispose();if(t.userData.src){t.image?.close?.();t.image=null;t.userData.p=null}};
 const texOf=o=>{const T=new Set();o.traverse(k=>{for(const m of [k.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture)T.add(v)});return T};
 const waiting=b=>[...texOf(b.group)].filter(t=>t.userData.src&&!t.image), load=b=>Promise.all(waiting(b).map(bring));
-const wake=b=>{ if(!waiting(b).length)return; b.group.visible=false; const n=b.wk=(b.wk??0)+1; load(b).then(()=>{ if(b.wk!==n||b.dead||rack.has(b.i))return; b.group.visible=b.shown??true; if(!still)b.hop=1; room(); say() }).catch(e=>console.error(e)) };
+const wake=b=>{ maker.wear(b).catch(e=>{b.kitKey=null;console.warn(e)}); if(!waiting(b).length)return; b.group.visible=false; const n=b.wk=(b.wk??0)+1; load(b).then(()=>{ if(b.wk!==n||b.dead||rack.has(b.i))return; b.group.visible=b.shown??true; if(!still)b.hop=1; room(); say() }).catch(e=>console.error(e)) };
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
+const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.png'),normalMap=lazy(d+n+'_n.png',{c:0}),r=noR?null:lazy(d+n+'_r.png',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN]=await Promise.all([
   ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
-const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), ostrichIn=lazy(B+'ostrich_in.png'), crocoIn=lazy(B+'croco_in.png'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.png',{wrap:1,c:k==='c'?1:0}));
+const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.png'), stoneN=lazy(B+'stone_n.png',{c:0}), crocoIn=lazy(B+'croco_in.png'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.png',{wrap:1,c:k==='c'?1:0}));
 crocoIn.wrapS=crocoIn.wrapT=THREE.MirroredRepeatWrapping; crocoIn.repeat.set(4,1.35);
 const col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
@@ -125,7 +127,7 @@ const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSid
 const strap=std({map:sc,normalMap:sn,roughnessMap:sr}); 
 const books=M.books.map((spec,i)=>{
   const own={}, part=n=>own[n]??=PAP[n]??(n==='gold'?gold:n==='brass'?brass:n==='strap'?strap:n==='rope'?std({map:rc,normalMap:rn,normalScale:new THREE.Vector2(.45,.45),roughness:.85}):n.startsWith('medal:')?phys(MD[n.slice(6)]):n.startsWith('side:')?phys({map:MD[n.slice(5)].map,roughness:.9}):phys({color:n==='edge:palm'?col(.0136,.0042,.0018):col(.0347,.012,.0064),roughness:.9}));
-  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,normalMap:SK.ostrich.normalMap,roughness:.7}:spec.skin==='croco'?{map:crocoIn,roughness:.8}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
+  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:stoneIn,normalMap:stoneN,roughness:.92}:spec.skin==='croco'?{map:crocoIn,roughness:.8}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
@@ -193,7 +195,7 @@ function hit(e){ aim(e); const h=ray.intersectObjects(books.filter(b=>b.group.vi
 // الزاوية العلوية اليمين: وضع التحرير، الدفتر مفتوح والكاميرا فوقه عمودي · نفس الزاوية تطلع منه
 function edit(b){ if(level===4&&focus===b){ setOpen(b,false); focus=null; go('table'); return } setOpen(b,true); paged=false; focus=b; level=4; frame(); say() }
 // التحرير صفحة مستقلة مسطّحة: «مسطور فل فيو». الغرفة للعرض فقط
-async function openFull(b,wh){ await maker.photos(); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
+async function openFull(b,wh){ await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
 async function comeBack(){ let r=null; try{r=JSON.parse(sessionStorage.getItem('lama-return'));sessionStorage.removeItem('lama-return')}catch{} if(!r)return; const b=books.find(q=>!q.dead&&maker.keyOf(q)===(r.make??r.book)); if(r.board){ focus=null; go('wall'); if(r.white)setTimeout(()=>curtain.pull(1),300) } else if(b){ if(rack.has(b.i))rack.set(b.i,false); if(r.make)return maker.enter(b,0); for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.paper(); if(r.closed)return aimAt(b); setOpen(b,true); paged=false; focus=b; level=3; frame(); say() } }
 addEventListener('pageshow',e=>{ if(e.persisted){ run=true; sigS=''; clock.getDelta(); maker.syncPages(); board.reload(); curtain.reload(); comeBack() } });
 function setOpen(b,o){ b.want=o?1:0; if(o)last=b; room(); if(level&&focus===b)frame(); say() }
@@ -279,7 +281,7 @@ let hid=[], refit=()=>{};
 const maker=makeMaker({table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('wall'),refit:()=>refit(),rack:()=>rack,focus:()=>focus,
   enter(b){ rack.peek(false); focus=null; level=0; paged=false; rail.on=false; mode='table'; act=null; held.clear(); mapOn=false; b.pos.copy(b.home); b.to.copy(b.home); b.group.position.copy(b.home); last=b; hid=books.filter(x=>x!==b&&x.group.visible); for(const x of hid)x.group.visible=false; say() },
   leave(b){ for(const x of hid)x.group.visible=!x.dead&&!rack.has(x.i); hid=[]; refit(); focus=null; if(b.dead)go('table'); else{ last=b; room(); aimAt(b) } },
-  load, wake, added(b){ dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
+  load, wake, added(b){ rack.only(b.i); dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
 for(const r of await ownRecs)maker.create(r);
 const shelf=document.createElement('div'); shelf.id='shelf'; shelf.setAttribute('role','group'); shelf.setAttribute('aria-label','مكتبة الدفاتر'); $('mk-new').before(shelf);
 const makeCover=(b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="${b.thumb??`books/cover_${i}.png`}" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e }, covers=books.map(makeCover);
@@ -311,6 +313,7 @@ const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}),
 const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i],b.mt.leather)])), ...Object.fromEntries([['falcon','الصقر'],['knight','الفارس'],['horse','الخيل'],['palm','النخلة'],['swords','السيفين']].map(([k,n])=>['medal_'+k,mk('ميدالية '+n,own('medal:'+k),own('side:'+k),own('edge:'+k))])),
   pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
+const decor=await decorP; for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} els.decor=mk('زينة المكتب',...decor.mats);
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
@@ -320,6 +323,7 @@ const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w
   });
 els.curtain=mk('الستارة البيضاء',...curtain.mats);
 const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,still,rect:{x:.15,y:.1591,w:.704,h:.4447}});
+const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext}):null; SHARED.lamp=lamp;
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
@@ -328,7 +332,7 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 function step(dt){ document.body.classList.toggle('editing',level===4&&!wallOn());
-  maker.tick(); if(hover)point();
+  maker.tick(); lamp?.step(dt); if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
@@ -339,7 +343,7 @@ function step(dt){ document.body.classList.toggle('editing',level===4&&!wallOn()
 }
 // يرسم فقط لما يتغير شي. وقت الحركة: ظل خفيف ودقة على قد الجهاز. وأول ما تثبت: الصورة الكاملة تنرسم شريحة شريحة من ورا، وتطلع مرة وحدة، وأي لمسة توقفها
 const clock=new THREE.Clock(); let run=false, heavy=false, STRIPS=12, motion=.8, slow=0, light=false, sigS='', sigV='', quiet=99;
-const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
+const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev+'l'+(lamp?.rev??0), viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
 function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?motion*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
 // يقيس كرت الشاشة مرة عند الفتح: الضعيف يتحرك بالخفيف من أول لمسة، والقوي بالجودة الكاملة دايم
 function gauge(){ const gl=R.getContext(), px=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); setRes(true); studio.render(true); done(); const t=performance.now(); studio.render(false); done(); const ms=performance.now()-t; heavy=ms>3; STRIPS=cl(Math.ceil(ms*18/12),12,40); motion=cl(.8*Math.sqrt(22/Math.max(ms,1)),.55,.8); if(!heavy)setRes(false) }
@@ -360,6 +364,6 @@ cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.la
 rack.start(); await maker.syncPages(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
-window.lama={flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get heavy(){return heavy},get light(){return light},get quiet(){return quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get heavy(){return heavy},get light(){return light},get quiet(){return quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
