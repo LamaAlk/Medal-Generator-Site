@@ -1,6 +1,7 @@
 // ستارة اللوحة البيضاء: تنسحب من خشب السبورة، طبقة فيكتور (مربعات · نقاط · سادة) ورسم بالقلم،
 // وحفظ اللوحات واستعادتها، وزر ملء الشاشة لكل عنصر
 import * as THREE from 'three';
+import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const INKS = ['#1c1c1e', '#d33a2c', '#1f63c6', '#2f8a4a'];
@@ -113,7 +114,9 @@ export function makeScreen(o) {
     pts.forEach(([x, y], k) => { disc(P, x, y, w / 2, z, 10); if (k) quad(P, ...pts[k - 1], x, y, w, z); });
     const m = merged(P, s.c); m.renderOrder = 2 + n; return m;
   }
-  const rebuild = () => { for (const m of inkG.children) { m.geometry.dispose(); m.material.dispose(); } inkG.clear(); strokes.forEach((s, n) => inkG.add(strokeMesh(s, n))); dirty(); };
+  // أقلام مسطور (ضغط وميل وملمس) تنرسم صورة على القماش بنفس محرك الفرش
+  let inkP = null; function paintInk() { if (!inkP) { const c = document.createElement('canvas'); c.width = 4096; c.height = Math.round(4096 * H / W); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R.capabilities.getMaxAnisotropy(); inkP = new THREE.Mesh(new THREE.PlaneGeometry(W, H), lit(0xffffff, { map: t, transparent: true, depthWrite: false })); inkP.position.set(X0 + W / 2, TOP - H / 2, Z + .0008); inkP.renderOrder = 2; inkP.receiveShadow = true; inkP.cv = c; layer.add(inkP); } const c = inkP.cv, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); brushOn(x, strokes.map(s => s.b ? s : { ...s, w: s.w / W }), c.width, c.height); inkP.material.map.needsUpdate = true; inkP.visible = true; }
+  const rebuild = () => { for (const m of inkG.children) { m.geometry.dispose(); m.material.dispose(); } inkG.clear(); if (strokes.some(s => s.b)) paintInk(); else { if (inkP) inkP.visible = false; strokes.forEach((s, n) => inkG.add(strokeMesh(s, n))); } dirty(); };
 
   // ---------- التخزين على جهازك ----------
   let dbP = null; const DB = () => dbP ??= new Promise((r, j) => { const q = indexedDB.open('lama-screen', 1); q.onupgradeneeded = () => { q.result.createObjectStore('cur'); q.result.createObjectStore('saves', { keyPath: 'id' }); }; q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
@@ -247,7 +250,7 @@ export function makeScreen(o) {
     if (off) box.hidden = true;
   }
 
-  const reload = () => req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && (view || !strokes.length)) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); } applyPat(); }, () => applyPat()); reload(); if (view) { const b = $('#ln-wall'); b.title = 'تحرير السبورة'; b.setAttribute('aria-label', 'تحرير السبورة'); }
+  const reload = () => req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && (view || !strokes.length)) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); if (strokes.some(s => s.b)) loadBrushes().then(rebuild); } applyPat(); }, () => applyPat()); reload(); if (view) { const b = $('#ln-wall'); b.title = 'تحرير السبورة'; b.setAttribute('aria-label', 'تحرير السبورة'); }
   tools(); applyPat();
   return { tick, reload, mats, resize, get size() { return size; }, get srev() { return srev; }, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
 }
