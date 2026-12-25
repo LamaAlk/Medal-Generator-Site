@@ -1,0 +1,31 @@
+// أنماط جاهزة للإضاءة: عشر استجابات للعناصر، وعشر استديوهات، وإعدادات لمى السابقة كما كانت
+//                     يبدأ الظل، يكتمل، أغمق ظل، أقوى نور، اللمعان
+const e = (id, name, a, b, lo, hi, gloss, cast = 1, recv = 1) => ({ id, name, c: { on: 1, a, b, lo, hi, gloss, cast, recv } });
+export const RESPONSE = [
+  e('matte', 'مطفي ناعم', 5, 110, 10, 92, 40), e('warm', 'جلد طبيعي', 12, 100, 5, 108, 120), e('polish', 'لامع مصقول', 8, 94, 3, 104, 260), e('velvet', 'مخملي', 25, 150, 22, 82, 25), e('metal', 'معدني', 18, 74, 2, 140, 400),
+  e('soft', 'ظل طويل ناعم', 0, 165, 8, 106, 90), e('hard', 'ظل حاد', 52, 66, 12, 100, 70), e('drama', 'درامي', 5, 72, 0, 128, 130), e('glow', 'مضيء بلا ظل', 60, 180, 68, 104, 60, 1, 0), e('dim', 'خافت', 8, 105, 4, 46, 55)];
+
+// E: قوة الضوء على سطح الطاولة. الشدة تنحسب من البُعد، فالأماكن تتغير والسطوع ثابت
+const lamp = (id, name, pos, aim, E, color, src, o = {}) => { const d2 = pos.reduce((t, v, i) => t + (v - aim[i]) ** 2, 0); return { id, name, on: 1, color, pos, aim, type: 'spot', full: 1, panel: 1, soft: 100, blur: 12, angle: 58, shadow: 1, where: 'all', src, power: +(E * d2).toFixed(2), ...o }; };
+const S = (id, name, lights, sky, ambient, exposure, bounce) => ({ id, name, s: { lights, sky: { type: 'blender', power: sky }, ambient, exposure, master: 100, bounce } });
+const WARM = { color: '#ffedd3', ground: '#e0bc91' }, COOL = { color: '#dfeaff', ground: '#9aa7bd' };
+export const STUDIOS = [
+  S('morning', 'نافذة الصباح', [lamp(1, 'النافذة', [-2.5, 1.45, .5], [.1, 0, 0], 8.2, '#fff4e4', .42), lamp(2, 'تعبئة', [2.4, 1.8, 1.8], [.3, .1, 0], .5, '#dfeaff', 2.4, { shadow: 0 })], 16, 10, 100, WARM),
+  S('golden', 'ساعة الغروب', [lamp(1, 'الشمس', [2.9, .95, 1.1], [.1, 0, 0], 8.4, '#ffcb9c', .28), lamp(2, 'السماء', [-2, 2.2, 1.4], [.1, 0, 0], .5, '#b9c8ff', 2.4, { shadow: 0 })], 8, 6, 100, { color: '#ffd9ae', ground: '#c98f5c' }),
+  S('softbox', 'سوفت بوكس', [lamp(1, 'الصندوق اليسار', [-1.5, 1.9, 1.3], [.1, 0, 0], 2.3, '#ffffff', 1.9), lamp(2, 'الصندوق اليمين', [1.8, 1.9, 1.3], [.1, 0, 0], 1.5, '#ffffff', 1.9)], 14, 12, 100, { color: '#ffffff', ground: '#cfc6ba' }),
+  S('flatlay', 'تصوير من فوق', [lamp(1, 'فوق الطاولة', [.1, 2.35, .35], [.1, 0, 0], 4.3, '#ffffff', 1.3), lamp(2, 'تعبئة', [-2.2, 1.6, 1.6], [.1, .1, 0], .5, '#eef3ff', 2.4, { shadow: 0 })], 18, 14, 100, WARM),
+  S('rembrandt', 'رمبرانت', [lamp(1, 'المفتاح', [-1.35, 1.35, .95], [.12, 0, .05], 4.8, '#ffe2bd', .35, { angle: 34 }), lamp(2, 'لمسة', [2.4, 1.4, 1.2], [.3, .1, 0], .14, '#cbd8ff', 2, { shadow: 0 })], 3, 2, 100, WARM),
+  S('night', 'سهرة المكتب', [lamp(1, 'دائرة دافية', [.35, 1.5, .35], [.12, 0, .06], 3.6, '#ffd6a8', .16, { angle: 21, panel: 0, soft: 95, full: 0, src: undefined, blur: 14 }), lamp(2, 'ليل', [-2.4, 2, 1.2], [.1, 0, 0], .28, '#8fa8e8', 2, { shadow: 0 })], 3, 2, 100, { color: '#ffd9ae', ground: '#7a5a3c' }),
+  S('candle', 'ضوء الشموع', [lamp(1, 'شمعة', [-.42, .5, .42], [.1, 0, 0], 2.1, '#ffbd85', .1, { type: 'point', full: 0, src: undefined, blur: 9 }), lamp(2, 'شمعة ثانية', [.78, .46, .4], [.1, 0, 0], 1.2, '#ffc28e', .1, { type: 'point', full: 0, src: undefined, shadow: 0 })], 2.5, 3, 100, { color: '#ffb877', ground: '#6b4426' }),
+  S('moon', 'ضوء القمر', [lamp(1, 'القمر', [-2.1, 2.1, .4], [.1, 0, 0], 3.7, '#a9c4ff', .3), lamp(2, 'دفا بعيد', [2.3, .9, 1.4], [.5, .1, 0], .3, '#ffb27a', 1.6, { shadow: 0 })], 4, 3, 100, COOL),
+  S('rose', 'وردي حالم', [lamp(1, 'وردي', [-1.7, 1.9, 1.2], [.1, 0, 0], 2.9, '#ffd3dd', 1.7), lamp(2, 'ليلكي', [2.1, 1.7, 1.2], [.2, 0, 0], 1.1, '#d9c9ff', 1.9)], 13, 10, 100, { color: '#ffdbe6', ground: '#d8a8b4' }),
+  S('cinema', 'سينما', [lamp(1, 'برتقالي', [2, 1.25, .9], [.1, 0, 0], 4.8, '#ffc08e', .5), lamp(2, 'أزرق', [-2.1, 1.7, 1.1], [0, 0, 0], 2.6, '#5cbce0', 1.1)], 4, 4, 100, { color: '#ffd1a6', ground: '#4d7080' })];
+
+// اللي انحفظ من قبل ونُشر، بأرقامه نفسها
+const key = p => ({ id: 1, name: 'ضوء الظل الطويل', on: 1, color: '#fff5e6', pos: [-3.2, 1.15, 1.6], shadow: 1, where: 'all', full: 1, type: 'spot', power: p, aim: [-1.0712, .385, .5356], angle: 39, soft: 100, panel: 1, src: 1.65, blur: 30 }), fill = p => ({ id: 2, name: 'ضوء التعبئة', on: 1, color: '#e5efff', pos: [2.8, 2.2, 1.8], shadow: 0, where: 'all', full: 1, type: 'spot', power: p, aim: [1.0456, .8215, .6722], angle: 80, soft: 100, panel: 1, src: 2.8, blur: 16.2 }), right = p => ({ id: 3, name: 'لمبة اليمين', on: 1, color: '#ffe9cf', pos: [2.4, 1.5, 1.5], shadow: 0, where: 'all', type: 'spot', power: p, aim: [.5, .1, 0], angle: 45, soft: 100, panel: 1, blur: 8, key: 'right' });
+const P = (id, name, lights, power, ambient) => ({ id, name, past: 1, s: { lights, sky: { type: 'blender', power }, ambient, exposure: 100, master: 100, bounce: WARM } });
+export const PAST = [
+  P('p4', 'إضاءتك 25 ديسمبر', [key(54.53), fill(.507), { ...right(8.5), pos: [2.28, 1.5, -.27] }], 11, 6.18),
+  P('p3', 'لمبة اليمين القوية', [key(119.791), fill(1.114), right(20)], 11, 6.18),
+  P('p2', 'نصف الإضاءة', [key(119.791), fill(1.114)], 11, 6.18),
+  P('p1', 'أول إضاءة من بلندر', [key(239.583), fill(2.228)], 22, 12.35)];
