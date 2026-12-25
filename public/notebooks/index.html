@@ -73,8 +73,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=7';
 import {makeRack} from './lama_rack.js?v=7';
-import {makeTable} from './lama_table.js?v=2';
-import {makePad} from './lama_pad.js?v=1';
+import {makeTable} from './lama_table.js?v=3';
+import {makePad} from './lama_pad.js?v=2';
 import {makeMaker,loadMine} from './lama_make.js?v=24';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
@@ -221,7 +221,7 @@ knob.addEventListener('pointermove',e=>{ if(turnA===null)return; const a=angleOf
 for(const n of ['pointerup','pointercancel'])knob.addEventListener(n,()=>{ if(turnA===null)return; turnA=null; desk.settleT(spun) });
 knob.addEventListener('keydown',e=>{ const s={ArrowLeft:1,ArrowRight:-1}[e.key]; if(!s||!spun)return; e.preventDefault(); e.stopPropagation(); desk.turnT(spun,spun.box.rotation.y+s*Math.PI/12); desk.settleT(spun) });
 // الآيباد: الكاميرا تنزل على شاشته ثم تنفتح المكتبة بدقتها الكاملة
-function openPad(){ const t=desk.thing('ipad'); if(!t)return; focus=null; level=0; paged=false; rail.on=false; mode='table'; spin(null); Object.assign(want,{x:t.pos.x,y:0,z:t.pos.z,d:Math.max(.17/2/HALF(),.24/2/HALF()/C.aspect),tilt:0}); want.pt=0; look(0); keep(0); say(); try{sessionStorage.setItem('lama-room','1')}catch{} setTimeout(()=>{location.href='../ipad/'},still?0:620) }
+function openPad(){ const t=desk.thing('ipad'); if(!t)return; focus=null; level=0; paged=false; rail.on=false; mode='table'; spin(null); Object.assign(want,{x:t.pos.x,y:0,z:t.pos.z,d:Math.max(.24/2/HALF(),.17/2/HALF()/C.aspect),tilt:0}); want.pt=0; look(0); keep(0); say(); try{sessionStorage.setItem('lama-room','1')}catch{} setTimeout(()=>{location.href='../ipad/'},still?0:620) }
 function point(){ const e=hover; hover=null; if(act||wallOn())return; const h=hit(e); if(thing(e,h)){cv.style.cursor='grab';return} cv.style.cursor=h?(h.z==='medal'?'grab':h.z==='blue'?'move':h.z==='green'?'zoom-in':'pointer'):'grab' }
 // تقريب نحو المكان اللي تأشرين عليه: النقطة تحت المؤشر تبقى تحته
 function under(x,y){ E.set(want.pt-Math.PI/2,0,0); eye.set(0,0,want.d).applyQuaternion(TQ.setFromEuler(E)); eye.x+=want.x; eye.y+=want.y; eye.z+=want.z; const f=HALF(); dirV.set(((x-VP.x)/VP.w*2-1)*f*C.aspect,(1-(y-VP.y)/VP.h*2)*f,-1).applyQuaternion(WQ);
@@ -330,7 +330,7 @@ const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}),
 const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i],b.mt.leather)])), ...Object.fromEntries([['falcon','الصقر'],['knight','الفارس'],['horse','الخيل'],['palm','النخلة'],['swords','السيفين']].map(([k,n])=>['medal_'+k,mk('ميدالية '+n,own('medal:'+k),own('side:'+k),own('edge:'+k))])),
   pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
-const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.17,.0005,.13); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['typewriter','الآلة الكاتبة'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
+const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.19,.0005,.145); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['typewriter','الآلة الكاتبة'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
