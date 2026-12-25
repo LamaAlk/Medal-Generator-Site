@@ -1,7 +1,7 @@
 // القصاصات: ورق ملاحظات وملصقات وإطارات. إزالة خلفية، حافة ممزقة، حد أبيض، وفتحات الصور
 import { load } from './brush.js?v=1';
 import { LIB_SLIP, LIB_MAIL, LIB_CARD, LIB_FRAME, LIB_STICK } from './library.js?v=2';
-const mine = (L, name, g) => L.map(n => ({ id: n, name, src: `lib/${n}.png`, th: `lib/t/${n}.png`, g }));
+const mine = (L, name, g) => L.map(n => ({ id: n, name, src: `lib/${n}.png${/^x_N(1|3a|5)$/.test(n) ? '?v=2' : ''}`, th: `lib/t/${n}.png${/^x_N(1|3a|5)$/.test(n) ? '?v=2' : ''}`, g }));
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), cv = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const imgs = new Map(); export const img = src => { if (!imgs.has(src)) { if (imgs.size > 60) imgs.delete(imgs.keys().next().value); imgs.set(src, load(src)); } return imgs.get(src); };
@@ -81,7 +81,7 @@ export const STICKERS = [
   { id: 'l_tape4', name: 'لاصق مايل', src: 'lib/tape4.png', th: 'lib/t/tape4.png' },
   { id: 'l_tape5', name: 'لاصق طويل', src: 'lib/tape5.png', th: 'lib/t/tape5.png' },
   { id: 'l_tape3', name: 'لاصق قصير', src: 'lib/tape3.png', th: 'lib/t/tape3.png' },
-  ...[['falcon', 'الصقر', '0_m02'], ['knight', 'الفارس', '1_m02'], ['horse', 'الخيل', '2_m02'], ['palm2', 'نخلة خضراء', '3_m02'], ['palm', 'نخلة وسيفين', '3_m12']].map(([id, name, f]) => ({ id, name, src: `photo/${f}.png?v=3` })),
+  ...[['falcon', 'الصقر', '0_m02'], ['knight', 'الفارس', '1_m02'], ['horse', 'الخيل', '2_m02'], ['palm2', 'نخلة خضراء', '3_m02'], ['palm', 'نخلة وسيفين', '3_m12']].map(([id, name, f]) => ({ id, name, src: `photo/${f}.png?v=4` })),
   { id: 'seal', name: 'ختم شمع', r: 1, draw(g, w) { const q = rnd(4), c = w / 2, P = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = w * (.43 + q() * .055); P.push([c + Math.cos(a) * r, c + Math.sin(a) * r]); } const f = g.createRadialGradient(w * .36, w * .3, w * .04, c, c, w * .52); f.addColorStop(0, '#d0564a'); f.addColorStop(.5, '#8f2720'); f.addColorStop(1, '#5a120f'); g.fillStyle = f; g.beginPath(); P.forEach((p, i) => { const n = P[(i + 1) % 26]; g[i ? 'quadraticCurveTo' : 'moveTo'](...(i ? [...p, (p[0] + n[0]) / 2, (p[1] + n[1]) / 2] : [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2])); }); g.closePath(); g.fill(); g.lineWidth = w * .016; g.strokeStyle = '#4a0d0b99'; g.beginPath(); g.arc(c, c, w * .315, 0, 7); g.stroke(); g.strokeStyle = '#e58a7e77'; g.beginPath(); g.arc(c - w * .006, c - w * .009, w * .3, 0, 7); g.stroke(); g.font = `${w * .3}px "Lama Hand"`; g.textAlign = 'center'; g.fillStyle = '#4a0d0baa'; g.fillText('لمى', c + w * .01, c + w * .11); g.fillStyle = '#eba094cc'; g.fillText('لمى', c, c + w * .1); } },
   { id: 'tape1', name: 'شريط مخطط', r: .24, draw: tape('#d8b98a', (g, w, h) => { g.strokeStyle = '#a8713f'; g.lineWidth = h * .14; g.beginPath(); for (let x = -h; x < w + h; x += h * .42) { g.moveTo(x, h); g.lineTo(x + h, 0); } g.stroke(); }) },
   { id: 'tape2', name: 'شريط منقّط', r: .24, draw: tape('#d99a94', (g, w, h) => { g.fillStyle = '#fbf0e4'; for (let i = 0; i < 30; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc((i + (j % 2) / 2) * w / 24, h * (.2 + j * .3), h * .075, 0, 7); g.fill(); } }) },

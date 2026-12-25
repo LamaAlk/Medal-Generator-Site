@@ -1,5 +1,5 @@
 // إضافات الغلاف الخارجي: خياطة، زوايا، حزام وزينته، ميدالية، بوك مارك. المقاسات بالملم
-import { img, clearBack } from './cut.js?v=4';
+import { img, clearBack } from './cut.js?v=5';
 import { rawNo } from './plan.js?v=1';
 export const COVER = { x: .0242, y: -.0993, w: .1672, h: .2 };
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), cv = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }), W = COVER.w * 1000, H = COVER.h * 1000;

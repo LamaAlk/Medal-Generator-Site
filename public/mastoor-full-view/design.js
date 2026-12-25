@@ -1,8 +1,8 @@
 // لوحة التصميم: داخلي، خارجي، أدوات التحرير، ولكل قسم مكتبة أنماطه لحاله
 import { PENS, custom, toolsDB, register, loadBrushes, sample, readZip, load } from './brush.js?v=1';
-import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=4';
+import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=5';
 import { BOXES, SOCIAL, nextAsk, WEEKS, PARTS, WK, DIV, pageOf, rawOf, weekOf, FEEL, name, clock, newBox, drawBox } from './plan.js?v=1';
-import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=5';
+import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=6';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), esc = t => String(t).replace(/[<&"]/g, c => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[c]);
 const file2url = f => new Promise((r, j) => { const q = new FileReader(); q.onload = () => r(q.result); q.onerror = () => j(q.error); q.readAsDataURL(f); });
 const MAIN = { in: ['داخلي', { plan: 'المخطط', paper: 'الورق', rule: 'التسطير', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], out: ['خارجي', { cover: 'الغلاف', belt: 'الحزام', medal: 'الميدالية', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], tools: ['أدوات التحرير', { text: 'النص', pen: 'القلم', brush: 'فرش جديدة', lib: 'أنماطي' }] };
@@ -34,7 +34,7 @@ export async function makeDesign(A) {
 
   // ---------- داخلي ----------
   const cfg = () => insideOf(A.book.cfg), setIn = o => { A.setInside(o); };
-  const mini = (o, w = 150) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = Math.round(w * .8); const k = w / PW * 1.9; g.setTransform(k, 0, 0, k, -PW * k * .18, -260 * k); drawSheet(g, { ...o, lw: Math.max(.5, o.lw * 2) }, A.pageImg); return c; };
+  const mini = (o, w = 150) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = Math.round(w * .8); const k = w / PW * 1.9; g.setTransform(k, 0, 0, k, -PW * k * .18, -260 * k); drawSheet(g, { ...o, lw: Math.max(.5, o.lw * 2) }, A.pageImg, true); return c; };
   const boxPic = k => { const i = newBox(k), c = document.createElement('canvas'); c.width = 240; c.height = Math.round(240 * i.wh[1] / i.wh[0]); if (k === 'check') i.o.title = 'المهام'; const g = c.getContext('2d'); g.fillStyle = '#f3ead8'; g.fillRect(0, 0, 240, c.height); drawBox(g, i, 240, c.height); return c; };
   function plan(b) { const on = A.book.cfg.plan === 'month', at = on ? pageOf(A.rawNow()) : null, i = A.sel?.t === 'box' ? A.sel : A.has(pick) && pick?.t === 'box' ? pick : null; 
     if (i) { const o = i.o, n = el(`<div class="r"><span>العنوان</span><input class="nm" maxlength="30" value="${esc(o.head ?? o.title)}" aria-label="عنوان الحاوية"></div>`); n.querySelector('input').onchange = e => { A.mark(); o[o.head !== undefined ? 'head' : 'title'] = e.target.value; A.tick(i); }; b.append(h(BOXES[o.kind] ?? (o.kind === 'dash' ? 'لوحة الأسبوع' : 'غلاف الأسبوع'))); if (!['ask', 'pray', 'dash', 'cover'].includes(o.kind)) b.append(n); if (o.kind === 'tree') b.append(p('المسي أي مربع وتكتبين فيه. علامة + تفرّعه لأحسن وأسوأ احتمال، وعلامة − تطوي فروعه.')); b.append(sld('المقاس', i.k, .35, 1.5, .01, pct, v => { i.k = v; A.touch(i); }, () => A.commit()));

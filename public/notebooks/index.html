@@ -72,7 +72,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=7';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
 import {makeRack} from './lama_rack.js?v=4';
-import {makeMaker,loadMine} from './lama_make.js?v=8';
+import {makeMaker,loadMine} from './lama_make.js?v=9';
 import {makeBoard} from './lama_board.js?v=5';
 import {makeScreen} from './lama_screen.js?v=7';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -110,9 +110,9 @@ const TL=new THREE.TextureLoader(), grab1=async(f,n=3)=>{for(;;)try{return await
 tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(o.mir,2)}t.anisotropy=ANI;R.initTexture(t);tick();return t};
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
 const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.png'),tex(d+n+'_n.png',{c:0}),noR?null:tex(d+n+'_r.png',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
-const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
+const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,crocoIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
   Promise.all(['shader','croco','j1','ostrich'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'croco_in.png').then(t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(4,1.35);t.needsUpdate=true;return t}),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
 const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
@@ -120,7 +120,7 @@ const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSid
 const strap=std({map:sc,normalMap:sn,roughnessMap:sr}); 
 const books=M.books.map((spec,i)=>{
   const own={}, part=n=>own[n]??=PAP[n]??(n==='gold'?gold:n==='brass'?brass:n==='strap'?strap:n==='rope'?std({map:rc,normalMap:rn,normalScale:new THREE.Vector2(.45,.45),roughness:.85}):n.startsWith('medal:')?phys(MD[n.slice(6)]):n.startsWith('side:')?phys({map:MD[n.slice(5)].map,roughness:.9}):phys({color:n==='edge:palm'?col(.0136,.0042,.0018):col(.0347,.012,.0064),roughness:.9}));
-  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,normalMap:SK.ostrich.normalMap,roughness:.7}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
+  const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:ostrichIn,normalMap:SK.ostrich.normalMap,roughness:.7}:spec.skin==='croco'?{map:crocoIn,roughness:.8}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
