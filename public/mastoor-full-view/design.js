@@ -1,8 +1,8 @@
 // لوحة التصميم: داخلي، خارجي، أدوات التحرير، ولكل قسم مكتبة أنماطه لحاله
 import { PENS, custom, toolsDB, register, loadBrushes, sample, readZip, load } from './brush.js?v=1';
-import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=3';
+import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=4';
 import { BOXES, SOCIAL, nextAsk, WEEKS, PARTS, WK, DIV, pageOf, rawOf, weekOf, FEEL, name, clock, newBox, drawBox } from './plan.js?v=1';
-import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=4';
+import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=5';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), esc = t => String(t).replace(/[<&"]/g, c => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[c]);
 const file2url = f => new Promise((r, j) => { const q = new FileReader(); q.onload = () => r(q.result); q.onerror = () => j(q.error); q.readAsDataURL(f); });
 const MAIN = { in: ['داخلي', { plan: 'المخطط', paper: 'الورق', rule: 'التسطير', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], out: ['خارجي', { cover: 'الغلاف', belt: 'الحزام', medal: 'الميدالية', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], tools: ['أدوات التحرير', { text: 'النص', pen: 'القلم', brush: 'فرش جديدة', lib: 'أنماطي' }] };
@@ -56,10 +56,10 @@ export async function makeDesign(A) {
 
   // ---------- القصاصات ----------
   const chosen = k => { const i = A.sel ?? (A.has(pick) ? pick : null); return i?.t === 'cut' && i.o.kind === k ? i : null; };
-  async function addCut(kind, o, name, nth = 0) { try { const b = await build({ kind, ...o }), r = b.height / b.width, big = { slip: .07, stick: .036, frame: .078 }[kind], w = r > 1 ? big / Math.sqrt(r) : big, q = { kind, ...o }; if (kind === 'frame') q.slots = findSlots(b); const i = A.addItem({ t: 'cut', o: q, wh: [w, w * r], k: 1, r: kind === 'frame' ? 0 : (Math.random() - .5) * .12, ...(nth ? { nth } : {}) }); pick = i; slot = 0; if (kind === 'frame' && !q.slots.length) A.say('ما لقيت فتحة واضحة. أضيفيها بنفسك من «فتحة جديدة»'); body(); } catch (e) { console.warn(e); A.say('ما قدرت أقرأ الصورة'); } }
+  async function addCut(kind, o, name, nth = 0) { try { const b = await build({ kind, ...o }), r = b.height / b.width, big = { slip: .07, stick: .036, frame: .078 }[kind], w = r > 1 ? big / Math.sqrt(r) : big, q = { kind, ...o }; if (kind === 'frame') q.slots = findSlots(b); const many = q.slots?.length > 2 ? Math.min(1.75, .125 / w, .165 / (w * r)) : 1; const i = A.addItem({ t: 'cut', o: q, wh: [w * many, w * r * many], k: 1, r: kind === 'frame' ? 0 : (Math.random() - .5) * .12, ...(nth ? { nth } : {}) }); pick = i; slot = 0; if (kind === 'frame' && !q.slots.length) A.say('ما لقيت فتحة واضحة. أضيفيها بنفسك من «فتحة جديدة»'); body(); } catch (e) { console.warn(e); A.say('ما قدرت أقرأ الصورة'); } }
   const edit = (i, o) => { Object.assign(i.o, o); A.rebuild(i); };
   function cuts(b, kind) {
-    const pick1 = q => q.up ? up('image/*', async F => { let n = 0; for (const f of F) for (const src of await unpack(await file2url(f))) { await addCut(kind, { src }, 0, n++); } if (n > F.length) A.say(`انفصلت ${n} قطع`); }, true) : addCut(kind, { tpl: q.t.id }), mail = libOf(kind).filter(t => t.g === 'mail'), card = libOf(kind).filter(t => t.g === 'card'), T = t => ({ t, name: t.name, pic: thumb(kind, t) });
+    const pick1 = q => q.up ? up('image/*', async F => { let n = 0; for (const f of F) for (const src of await unpack(await file2url(f), kind === 'frame')) { await addCut(kind, { src }, 0, n++); } if (n > F.length) A.say(`انفصلت ${n} قطع`); }, true) : addCut(kind, { tpl: q.t.id }), mail = libOf(kind).filter(t => t.g === 'mail'), card = libOf(kind).filter(t => t.g === 'card'), T = t => ({ t, name: t.name, pic: thumb(kind, t) });
     if (mail.length) b.append(h('ملاحظات'));
     b.append(tiles([{ up: 1, name: 'من جهازك', pic: el('<svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>') }, ...libOf(kind).filter(t => !t.g).map(T)], pick1, 'lib four')); if (mail.length) b.append(h('على شكل بريد'), tiles(mail.map(T), pick1, 'lib four')); if (card.length) b.append(h('كرتون وملفات'), tiles(card.map(T), pick1, 'lib four'));
     const i = chosen(kind); if (!i) return b.append(p({ slip: 'اختاري ورقة وتنزل على الصفحة. نقرتين عليها تكتبين فوقها.', stick: 'اختاري ملصق وينزل على الصفحة، اسحبيه لمكانه.', frame: 'اختاري إطار، وبعدها المسي أي فتحة فيه وحطي صورتك.' }[kind]));
