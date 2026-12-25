@@ -2,6 +2,7 @@
 // الغلاف: شبكة واحدة ~2700 مضلع تنتقل بين أوضاع الفتح المأخوذة من بلندر.
 // الورق: كتلتان مسطحتان عليهما صورة حواف الورق، والورقة المقلوبة وحدها تنحني وقت الحركة ثم تختفي.
 import * as THREE from 'three';
+import { bump, calm, disksOf, body } from '../mastoor-full-view/bump.js?v=1';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => t * t * (3 - 2 * t);
@@ -127,7 +128,7 @@ export class Notebook {
   rig() {
     const mk = (parts, joint, max) => { const s = { parts: parts.map(([e, link]) => ({ e, link, p: e.g.attributes.position.array.slice(), n: e.g.attributes.normal.array.slice() })), max, a: 0, v: 0, b: 0, w: 0, tilt: 0, hold: null, on: false }; const V = r => { const o = []; for (const q of s.parts) if (r(q)) for (let i = 0; i < q.p.length; i += 3) o.push([q.p[i], q.p[i + 1], q.p[i + 2]]); return o; }, mean = L => [0, 1, 2].map(c => L.reduce((t, v) => t + v[c], 0) / L.length);
       const T = V(q => joint ? q.link === 1 : true), z0 = Math.min(...T.map(v => v[2])); s.A = mean(T.filter(v => v[2] < z0 + .004)); s.J = joint ? mean(V(q => q.e.name.includes('rivet'))) : s.A;
-      const B = V(q => q.link === 2), step = Math.max(1, Math.floor(B.length / 90)); s.probe = B.filter((_, i) => i % step === 0).map(v => [...v, v[1] - this.top(v[0], v[2])]); for (const q of s.parts) q.e.mesh.userData.swing = s; return s; };
+      const B = V(q => q.link === 2), step = Math.max(1, Math.floor(B.length / 90)); s.probe = B.filter((_, i) => i % step === 0).map(v => [...v, v[1] - this.top(v[0], v[2])]); for (const q of s.parts) q.e.mesh.userData.swing = s; if (joint) { const r = s.probe.map(p => [p[0], p[2], .0045]), L = []; for (const d of r) if (!L.some(q => Math.hypot(q[0] - d[0], q[1] - d[1]) < .0065)) L.push(d); s.disks = L; body(s); } return s; };
     const of = t => this.bound.filter(e => e.name.includes(t)), m = of('BM_q1').filter(e => !e.name.includes('chain')); this.swings = [];
     if (m.length) this.swings.push(mk(m.map(e => [e, e.name.includes('strap') ? 1 : 2]), true, 1.15));
     for (const n of ['Charm_palm', 'Charm_swords']) { const c = of(n); if (c.length) this.swings.push(mk(c.map(e => [e, 2]), false, .16)); }      // مربوطة بالخيط من الطرفين: تهتز بس
@@ -143,16 +144,16 @@ export class Notebook {
       if (still) { s.a = s.hold ?? 0; s.b = s.v = s.w = 0; } else for (let k = 0; k < 4; k++) { const h = dt / 4, v0 = s.v;
         s.v += (s.hold !== null ? (s.hold - s.a) * 900 - s.v * 55 : -s.a * 120 - s.v * 2.6) * h; s.a += s.v * h; if (Math.abs(s.a) > s.max) { s.a = Math.sign(s.a) * s.max; s.v *= -.35; }
         if (s.parts[0] && s.J !== s.A) { s.w += (-s.b * 210 - s.w * 5.5) * h - (s.v - v0) * .55; s.b += s.w * h; s.b = clamp(s.b, -.7, .7); } }
-      if (s.hold === null && Math.abs(s.a) + Math.abs(s.b) < .0012 && Math.abs(s.v) + Math.abs(s.w) < .012) { s.a = s.b = s.v = s.w = s.tilt = 0; s.on = false; }
+      if (s.hold === null && calm(s, dt)) { s.v = s.w = 0; s.on = false; } else if (s.hold === null && Math.abs(s.a) + Math.abs(s.b) < .0012 && Math.abs(s.v) + Math.abs(s.w) < .012) { s.a = s.b = s.v = s.w = s.tilt = 0; s.on = false; }
       const [ax, , az] = s.A, ca = Math.cos(s.a), sa = Math.sin(s.a), [jx, , jz] = s.J, dx = jx - ax, dz = jz - az, Jx = ax + dx * ca + dz * sa, Jz = az - dx * sa + dz * ca, cb = Math.cos(s.a + s.b), sb = Math.sin(s.a + s.b);
       const at = (link, x, z) => link === 1 ? [ax + (x - ax) * ca + (z - az) * sa, az - (x - ax) * sa + (z - az) * ca] : [Jx + (x - jx) * cb + (z - jz) * sb, Jz - (x - jx) * sb + (z - jz) * cb];
       let need = 0; if (s.on || s.hold !== null) for (const [x, y, z, c] of s.probe) { const [X, Z] = at(2, x, z), r = Math.hypot(X - ax, Z - az); if (r > .012) need = Math.max(need, (this.top(X, Z) + c - y) / r); } need += Math.min(.07, Math.abs(s.a) * .09) + (s.hold !== null ? .03 : 0); s.tilt = s.on || s.hold !== null ? Math.max(need, s.tilt + (need - s.tilt) * (1 - Math.exp(-dt * 12))) : 0;
       for (const q of s.parts) { const p = q.e.g.attributes.position.array, n = q.e.g.attributes.normal.array, c = q.link === 1 ? ca : cb, d = q.link === 1 ? sa : sb;
         for (let i = 0; i < p.length; i += 3) { const [X, Z] = at(q.link, q.p[i], q.p[i + 2]); p[i] = X; p[i + 1] = q.p[i + 1] + s.tilt * Math.hypot(X - ax, Z - az); p[i + 2] = Z; n[i] = q.n[i] * c + q.n[i + 2] * d; n[i + 1] = q.n[i + 1]; n[i + 2] = -q.n[i] * d + q.n[i + 2] * c; }
         q.e.g.attributes.position.needsUpdate = q.e.g.attributes.normal.needsUpdate = true; q.e.g.computeBoundingSphere(); }
-    } return busy;
+    } if (busy) bump(this.swings, dt); return busy;
   }
-  get wagSig() { return this.swings.map(s => s.on || s.hold !== null ? s.a.toFixed(4) + s.b.toFixed(4) + s.tilt.toFixed(4) : '').join(); }
+  get wagSig() { return (this.charmN ?? 0) + this.swings.map(s => s.on || s.hold !== null || s.a ? s.a.toFixed(4) + s.b.toFixed(4) + s.tilt.toFixed(4) : '').join(); }
   // سماكة كل كتلة على قد عدد الأوراق اللي فيها
   paper() {
     const { nx, ny } = this.M.pages, half = nx * ny * 3, G = this.G, k = clamp((this.t - .8) / .2); this.V = G.slice();

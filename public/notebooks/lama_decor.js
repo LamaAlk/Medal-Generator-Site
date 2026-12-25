@@ -1,6 +1,6 @@
 // زينة المكتب: آلة كاتبة وهاتف وأباجورة. ملفات لمى الأصلية كما هي، والأباجورة تشتغل بلمسة وقوتها بضغطة مطوّلة
 import * as THREE from 'three';
-import { loadGLB, gloss } from './lama_glb.js?v=1';
+import { loadGLB, gloss } from './lama_glb.js?v=2';
 
 const KEY = 'lama-lamp', FULL = 1.35, WARM = 0xffbf82;
 //            الملف          x      z      دوران

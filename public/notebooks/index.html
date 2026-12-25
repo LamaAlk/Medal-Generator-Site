@@ -65,13 +65,13 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js?v=7';
+import {loadBooks,Notebook} from './lama_books.js?v=8';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
 import {makeRack} from './lama_rack.js?v=6';
-import {makeMaker,loadMine} from './lama_make.js?v=16';
+import {makeMaker,loadMine} from './lama_make.js?v=17';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=8';
-import {loadDecor,makeLamp} from './lama_decor.js?v=1';
+import {loadDecor,makeLamp} from './lama_decor.js?v=2';
 import {makeScreen} from './lama_screen.js?v=9';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -112,14 +112,14 @@ const bring=t=>t.userData.p??=(async()=>{all++;for(let n=3;;)try{const r=await f
 const unload=t=>{t.dispose();if(t.userData.src){t.image?.close?.();t.image=null;t.userData.p=null}};
 const texOf=o=>{const T=new Set();o.traverse(k=>{for(const m of [k.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture)T.add(v)});return T};
 const waiting=b=>[...texOf(b.group)].filter(t=>t.userData.src&&!t.image), load=b=>Promise.all(waiting(b).map(bring));
-const wake=b=>{ maker.wear(b).catch(e=>{b.kitKey=null;console.warn(e)}); if(!waiting(b).length)return; b.group.visible=false; const n=b.wk=(b.wk??0)+1; load(b).then(()=>{ if(b.wk!==n||b.dead||rack.has(b.i))return; b.group.visible=b.shown??true; if(!still)b.hop=1; room(); say() }).catch(e=>console.error(e)) };
+const wake=b=>{ maker.wear(b).catch(e=>{b.kitKey=null;console.warn(e)}); maker.hang(b).catch(e=>console.warn(e)); if(!waiting(b).length)return; b.group.visible=false; const n=b.wk=(b.wk??0)+1; load(b).then(()=>{ if(b.wk!==n||b.dead||rack.has(b.i))return; b.group.visible=b.shown??true; if(!still)b.hop=1; room(); say() }).catch(e=>console.error(e)) };
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
 const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.png'),normalMap=lazy(d+n+'_n.png',{c:0}),r=noR?null:lazy(d+n+'_r.png',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN]=await Promise.all([
   ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
-const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.png'), stoneN=lazy(B+'stone_n.png',{c:0}), crocoIn=lazy(B+'croco_in.png'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.png',{wrap:1,c:k==='c'?1:0}));
-crocoIn.wrapS=crocoIn.wrapT=THREE.MirroredRepeatWrapping; crocoIn.repeat.set(4,1.35);
+const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.png',{wrap:1}), stoneN=lazy(B+'stone_n.png',{c:0,wrap:1}), crocoIn=lazy(B+'croco_in.png'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.png',{wrap:1,c:k==='c'?1:0}));
+stoneIn.repeat.set(10,10); stoneN.repeat.set(10,10); crocoIn.wrapS=crocoIn.wrapT=THREE.MirroredRepeatWrapping; crocoIn.repeat.set(4,1.35);
 const col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
@@ -278,7 +278,7 @@ function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; O
 function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
 // ---------- مخصّص الدفتر ----------
 let hid=[], refit=()=>{};
-const maker=makeMaker({table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('wall'),refit:()=>refit(),rack:()=>rack,focus:()=>focus,
+const maker=makeMaker({env,table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('wall'),refit:()=>refit(),rack:()=>rack,focus:()=>focus,
   enter(b){ rack.peek(false); focus=null; level=0; paged=false; rail.on=false; mode='table'; act=null; held.clear(); mapOn=false; b.pos.copy(b.home); b.to.copy(b.home); b.group.position.copy(b.home); last=b; hid=books.filter(x=>x!==b&&x.group.visible); for(const x of hid)x.group.visible=false; say() },
   leave(b){ for(const x of hid)x.group.visible=!x.dead&&!rack.has(x.i); hid=[]; refit(); focus=null; if(b.dead)go('table'); else{ last=b; room(); aimAt(b) } },
   load, wake, added(b){ rack.only(b.i); dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
@@ -288,7 +288,7 @@ const makeCover=(b,i)=>{ const e=document.createElement('button'); e.className='
 // ---------- رف الدفاتر: خارج المشهد ----------
 function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('table')}} b.want=0; b.open=0; b.hold=null; b.carry=0; b.hop=0; b.pose(0); b.tick(0); b.pos.copy(b.home); if(last===b)last=null; if(shown===b)shown=null }
   b.group.visible=(b.shown??true)&&!v; covers[b.i].hidden=v;
-  if(v){ const keepT=new Set(); for(const o of S.children)if(o.visible)for(const t of texOf(o))keepT.add(t); for(const t of texOf(b.group))if(!keepT.has(t))unload(t) }      // تطلع خاماته من ذاكرة الكرت، وترجع معه
+  if(v)maker.hang(b); if(v){ const keepT=new Set(); for(const o of S.children)if(o.visible)for(const t of texOf(o))keepT.add(t); for(const t of texOf(b.group))if(!keepT.has(t))unload(t) }      // تطلع خاماته من ذاكرة الكرت، وترجع معه
   else { b.group.position.copy(b.home); if(!still)b.hop=1; last=b; wake(b) } room(); say() }
 const rack=makeRack({books,names:NAMES,before:shelf,put:putAway,back:b=>{focus=null;go('table')}});
 const stopNow=()=>wallOn()?(paged?3:-1):level?-1:paged?2-panel:-1;
