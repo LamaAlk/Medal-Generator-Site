@@ -1,7 +1,7 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
 import { Notebook } from './lama_books.js?v=7';
-import { holed } from './lama_flat.js?v=1';
+import { holed } from './lama_flat.js?v=2';
 import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=7';
 import { pageBoxes, drawBox, weekStats, pageNo, whereText, DIV, RIB, LAST } from '../mastoor-full-view/plan.js?v=1';
 import { COVER, markSpread } from '../mastoor-full-view/out.js?v=5';
@@ -185,7 +185,7 @@ export function makeMaker(o) {
     const stub = { rec, tx: new Map(), page: 2, flips: [] }; const mt = matsOf(stub), q = specOf(rec.cfg, null); mt.show = null; const b = new Notebook(q.M, q.spec, mt); Object.assign(b, { rec, id: rec.id, tx: stub.tx, pm: stub.pm, mt, own: {}, page: 2, num0: 3, flapped: !!rec.cfg.flap }); b.show = show; b.paper(); tag(b);
     const n = books.length, used = new Set(books.filter(x => x.rec && !x.dead).map(x => x.slot)), slot = [0, 1, 2].find(i => !used.has(i)) ?? 0; b.slot = slot; b.i = n; b.home = V(HOMES[slot][0], 0, HOMES[slot][1]); b.pos = b.home.clone(); b.to = b.home.clone(); b.group.position.copy(b.home); b.open = 0; b.want = 0; b.hold = null; b.carry = 0; S.add(b.group); books.push(b); NAMES[n] = rec.name; b.thumb = rec.thumb ? URL.createObjectURL(rec.thumb) : 'books/start_4.png'; if (rec.cfg.cover) pic(b, rec.cfg.cover); return b;
   }
-  function refresh(b) { const mt = matsOf(b), q = specOf(b.rec.cfg, coverMat(b)); b.flapped = !!b.rec.cfg.flap; b.mt = mt; b.rebuild(q.M, q.spec, mt); if (b.skinM) b.setShell(b.skinM, COVER, b.beltO); tag(b); show(b); rev++; }
+  function refresh(b) { const mt = matsOf(b), q = specOf(b.rec.cfg, coverMat(b)); b.flapped = !!b.rec.cfg.flap; b.mt = mt; b.rebuild(q.M, q.spec, mt); if (b.skinM) b.setShell(b.skinM, COVER, b.beltO); tag(b); show(b); o.wake(b); rev++; }
   const save = async b => { b.rec.at ??= Date.now(); try { await req('readwrite', s => s.put({ ...b.rec, cfg: JSON.parse(JSON.stringify(b.rec.cfg)) })); } catch (e) { console.warn('ما انحفظ', e); say('ما قدرت أحفظ على هذا الجهاز'); } };
 
   // ---------- صورة الدفتر بخلفية شفافة ----------
@@ -209,7 +209,7 @@ export function makeMaker(o) {
     const sw = b.swings.map(s => ({ A: s.A, J: s.J, max: s.max, joint: s.J !== s.A, parts: [2, 1].map(link => { const L = s.parts.filter(q => q.link === link).map(q => q.e.mesh); if (!L.length) return null; const c = photo(b, 'medal', L), B = box(c); if (!B) return null; const r = canvas(B[2], B[3]); r.getContext('2d').drawImage(c, -B[0], -B[1]); return { link, x: .0995 - .15 + B[0] / 8400, z: -.0065 - .14 + B[1] / 8400, w: B[2] / 8400, h: B[3] / 8400, img: r }; }).filter(Boolean) })).filter(s => s.parts.length);
     const mask = photo(b, 'mask'), mx = mask.getContext('2d'); mx.globalCompositeOperation = 'source-in'; mx.fillRect(0, 0, mask.width, mask.height); return { open: photo(b), closed: photo(b, 'closed'), mask, sw }; }
   const keep = async b => { const png = c => new Promise(r => c.toBlob(r, 'image/png')), d = { ...shots(b), table: photo(b, 'table') }; for (const k of ['open', 'closed', 'mask', 'table']) d[k] = await png(d[k]); for (const s of d.sw) for (const q of s.parts) q.img = await png(q.img); await pagesDB('readwrite', s => s.put(d, 'photo5:' + b.id)); };
-  async function photos() { try { const keys = await pagesDB('readonly', s => s.getAllKeys()); for (const b of live()) if (!keys.includes('photo5:' + b.id)) await keep(b); } catch (e) { console.warn(e); } }
+  async function photos() { try { const keys = await pagesDB('readonly', s => s.getAllKeys()); for (const b of live()) if (!keys.includes('photo5:' + b.id)) { await o.load(b); await keep(b); } } catch (e) { console.warn(e); } }
   const crop = cn => { const g = cn.getContext('2d'), d = g.getImageData(0, 0, cn.width, cn.height).data; let a = 1e9, b = -1, c = 1e9, e = -1; for (let y = 0; y < cn.height; y++) for (let x = 0; x < cn.width; x++) if (d[(y * cn.width + x) * 4 + 3] > 200) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); } if (b < 0) return cn; const r = canvas(b - a + 1, e - c + 1); r.getContext('2d').drawImage(cn, -a, -c); return r; };
 
   // ---------- الواجهة ----------

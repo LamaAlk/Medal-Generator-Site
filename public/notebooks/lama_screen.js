@@ -1,22 +1,11 @@
-// ستارة اللوحة البيضاء: تنسحب من خشب السبورة، طبقة فيكتور (مربعات · نقاط · سادة) ورسم بالقلم،
-// وحفظ اللوحات واستعادتها، وزر ملء الشاشة لكل عنصر
+// ستارة اللوحة البيضاء في الغرفة: تنسحب من خشب السبورة وتعرض رسمك، واللوحات المحفوظة. الرسم نفسه في «مسطور فل فيو»
 import * as THREE from 'three';
 import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const INKS = ['#1c1c1e', '#d33a2c', '#1f63c6', '#2f8a4a'];
 const I = {
-  grid: 'M4 4h16v16H4zM4 9.33h16M4 14.66h16M9.33 4v16M14.66 4v16',
-  dots: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',
-  none: '',
   full: 'M14 4h6v6M20 4L4 20M10 20H4v-6',
-  back: 'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',
-  saves: 'M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6',
-  er: 'M7 20h12M4 15l9-10 7 7-7 8H9z',
-  undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
-  clear: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
-  up: 'M12 20V6M6 12l6-6 6 6',
-  close: 'M6 6l12 12M18 6L6 18'
+  saves: 'M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6'
 };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -28,16 +17,6 @@ const CSS = `
 #ln .pt{position:fixed;width:38px;height:38px;padding:0;border-radius:50%;background:#1d130cb8;color:#f6ead6;transform:translate(-50%,-50%)}
 #ln .pt:hover{background:#4a3322}
 #ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}
-#ln .pat{position:fixed;width:44px;height:44px;padding:0;border-radius:50%;background:#e9e7e2;color:#333;transform:translate(-50%,-50%)}
-#ln .pat[data-p=dots] svg{stroke-width:2.8}
-#ln .pat[aria-pressed=true]{background:#2a1a10;color:#fff}
-#ln #ln-pct{position:fixed;width:58px;height:58px;padding:0;border-radius:50%;background:conic-gradient(#2a1a10 var(--p),#cfcac1 0);color:#2a1a10;font-size:14px;font-weight:600;transform:translate(-50%,-50%);cursor:ew-resize;touch-action:none;isolation:isolate}#ln #ln-pct:before{content:"";position:absolute;inset:5px;border-radius:50%;background:#e9e7e2;z-index:-1}
-#ln-bar{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:28px;background:#efede8;pointer-events:auto;direction:rtl}
-#ln-bar button{width:42px;height:42px;padding:0;border-radius:50%;background:none;color:#222}
-#ln-bar button:hover{background:#dedbd4}
-#ln-bar button[aria-pressed=true]{background:#2a1a10;color:#fff}
-#ln-bar i{display:block;width:22px;height:22px;margin:auto;border-radius:50%}
-#ln-bar [data-c][aria-pressed=true]{background:#d8d4cc}
 #ln-box{position:fixed;inset:0;display:grid;place-items:center;background:#0009;pointer-events:auto}
 #ln-box>div{width:min(860px,94vw);max-height:94vh;padding:16px;border-radius:24px;background:#241910;color:#f6ead6;display:flex;flex-direction:column;gap:12px}
 #ln-box header{display:flex;gap:8px;align-items:center}
@@ -52,14 +31,13 @@ const CSS = `
 #ln-grid .del{position:absolute;top:6px;left:6px;min-width:32px;height:32px;padding:0 8px;border-radius:16px;background:#1d130cd9;color:#fff}
 #ln-box footer{display:flex;gap:10px;justify-content:center;align-items:center}
 @media(max-width:600px){#ln-grid{grid-template-columns:repeat(2,1fr)}}
-body.ln-down #giz,body.ln-down #pad,body.ln-down #map,body.ln-down #open-studio,body.ln-down #where,body.ln-down #read,body.ln-down #bd-bar,body.ln-down #bd-marks{display:none}
 `;
 
 export function makeScreen(o) {
   const { S, C, R, cv, VP, books, still, std } = o;
   const X0 = .157, W = .69, TOP = .604, H = .428, Z = -.2446, LIP = .6023, COLS = 3, PER = 6;
   R.localClippingEnabled = true;
-  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004), new THREE.Plane(new THREE.Vector3(1, 0, 0), -X0 + .0005), new THREE.Plane(new THREE.Vector3(-1, 0, 0), X0 + W + .0005)], view = o.view;      // الرسم اللي يطلع برا القماش ما يبان بالغرفة
+  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004), new THREE.Plane(new THREE.Vector3(1, 0, 0), -X0 + .0005), new THREE.Plane(new THREE.Vector3(-1, 0, 0), X0 + W + .0005)];      // الرسم اللي يطلع برا القماش ما يبان بالغرفة
   const lit = (color, extra) => std({ color, roughness: .95, side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: true, ...extra });      // قماش وحبر يستقبلون الضوء والظل
 
   // ---------- راس الستارة: صندوق خشبي بكورنيش مقعّر وحبّة سفلية، والقماش ينزل من فتحة تحته (على طراز علب خرائط المدارس القديمة) ----------
@@ -102,10 +80,9 @@ export function makeScreen(o) {
   layer.add(patterns.grid, patterns.dots);
   const inkG = new THREE.Group(); layer.add(inkG);
 
-  let pat = 'none', strokes = [], hist = [], rev = 0, size = 100, sized = 100, p = 0, goal = 0, act = null, ink = INKS[0], erase = false;
+  let pat = 'none', strokes = [], rev = 0, size = 100, sized = 100, p = 0, goal = 0, act = null;
   const dirty = () => { rev++; };
-  const applyPat = () => { patterns.grid.visible = pat === 'grid'; patterns.dots.visible = pat === 'dots'; for (const b of el.querySelectorAll('.pat')) b.setAttribute('aria-pressed', b.dataset.p === pat); if (sized !== size) { sized = size; for (const k in geo) { const m = merged(geo[k](size / 100), 0); m.material.dispose(); patterns[k].geometry.dispose(); patterns[k].geometry = m.geometry; } } const z = $('#ln-pct'); z.textContent = size + '%'; z.setAttribute('aria-valuenow', size); z.style.setProperty('--p', (size - 25) / 3.75 + '%'); dirty(); };
-  const resize = v => { size = Math.round(clamp(v, 25, 400) / 5) * 5; applyPat(); };
+  const applyPat = () => { patterns.grid.visible = pat === 'grid'; patterns.dots.visible = pat === 'dots'; if (sized !== size) { sized = size; for (const k in geo) { const m = merged(geo[k](size / 100), 0); m.material.dispose(); patterns[k].geometry.dispose(); patterns[k].geometry = m.geometry; } } dirty(); };
   // لوحات انحفظت على مقاس الستارة القديم: تنتقل بنفس النسب بدون تمطيط
   const fresh = d => { if (!d.g) for (const s of d.strokes ?? []) s.p = s.p.map(([u, v]) => [+(.5 + (u - .5) * .704 * (H / .448) / W).toFixed(4), v]); return d; };
   const world = ([u, v]) => [X0 + u * W, TOP - v * H];
@@ -122,35 +99,14 @@ export function makeScreen(o) {
   let dbP = null; const DB = () => dbP ??= new Promise((r, j) => { const q = indexedDB.open('lama-screen', 1); q.onupgradeneeded = () => { q.result.createObjectStore('cur'); q.result.createObjectStore('saves', { keyPath: 'id' }); }; q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
   const req = async (store, mode, fn) => { const d = await DB(); return new Promise((r, j) => { const t = d.transaction(store, mode), q = fn(t.objectStore(store)); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => j(t.error); }); };
   const keepCur = () => req('cur', 'readwrite', s => s.put({ g: 2, pat, size, strokes }, 'screen')).catch(() => {});
-  const mark = () => { hist.push(JSON.stringify(strokes)); if (hist.length > 60) hist.shift(); };
 
   // ---------- الواجهة ----------
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div'); el.id = 'ln';
-  el.innerHTML = ['grid', 'dots', 'none'].map((k, i) => `<button class="pat" data-p="${k}" title="${['مربعات', 'نقاط', 'سادة'][i]}" aria-label="${['مربعات', 'نقاط', 'سادة'][i]}" aria-pressed="false" hidden>${svg(I[k])}</button>`).join('') + `<button id="ln-pct" role="slider" aria-label="حجم النقاط" aria-valuemin="25" aria-valuemax="400" title="اسحبي يمين أو يسار لتكبير وتصغير النقاط · نقرتين ترجعها 100%" hidden></button>` +
-    `<button class="pt fs" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt fs" id="ln-wall" title="ملء الشاشة" aria-label="ملء الشاشة بالسبورة" hidden></button>` +
-    `<div id="ln-bar" role="group" aria-label="أدوات اللوحة البيضاء" hidden>${INKS.map(c => `<button data-c="${c}" aria-label="قلم"><i style="background:${c}"></i></button>`).join('')}<button data-a="er" title="ممحاة" aria-label="ممحاة">${svg(I.er)}</button><button data-a="un" title="تراجع" aria-label="تراجع">${svg(I.undo)}</button><button data-a="cl" title="مسح الكل" aria-label="مسح الكل">${svg(I.clear)}</button><button data-a="up" title="رفع الستارة" aria-label="رفع الستارة">${svg(I.up)}</button></div><div id="ln-box" role="dialog" aria-label="اللوحات المحفوظة" hidden></div>`;
+  el.innerHTML = `<button class="pt fs" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt fs" id="ln-wall" title="تحرير السبورة" aria-label="تحرير السبورة" hidden>${svg(I.full)}</button><div id="ln-box" role="dialog" aria-modal="true" aria-label="اللوحات المحفوظة" hidden></div>`;
   document.body.append(el);
-  const $ = s => el.querySelector(s), bar = $('#ln-bar'), box = $('#ln-box');
-  const tools = () => { for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.c ? !erase && b.dataset.c === ink : b.dataset.a === 'er' && erase); };
-  bar.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-    if (b.dataset.c) { ink = b.dataset.c; erase = false; }
-    if (a === 'er') erase = !erase;
-    if (a === 'un' && hist.length) { strokes = JSON.parse(hist.pop()); rebuild(); keepCur(); }
-    if (a === 'cl' && strokes.length) { mark(); strokes = []; rebuild(); keepCur(); }
-    if (a === 'up') goal = 0;
-    tools();
-  };
-  for (const b of el.querySelectorAll('.pat')) b.onclick = () => { pat = b.dataset.p; applyPat(); keepCur(); };
-
-  // دائرة النسبة: سحب، عجلة، أسهم، ونقرتين ترجع 100%
-  { const z = $('#ln-pct'); let g = null;
-    z.onpointerdown = e => { z.setPointerCapture(e.pointerId); g = { x: e.clientX, y: e.clientY, s: size }; }; z.onpointermove = e => { if (g) resize(g.s * Math.exp((e.clientX - g.x - e.clientY + g.y) / 130)); }; z.onpointerup = z.onpointercancel = () => { if (g) { g = null; keepCur(); } };
-    z.ondblclick = () => { resize(100); keepCur(); }; z.onwheel = e => { e.preventDefault(); e.stopPropagation(); resize(size + (e.deltaY < 0 ? 10 : -10)); keepCur(); };
-    z.onkeydown = e => { const d = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[e.key]; if (d) { eat(e); resize(size + d); keepCur(); } }; }
-  // ---------- ملء الشاشة ----------
-  $('#ln-wall').onclick = () => view ? o.edit(p > .5) : o.atWall() ? o.home() : o.wall();
+  const $ = s => el.querySelector(s), box = $('#ln-box');
+  $('#ln-wall').onclick = () => o.edit(p > .5);
 
   // ---------- الحفظ والاستعادة ----------
   let page = 0;
@@ -184,73 +140,55 @@ export function makeScreen(o) {
   }
   function restore(q) {
     box.hidden = true; if (!o.atWall()) o.wall();
-    if (q.kind === 'screen') { mark(); const d = fresh(structuredClone(q.data)); pat = d.pat; size = d.size ?? 100; strokes = d.strokes; applyPat(); rebuild(); keepCur(); goal = 1; }
+    if (q.kind === 'screen') { const d = fresh(structuredClone(q.data)); pat = d.pat; size = d.size ?? 100; strokes = d.strokes; applyPat(); rebuild(); keepCur(); goal = 1; }
     else { goal = 0; o.board().load(structuredClone(q.data)); }
   }
   $('#ln-saves').onclick = () => { page = 0; list(); };
   box.onclick = e => { if (e.target === box) box.hidden = true; };
 
-  // ---------- اللمس: السحب والرسم ----------
+  // ---------- اللمس: سحب اللوحة من حلقتها ----------
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -Z), hp = new THREE.Vector3();
   const at = e => { v2.set((e.clientX - VP.x) / VP.w * 2 - 1, 1 - (e.clientY - VP.y) / VP.h * 2); ray.setFromCamera(v2, C); return ray.ray.intersectPlane(plane, hp) ? { x: hp.x, y: hp.y } : null; };
-  const uv = q => [+clamp((q.x - X0) / W).toFixed(4), +clamp((TOP - q.y) / H).toFixed(4)];
   const hemY = () => TOP - p * H;
   const eat = e => { e.stopImmediatePropagation(); e.preventDefault(); };
-  function rub(q) { // الممحاة تشيل الخط كامل
-    const hit = s => { const P = s.p.map(world); return P.some(([x, y], k) => { const [bx, by] = P[k + 1] ?? [x, y], dx = bx - x, dy = by - y, t = clamp(((q.x - x) * dx + (q.y - y) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(q.x - x - dx * t, q.y - y - dy * t) < .008 + s.w / 2; }); };
-    const n = strokes.filter(s => !hit(s)); if (n.length !== strokes.length) { if (!act.marked) { mark(); act.marked = true; } strokes = n; rebuild(); }
-  }
   addEventListener('pointerdown', e => {
     if (e.target !== cv || !o.live()) return; const q = at(e); if (!q) return;
     const h = hemY(), onHem = Math.abs(q.x - (X0 + W / 2)) < W / 2 && q.y < h + .008 && q.y > h - (Math.abs(q.x - (X0 + W / 2)) < .045 ? .045 : p > .02 ? .016 : .006);
-    if ((view || p < .02) && !onHem) return;              // الستارة مرفوعة: السبورة تحتها تشتغل عادي
+    if (!onHem) return;
     eat(e); if (act) return; try { cv.setPointerCapture(e.pointerId); } catch {}
-    if (onHem) { act = { k: 'pull', id: e.pointerId, y: e.clientY, dy: q.y - h, was: goal, moved: false }; return; }
-    if (p < .999 || q.y < TOP - H || q.y > TOP || q.x < X0 || q.x > X0 + W) return;
-    if (erase) { act = { k: 'rub', id: e.pointerId }; rub(q); return; }
-    mark(); const s = { c: ink, w: .0024, p: [uv(q)] }; strokes.push(s); act = { k: 'ink', id: e.pointerId, s, m: strokeMesh(s, strokes.length - 1) }; inkG.add(act.m); dirty();
+    act = { id: e.pointerId, y: e.clientY, dy: q.y - h, was: goal, moved: false };
   }, true);
   addEventListener('pointermove', e => {
-    if (!act) { if (e.target === cv && o.live()) { const q = at(e), h = hemY(), tab = q && Math.abs(q.x - (X0 + W / 2)) < .045 && q.y < h + .008 && q.y > h - .045; if (tab || !view && p > .02) { cv.style.cursor = tab ? 'ns-resize' : 'crosshair'; eat(e); } } return; }
+    if (!act) { if (e.target === cv && o.live()) { const q = at(e), h = hemY(), tab = q && Math.abs(q.x - (X0 + W / 2)) < .045 && q.y < h + .008 && q.y > h - .045; if (tab) { cv.style.cursor = 'ns-resize'; eat(e); } } return; }
     if (e.pointerId !== act.id) return; eat(e); const q = at(e); if (!q) return;
-    if (act.k === 'pull') { if (Math.abs(e.clientY - act.y) > 6) act.moved = true; if (act.moved) { p = goal = clamp((TOP - (q.y - act.dy)) / H); dirty(); } return; }
-    if (act.k === 'rub') return rub(q);
-    const n = uv(q), l = act.s.p.at(-1); if (Math.hypot((n[0] - l[0]) * W, (n[1] - l[1]) * H) < .0012) return; act.s.p.push(n);
-    const at2 = inkG.children.indexOf(act.m); act.m.geometry.dispose(); act.m.material.dispose(); inkG.remove(act.m); act.m = strokeMesh(act.s, at2); inkG.add(act.m); dirty();
+    if (Math.abs(e.clientY - act.y) > 6) act.moved = true; if (act.moved) { p = goal = clamp((TOP - (q.y - act.dy)) / H); dirty(); }
   }, true);
   const up = e => {
     if (!act || e.pointerId !== act.id) return; eat(e); const a = act; act = null;
-    if (a.k === 'pull') goal = !a.moved ? (a.was > .5 ? 0 : 1) : a.was > .5 ? (p < .75 ? 0 : 1) : (p > .2 ? 1 : 0); else keepCur();
+    goal = !a.moved ? (a.was > .5 ? 0 : 1) : a.was > .5 ? (p < .75 ? 0 : 1) : (p > .2 ? 1 : 0);
   };
   addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
-  for (const t of ['wheel', 'contextmenu']) addEventListener(t, e => { if (e.target === cv && !view && o.live() && p > .02) eat(e); }, { capture: true, passive: false });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { eat(e); box.hidden = true; } else if (o.live() && p > .5) { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { eat(e); $('[data-a=un]').click(); } else if (e.key === 'Escape') { eat(e); goal = 0; } } }, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!box.hidden) { eat(e); box.hidden = true; } else if (o.live() && p > .5) { eat(e); goal = 0; } }, true);
 
   // ---------- كل إطار ----------
   const place = (b, x, y, show) => { b.hidden = !show; if (show) { b.style.left = x + 'px'; b.style.top = y + 'px'; } };
-  const icon = (b, on) => { if (b.dataset.on !== String(on)) { b.dataset.on = on; b.innerHTML = svg(on ? I.back : I.full); } };
   const seen = ([x, y, z]) => z < 1 && x > 20 && y > 20 && x < innerWidth - 20 && y < innerHeight - 20;
   let hung = -1, srev = 0;
   function tick(dt) {
-    if (!act || act.k !== 'pull') { const d = goal - p; if (d) { p = still || Math.abs(d) < .002 ? goal : p + d * (1 - Math.exp(-dt * 7)); dirty(); } }
+    if (!act) { const d = goal - p; if (d) { p = still || Math.abs(d) < .002 ? goal : p + d * (1 - Math.exp(-dt * 7)); dirty(); } }
     const vis = o.shown(), wall = o.atWall(), off = o.off(); root.visible = vis;
     if (hung !== p) { hung = p; hang(); srev++; } const cast = o.cast(); if (cloth.castShadow !== cast) { srev++; for (const m of [cloth, ...hem.children]) m.castShadow = cast; }
     cloth.visible = layer.visible = p > .002; layer.position.y = (1 - p) * H; hem.position.y = hemY();
     if (!wall && goal && !act) goal = 0;                  // تطلع من السبورة فترتفع الستارة
-    const down = !view && wall && p > .02; document.body.classList.toggle('ln-down', down && !off); el.style.display = off ? 'none' : '';
-    const full = !view && wall && p > .98;
-    const [ax, ay] = px(X0 + .032, TOP - .032, Z);
-    el.querySelectorAll('.pat').forEach((b, i) => place(b, ax + i * 52, ay, full));
-    place($('#ln-pct'), ax + 3 * 52 + 8, ay, full && pat !== 'none');
-    bar.hidden = !full;
+    el.style.display = off ? 'none' : '';
     const rail = px(X0 + W - .022, .6145, -.2385), show = vis && seen(rail);
     const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
     place($('#ln-saves'), rail[0] - sx, rail[1], show);
-    place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show); icon($('#ln-wall'), !view && wall);
+    place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show);
     if (off) box.hidden = true;
   }
 
-  const reload = () => req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && (view || !strokes.length)) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); if (strokes.some(s => s.b)) loadBrushes().then(rebuild); } applyPat(); }, () => applyPat()); reload(); if (view) { const b = $('#ln-wall'); b.title = 'تحرير السبورة'; b.setAttribute('aria-label', 'تحرير السبورة'); }
-  tools(); applyPat();
-  return { tick, reload, mats, resize, get size() { return size; }, get srev() { return srev; }, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
+  const reload = () => req('cur', 'readonly', s => s.get('screen')).then(d => { if (d) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); if (strokes.some(s => s.b)) loadBrushes().then(rebuild); } applyPat(); }, () => applyPat()); reload();
+  applyPat();
+  return { tick, reload, mats, get srev() { return srev; }, get rev() { return rev; }, get p() { return p; }, pull: v => { goal = v; } };
 }

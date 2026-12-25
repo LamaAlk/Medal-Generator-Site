@@ -17,7 +17,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1d130c;color:#f6ead6;
 #where button{width:56px;height:48px;border:0;border-radius:26px;background:none;color:inherit;cursor:pointer}#where button:hover{background:#f6ead629}#where button[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 #pad svg,#where svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #map{position:fixed;bottom:18px;left:18px;min-height:44px;padding:0 18px;border-radius:22px;background:#1d130c8c}
-#guide{position:fixed;left:18px;bottom:74px;z-index:5;width:min(330px,calc(100vw - 36px));padding:16px 18px 6px;border-radius:22px;background:#1d130cf2;color:#f6ead6;direction:rtl}body.editing #giz{display:none}body.editing #guide{left:auto;right:18px;bottom:auto;top:148px}@media(min-width:561px) and (max-width:1000px) and (orientation:portrait){body:not(.editing) #guide{bottom:276px}}#guide{pointer-events:none}#guide[hidden],.studio #guide,.bd-busy #guide{display:none}#guide p{display:grid;grid-template-columns:16px 1fr;column-gap:11px;margin:0 0 11px;font-size:14px;line-height:1.55}#guide i{width:16px;height:16px;border-radius:50%;margin-top:4px}#guide b{font-size:15px;font-weight:600}#guide span{grid-column:2;color:#dccbb2}
+#guide{position:fixed;left:18px;bottom:74px;z-index:5;width:min(330px,calc(100vw - 36px));padding:16px 18px 6px;border-radius:22px;background:#1d130cf2;color:#f6ead6;direction:rtl}body.editing #giz{display:none}body.editing #guide{left:auto;right:18px;bottom:auto;top:148px}@media(min-width:561px) and (max-width:1000px) and (orientation:portrait){body:not(.editing) #guide{bottom:276px}}#guide{pointer-events:none}#guide[hidden],.studio #guide{display:none}#guide p{display:grid;grid-template-columns:16px 1fr;column-gap:11px;margin:0 0 11px;font-size:14px;line-height:1.55}#guide i{width:16px;height:16px;border-radius:50%;margin-top:4px}#guide b{font-size:15px;font-weight:600}#guide span{grid-column:2;color:#dccbb2}
 #pad button:hover,#map:hover{background:#f6ead629}#pad button:active,#map[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 @media(max-width:560px){#giz svg{width:106px;height:106px}#where{left:18px;bottom:74px;transform:none}}
@@ -43,11 +43,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 .seg{display:flex;background:#3a2a1d;border-radius:19px}#studio .seg button{background:none}#studio .seg .on{background:#f6ead6}#studio .ck{background:none;padding:0 6px;color:inherit}#studio .ck.on{background:none;color:inherit}.ck i{display:inline-block;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 50%,#f6ead6 7px,#55432f 7.5px);margin-inline-end:8px;vertical-align:-5px}.ck.on i{background:radial-gradient(circle at 24px 50%,#10283f 7px,#9cc9ff 7.5px)}
 .react{display:grid;grid-template-columns:minmax(180px,1.15fr) minmax(90px,.6fr) minmax(250px,1.5fr);gap:14px;align-items:center}.react .grid{grid-template-columns:1fr!important}#curve{width:100%;max-height:230px;border-radius:12px;background:#170f09;touch-action:none;cursor:grab;direction:ltr}#ball{width:100%;max-width:190px;justify-self:center}
 @media(max-width:1100px){.react{grid-template-columns:1.2fr .8fr}.react .grid{grid-column:1/-1}}@media(max-width:560px){#where{max-width:calc(100vw - 210px)}#open-studio{top:128px}}
-#bd-marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#bd-marks path{fill:none;stroke:#3a2a1d;stroke-width:2.2;stroke-linecap:round}#bd-marks circle{fill:#3a2a1d}#bd:not(.on) #bd-marks,#bd:not(.on) #bd-bar{display:none}
-#bd-wheel{position:fixed;width:300px;height:300px;z-index:5;pointer-events:none;animation:bdw .17s cubic-bezier(.2,1.3,.5,1)}@keyframes bdw{from{transform:scale(.7);opacity:0}}.bd-busy #giz,.bd-busy #pad,.bd-busy #where,.bd-busy #map,.bd-busy #open-studio,.bd-busy #read,.bd-busy #live{display:none}@media(prefers-reduced-motion:reduce){#bd-wheel{animation:none}}#bd-wheel[hidden],#bd-bar[hidden],#bd-tip[hidden]{display:none}#bd-wheel svg{width:100%;height:100%;overflow:visible;touch-action:none}
-#bd-wheel .w{pointer-events:auto;cursor:pointer;outline:none}#bd-wheel .s{fill:#1d130cf0}#bd-wheel .w:hover .s,#bd-wheel .w:focus-visible .s{fill:#4a3322}#bd-wheel .w:hover .i{stroke:#ffb668}#bd-wheel .w:hover text{fill:#ffb668}#bd-wheel .i{fill:none;stroke:#f6ead6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#bd-wheel text{fill:#f6ead6;font:14px "IBM Plex Sans Arabic",Tahoma,sans-serif;text-anchor:middle;user-select:none;-webkit-user-select:none}#bd-wheel .arc circle{pointer-events:auto;cursor:pointer}#bd-wheel .arc circle:hover{r:15px}
-#bd-bar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:28px;background:#1d130ce6;z-index:4;max-width:calc(100vw - 20px)}#bd-bar i{width:30px;height:30px;border-radius:50%;cursor:pointer;flex:none}#bd-bar i.on{transform:scale(1.25)}#bd-bar button,#bd-tip button{font:inherit;color:inherit;border:0;background:none;min-height:42px;padding:0 14px;border-radius:21px;cursor:pointer;white-space:nowrap}#bd-bar button:hover,#bd-bar button.on{background:#4a3322}#bd-bar .ok{background:#f6ead6!important;color:#2a1a10}
-#bd-tip{position:fixed;top:18px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:22px;background:#1d130ce6;z-index:4}#bd-tip button{min-height:30px;color:#ffb668}#bd-in{position:fixed;top:40%;left:50%;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px;resize:none;pointer-events:none}
+#hold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style></head><body>
 <canvas id="view" aria-label="دفاتر لمى على الطاولة"></canvas>
 <div id="read"><b id="name"></b><span id="info"></span></div>
@@ -71,11 +67,11 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=7';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
-import {makeRack} from './lama_rack.js?v=4';
-import {makeMaker,loadMine} from './lama_make.js?v=12';
-import {makeFlat} from './lama_flat.js?v=1';
-import {makeBoard} from './lama_board.js?v=6';
-import {makeScreen} from './lama_screen.js?v=8';
+import {makeRack} from './lama_rack.js?v=5';
+import {makeMaker,loadMine} from './lama_make.js?v=13';
+import {makeFlat} from './lama_flat.js?v=2';
+import {makeBoard} from './lama_board.js?v=7';
+import {makeScreen} from './lama_screen.js?v=9';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
@@ -109,12 +105,20 @@ const C=new THREE.PerspectiveCamera(26,1,.02,6);
 let got=0, all=0, pct=0; const tick=()=>{got++;pct=Math.max(pct,Math.min(99,Math.round(got/Math.max(all,47)*100)));const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+pct+'%'};
 const TL=new THREE.TextureLoader(), grab1=async(f,n=3)=>{for(;;)try{return await TL.loadAsync(f)}catch(e){if(--n<1)throw new Error('ما تحمّلت الصورة '+f);await new Promise(r=>setTimeout(r,900))}},      // انقطاع لحظي في الشبكة ما يطيّح المشهد
 tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(o.mir,2)}t.anisotropy=ANI;R.initTexture(t);tick();return t};
+// خامة تتحمّل وقت الحاجة: الصورة الأصلية كما هي، تنفك خارج خيط الصفحة عشان ما تعلّق، وتتحرر إذا راح دفترها للرف
+const lazy=(f,o={})=>{const t=new THREE.Texture();if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;t.flipY=false;t.userData.src=f;return t};
+const bring=t=>t.userData.p??=(async()=>{all++;for(let n=3;;)try{const r=await fetch(t.userData.src);if(!r.ok)throw 0;t.image=await createImageBitmap(await r.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});break}catch{if(--n<1){t.userData.p=null;throw new Error('ما تحمّلت الصورة '+t.userData.src)}await new Promise(r=>setTimeout(r,900))}t.needsUpdate=true;R.initTexture(t);tick()})();
+const unload=t=>{t.dispose();if(t.userData.src){t.image?.close?.();t.image=null;t.userData.p=null}};
+const texOf=o=>{const T=new Set();o.traverse(k=>{for(const m of [k.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture)T.add(v)});return T};
+const waiting=b=>[...texOf(b.group)].filter(t=>t.userData.src&&!t.image), load=b=>Promise.all(waiting(b).map(bring));
+const wake=b=>{ if(!waiting(b).length)return; b.group.visible=false; const n=b.wk=(b.wk??0)+1; load(b).then(()=>{ if(b.wk!==n||b.dead||rack.has(b.i))return; b.group.visible=b.shown??true; if(!still)b.hop=1; room(); say() }).catch(e=>console.error(e)) };
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
-const M=await loadBooks(B), set=async(d,n,noR)=>{const [map,normalMap,r]=await Promise.all([tex(d+n+'_c.png'),tex(d+n+'_n.png',{c:0}),noR?null:tex(d+n+'_r.png',{c:0})]);return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
-const [skins,medals,page,edge,paper,polaroid,phototape,ostrichIn,crocoIn,sc,sn,sr,rc,rn,wood,woodN]=await Promise.all([
-  Promise.all(['shader','croco','j1','ostrich'].map(async s=>[s,await set(B,s,s==='j1')])), Promise.all(['falcon','knight','horse','palm','swords'].map(async s=>[s,await set(Q,s)])),
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'ostrich_in.png'),tex(B+'croco_in.png').then(t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(4,1.35);t.needsUpdate=true;return t}),tex(B+'strap_c.png',{wrap:1}),tex(B+'strap_n.png',{c:0,wrap:1}),tex(B+'strap_r.png',{c:0,wrap:1}),tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
-const SK=Object.fromEntries(skins), MD=Object.fromEntries(medals), col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
+const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.png'),normalMap=lazy(d+n+'_n.png',{c:0}),r=noR?null:lazy(d+n+'_r.png',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
+const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN]=await Promise.all([
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/':B)+f+'.png',{wrap:f==='edge'})), tex(B+'rope_c.png',{wrap:1}),tex(B+'rope_n.png',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
+const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), ostrichIn=lazy(B+'ostrich_in.png'), crocoIn=lazy(B+'croco_in.png'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.png',{wrap:1,c:k==='c'?1:0}));
+crocoIn.wrapS=crocoIn.wrapT=THREE.MirroredRepeatWrapping; crocoIn.repeat.set(4,1.35);
+const col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
 const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052,.055)}, RIM={j1:col(.0058,.0033,.0022),shader:col(.0093,.0044,.0036),croco:col(.0031,.0031,.0034),ostrich:col(.0461,.0199,.022)};
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
 const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.85}), PAP={paper:sheet(paper),polaroid:sheet(polaroid),phototape:sheet(phototape)};
@@ -137,7 +141,6 @@ const boardMesh=[];
 const [bc,bn,wc,wn,parts]=await Promise.all([tex('board/pressed_c.png',{wrap:1}),tex('board/pressed_n.png',{c:0,wrap:1}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
 for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
-$('wait').remove();
 // ---------- الكاميرا: نقطة نظر + دوران حول Y + ميلان حول X + بُعد ----------
 const base=books.slice(), ownRecs=loadMine();      // الخمسة الأصلية، ودفاتر المستخدم من جهازه
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -192,7 +195,7 @@ function edit(b){ if(level===4&&focus===b){ setOpen(b,false); focus=null; go('ta
 // التحرير صفحة مستقلة مسطّحة: «مسطور فل فيو». الغرفة للعرض فقط
 async function openFull(b,wh){ await maker.photos(); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
 async function comeBack(){ let r=null; try{r=JSON.parse(sessionStorage.getItem('lama-return'));sessionStorage.removeItem('lama-return')}catch{} if(!r)return; const b=books.find(q=>!q.dead&&maker.keyOf(q)===(r.make??r.book)); if(r.board){ focus=null; go('wall'); if(r.white)setTimeout(()=>curtain.pull(1),300) } else if(b){ if(rack.has(b.i))rack.set(b.i,false); if(r.make)return maker.enter(b,0); for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.paper(); if(r.closed)return aimAt(b); setOpen(b,true); paged=false; focus=b; level=3; frame(); say() } }
-addEventListener('pageshow',e=>{ if(e.persisted){ clock.getDelta(); maker.syncPages(); board.reload(); curtain.reload(); comeBack() } });
+addEventListener('pageshow',e=>{ if(e.persisted){ run=true; sigS=''; clock.getDelta(); maker.syncPages(); board.reload(); curtain.reload(); comeBack() } });
 function setOpen(b,o){ b.want=o?1:0; if(o)last=b; room(); if(level&&focus===b)frame(); say() }
 let last=null;
 const box=(b,p)=>b.want?[p.x-.175,p.x+.268,p.z-.11,p.z+.105]:[p.x+.012,p.x+.192,p.z-.118,p.z+.105];
@@ -236,7 +239,7 @@ const AX=[['X',V(1,0,0),'#ff4d43'],['Y',V(0,1,0),'#3ecf5f'],['Z',V(0,0,1),'#4a90
 const draw=(s,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);s.append(e);return e};
 const inView=v=>v.clone().applyQuaternion(TQ.copy(GQ).invert());           // المحور كما تراه الكاميرا الآن
 const BASIS=AX.map(([,v])=>{const u=V(v.y,v.z,v.x);return[u,v.clone().cross(u)]}), ringAt=(i,a)=>inView(BASIS[i][0].clone().multiplyScalar(Math.cos(a)).addScaledVector(BASIS[i][1],Math.sin(a)));
-function gizmos(){
+let gizS=''; function gizmos(){ const k=GQ.toArray().map(v=>v.toFixed(4)).join()+(grab?grab.g+grab.i:''); if(k===gizS)return; gizS=k;
   const m=$('gmove'), r=$('gturn'); m.replaceChildren(); r.replaceChildren();
   for(const [i,p] of AX.map(([,v],i)=>[i,inView(v)]).sort((a,b)=>Math.abs(b[1].x)+Math.abs(b[1].y)-Math.abs(a[1].x)-Math.abs(a[1].y))){ const [n,,c]=AX[i], x=p.x*RM, y=-p.y*RM, l=Math.hypot(x,y), on=grab?.g==='m'&&grab.i===i, w=on?4.6:3;
     if(l<9){ draw(m,'circle',{cx:0,cy:0,r:on?8.5:7,fill:c}); draw(m,'circle',{cx:0,cy:0,r:2.3,fill:'#1d130c'}); }      // المحور متجه لعينك مباشرة
@@ -276,16 +279,15 @@ let hid=[], refit=()=>{};
 const maker=makeMaker({table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('wall'),refit:()=>refit(),rack:()=>rack,focus:()=>focus,
   enter(b){ rack.peek(false); focus=null; level=0; paged=false; rail.on=false; mode='table'; act=null; held.clear(); mapOn=false; b.pos.copy(b.home); b.to.copy(b.home); b.group.position.copy(b.home); last=b; hid=books.filter(x=>x!==b&&x.group.visible); for(const x of hid)x.group.visible=false; say() },
   leave(b){ for(const x of hid)x.group.visible=!x.dead&&!rack.has(x.i); hid=[]; refit(); focus=null; if(b.dead)go('table'); else{ last=b; room(); aimAt(b) } },
-  added(b){ dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
+  load, wake, added(b){ dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
 for(const r of await ownRecs)maker.create(r);
 const shelf=document.createElement('div'); shelf.id='shelf'; shelf.setAttribute('role','group'); shelf.setAttribute('aria-label','مكتبة الدفاتر'); $('mk-new').before(shelf);
 const makeCover=(b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="${b.thumb??`books/cover_${i}.png`}" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e }, covers=books.map(makeCover);
 // ---------- رف الدفاتر: خارج المشهد ----------
-const texOf=o=>{const T=new Set();o.traverse(k=>{for(const m of [k.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture)T.add(v)});return T};
 function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('table')}} b.want=0; b.open=0; b.hold=null; b.carry=0; b.hop=0; b.pose(0); b.tick(0); b.pos.copy(b.home); if(last===b)last=null; if(shown===b)shown=null }
   b.group.visible=(b.shown??true)&&!v; covers[b.i].hidden=v;
-  if(v){ const keepT=new Set(); for(const o of S.children)if(o.visible)for(const t of texOf(o))keepT.add(t); for(const t of texOf(b.group))if(!keepT.has(t))t.dispose() }      // تطلع خاماته من ذاكرة الكرت، وترجع معه
-  else { for(const t of texOf(b.group))R.initTexture(t); b.group.position.copy(b.home); if(!still)b.hop=1; last=b } room(); say() }
+  if(v){ const keepT=new Set(); for(const o of S.children)if(o.visible)for(const t of texOf(o))keepT.add(t); for(const t of texOf(b.group))if(!keepT.has(t))unload(t) }      // تطلع خاماته من ذاكرة الكرت، وترجع معه
+  else { b.group.position.copy(b.home); if(!still)b.hop=1; last=b; wake(b) } room(); say() }
 const rack=makeRack({books,names:NAMES,before:shelf,put:putAway,back:b=>{focus=null;go('table')}});
 const stopNow=()=>wallOn()?(paged?3:-1):level?-1:paged?2-panel:-1;
 // ---------- خريطة المناطق ----------
@@ -311,13 +313,13 @@ const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
-const curtain=makeScreen({view:true,flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
+const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
   live:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},
-  shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return studio.on||!!ext||board.busy}catch{return true}},
+  shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return studio.on||!!ext}catch{return true}},
   atWall:()=>wallOn()&&rail.on, level:()=>level, focus:()=>focus?.i, wall:()=>go('wall'), home:()=>{focus=null;go('table')},
   });
 els.curtain=mk('الستارة البيضاء',...curtain.mats);
-const board=makeBoard({view:true,ani:ANI,S,C,cv,VP,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,brass,still,rect:{x:.15,y:.1591,w:.704,h:.4447},isOn:()=>false,cancel:()=>{act=null;ptr.clear()}});
+const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,still,rect:{x:.15,y:.1591,w:.704,h:.4447}});
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
@@ -335,15 +337,18 @@ function step(dt){ document.body.classList.toggle('editing',level===4&&!wallOn()
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
 }
-// يرسم فقط لما يتغير شي. لو الجهاز بطيء: الحركة بدقة الشاشة، وأول ما تثبت ترجع الدقة الكاملة
-const clock=new THREE.Clock(); const STRIPS=12; let run=true, slow=0, light=false, sigS='', sigV='', quiet=0;
+// يرسم فقط لما يتغير شي. وقت الحركة: ظل خفيف ودقة على قد الجهاز. وأول ما تثبت: الصورة الكاملة تنرسم شريحة شريحة من ورا، وتطلع مرة وحدة، وأي لمسة توقفها
+const clock=new THREE.Clock(); let run=false, heavy=false, STRIPS=12, motion=.8, slow=0, light=false, sigS='', sigV='', quiet=99;
 const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
-function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?.8*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
+function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?motion*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
+// يقيس كرت الشاشة مرة عند الفتح: الضعيف يتحرك بالخفيف من أول لمسة، والقوي بالجودة الكاملة دايم
+function gauge(){ const gl=R.getContext(), px=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); setRes(true); studio.render(true); done(); const t=performance.now(); studio.render(false); done(); const ms=performance.now()-t; heavy=ms>3; STRIPS=cl(Math.ceil(ms*18/12),12,40); motion=cl(.8*Math.sqrt(22/Math.max(ms,1)),.55,.8); if(!heavy)setRes(false) }
+const hold=document.createElement('canvas'); hold.id='hold'; hold.hidden=true; cv.after(hold);      // آخر صورة تبقى ثابتة قدامك لين تجهز الكاملة
+function polish(k){ if(k===0){ if(light){ hold.width=cv.width; hold.height=cv.height; hold.getContext('2d').drawImage(cv,0,0); hold.hidden=false; setRes(false) } flat.on() }
+  const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); studio.render(false); R.setScissorTest(false); SHARED.lamaFast.value=0; if(k===STRIPS-1)hold.hidden=true }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
-  if(mv){ flat.off(); if(quiet===0)slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); quiet=0; if(slow>5&&!light&&res>devicePixelRatio)setRes(true); studio.render(sh) }
-  else if(++quiet===6&&light){ setRes(false); studio.render(false) } else if(quiet<3)studio.render(false); else if(quiet===8&&!light&&!studio.on){ flat.on(); studio.render(false) } else if(quiet>=14&&quiet<14+STRIPS&&!studio.on&&!board.busy)polish(quiet-14) });
-// ثبتت الصورة: تنعاد بأنقى ظل شريحة شريحة، وأي لمسة توقفها فوراً
-function polish(k){ const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); studio.render(false); R.setScissorTest(false); SHARED.lamaFast.value=0 }
+  if(mv){ if(!heavy&&quiet===0){ slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); if(slow>5)heavy=true } quiet=0; flat.off(); if(heavy&&!light)setRes(true); studio.render(sh); hold.hidden=true }
+  else if(++quiet<=10+STRIPS){ if(studio.on||ext){ if(quiet===6){ if(light)setRes(false); studio.render(false) } } else if(quiet>10)polish(quiet-11) } });
 // ---------- الربط المباشر مع بلندر: فقط لما الصفحة مفتوحة من جهازك ----------
 function setExt(c){ ext=c; C.fov=c?c.fov:26; C.far=c?14:6; C.near=c?.05:.02; C.updateProjectionMatrix(); if(!c){place();fit()} }
 if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.createElement('div'); tag.id='live'; document.body.append(tag); let camS=''; const es=new EventSource('live');
@@ -352,7 +357,9 @@ if(['127.0.0.1','localhost'].includes(location.hostname)){ const tag=document.cr
   for(const t of ['pointerdown','wheel'])addEventListener(t,()=>{if(ext)setExt(null)},{capture:true,passive:true}); }
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-rack.start(); await maker.syncPages(); comeBack();
-window.lama={flat,maker,refresh(){sigS=''},edit,rack,polish,STRIPS,under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+rack.start(); await maker.syncPages(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; comeBack();
+// تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
+addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
+window.lama={flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get heavy(){return heavy},get light(){return light},get quiet(){return quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,setExt,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
