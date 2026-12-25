@@ -16,10 +16,18 @@ export async function loadBooks(folder) {
 
 export class Notebook {
   constructor(M, spec, mats) {
-    this.M = M; this.spec = spec; this.group = new THREE.Group(); this.cords = new THREE.Group(); this.group.add(this.cords);
-    this.t = -1; this.lift = 0; this.page = SHEETS / 2; this.flips = [];
+    this.group = new THREE.Group(); this.t = -1; this.lift = 0; this.page = SHEETS / 2; this.flips = []; this.build(M, spec, mats);
+  }
+  // يتبدل محتوى الدفتر وهو في مكانه: نفس الصفحة ونفس وضع الفتح
+  rebuild(M, spec, mats) {
+    const t = Math.max(0, this.t); for (const f of this.flips) { if (f.dir < 0) this.page++; this.group.remove(f.m); f.m.geometry.dispose(); } this.flips = []; for (const o of this.made) { o.removeFromParent(); o.geometry.dispose(); } for (const m of this.pool) m.geometry.dispose(); this.group.remove(this.cords);
+    this.swings = null; this.build(M, spec, mats); if (t > 0) this.pose(t);
+  }
+  build(M, spec, mats) {
+    this.M = M; this.spec = spec; this.made = []; this.cords = new THREE.Group(); this.group.add(this.cords); this.t = -1;
     const { a, b } = M, n = a * b;
-    this.kp = [M.f(spec.pos0), ...M.pos.slice(1)]; this.kn = [M.f(spec.nor0), ...M.nor.slice(1)]; this.kg = [M.f(spec.pages0), ...M.pg.slice(1)];
+    const F = r => ArrayBuffer.isView(r) ? r : M.f(r), U = r => ArrayBuffer.isView(r) ? r : M.u(r);
+    this.kp = [F(spec.pos0), ...M.pos.slice(1)]; this.kn = [F(spec.nor0), ...M.nor.slice(1)]; this.kg = [M.f(spec.pages0), ...M.pg.slice(1)];
     this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.T = new Float32Array(a * 2); this.G = new Float32Array(this.kg[0].length);
     // الوجه الخارجي
     const q = (i, j) => i * b + j, out = [], inn = [], rim = [], vi = M.inner_v;
@@ -27,7 +35,7 @@ export class Notebook {
     for (let i = 0; i < a - 1; i++) for (let k = 0; k < vi.length - 1; k++) inn.push(q(i, vi[k]), q(i + 1, vi[k + 1]), q(i + 1, vi[k]), q(i, vi[k]), q(i, vi[k + 1]), q(i + 1, vi[k + 1]));
     this.flip = this.windingWrong(out); if (this.flip) for (const l of [out, inn]) for (let k = 0; k < l.length; k += 3) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]];
     const geo = (len, idx, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
-    const mesh = (g, m, parent = this.group) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
+    const mesh = (g, m, parent = this.group) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); this.made.push(o); return o; };
     this.outer = mesh(geo(n, out, M.uv), mats.leather); this.inner = mesh(geo(n, inn, M.uv), mats.lining);
     // الحافة: سماكة الجلد
     const ring = []; for (let i = 0; i < a; i++) ring.push(q(i, 0)); for (let j = 1; j < b; j++) ring.push(q(a - 1, j)); for (let i = a - 2; i >= 0; i--) ring.push(q(i, b - 1)); for (let j = b - 2; j > 0; j--) ring.push(q(0, j));
@@ -38,12 +46,13 @@ export class Notebook {
     // كل ما هو مثبت على الغلاف
     this.bound = [];
     for (const e of spec.parts) {
-      const g = new THREE.BufferGeometry(), len = e.uv[1] / 2; g.setIndex(new THREE.BufferAttribute(M.u(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(M.f(e.uv), 2));
+      const g = new THREE.BufferGeometry(), uvs = F(e.uv), len = uvs.length / 2; g.setIndex(new THREE.BufferAttribute(U(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? M.f(e.pos) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
-      const o = mesh(g, mats.part(e.mat), own ? this.cords : this.group); o.name = e.name;
-      if (!own) this.bound.push({ name: e.name, mesh: o, g, cell: M.u(e.cell), f: M.f(e.f), off: M.f(e.off), nl: M.f(e.nor), len, flap: e.flap });
+      const o = mesh(g, typeof e.mat === 'string' ? mats.part(e.mat) : e.mat, own ? this.cords : this.group); o.name = e.name;
+      if (!own) this.bound.push({ name: e.name, mesh: o, g, cell: U(e.cell), f: F(e.f), off: F(e.off), nl: F(e.nor), len, flap: e.flap });
     }
-    this.sheetMat = mats.sheet; this.pool = [];
+    this.bridge = spec.bridge ? mesh(spec.bridge.g, spec.bridge.mat) : null;      // الحزام ملفوف على فم الدفتر وهو مقفول
+    this.sheetMat = mats.sheet; this.pool = []; this.leaf = mats.leaf ?? null; this.show = mats.show ?? null;
     this.pose(0); this.rig();
   }
   windingWrong(idx) {
@@ -67,11 +76,11 @@ export class Notebook {
       if (B.cross(D).dot(X) < 0) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]]; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(src.length * 3), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex([...page, ...edge]);
     g.addGroup(0, page.length, 0); g.addGroup(page.length, edge.length, 1);
-    return { h, src, g, mesh: mesh(g, [mats.page, mats.edge]) };
+    return { h, src, g, mesh: mesh(g, [Array.isArray(mats.page) ? mats.page[h] : mats.page, mats.edge]) };
   }
   // t: ‏0 مغلق، 1 مفتوح تماماً
   pose(t) {
-    t = clamp(t); if (t === this.t) return; this.t = t;
+    t = clamp(t); if (t === this.t) return; this.t = t; if (this.bridge) this.bridge.visible = t === 0;
     const F = this.M.frames; let k = 0; while (k < F.length - 2 && t > F[k + 1]) k++;
     const h = F[k + 1] - F[k], s = (t - F[k]) / h, s2 = s * s, s3 = s2 * s, h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
     const mix = (K, out) => { const A = K[k], B = K[k + 1], Z = K[k - 1], Y = K[k + 2], d0 = Z ? h / (F[k + 1] - F[k - 1]) : 0, d1 = Y ? h / (F[k + 2] - F[k]) : 0;
@@ -138,7 +147,7 @@ export class Notebook {
     const { nx, ny } = this.M.pages, half = nx * ny * 3, G = this.G, k = clamp((this.t - .8) / .2); this.V = G.slice();
     const left = clamp(this.page / (SHEETS / 2), .04, 1.96), right = clamp(2 - this.page / (SHEETS / 2), .04, 1.96);
     for (const [h, base, face, r] of [[0, 0, 1, right], [1, 1, 0, left]]) for (let i = 1; i < half; i += 3) { const B = (h * 2 + base) * half + i, S = (h * 2 + face) * half + i; this.V[S] = G[B] + (G[S] - G[B]) * (1 + (r - 1) * k); }
-    for (const b of this.blocks) { const p = b.g.attributes.position; b.src.forEach((v, i) => { p.array[i * 3] = this.V[v * 3]; p.array[i * 3 + 1] = this.V[v * 3 + 1]; p.array[i * 3 + 2] = this.V[v * 3 + 2]; }); p.needsUpdate = true; b.g.computeVertexNormals(); b.g.computeBoundingSphere(); }
+    for (const b of this.blocks) { const p = b.g.attributes.position; b.src.forEach((v, i) => { p.array[i * 3] = this.V[v * 3]; p.array[i * 3 + 1] = this.V[v * 3 + 1]; p.array[i * 3 + 2] = this.V[v * 3 + 2]; }); p.needsUpdate = true; b.g.computeVertexNormals(); b.g.computeBoundingSphere(); } this.show?.(this);
   }
   line(h, face, z) { const { nx, ny } = this.M.pages, r = []; for (let i = 0; i < nx; i++) { const v = (((h * 2 + face) * nx + i) * ny + z) * 3; r.push([this.V[v], this.V[v + 1], this.V[v + 2]]); } return r; }
   even(L) { // نقاط متساوية البعد على طول الصفحة
@@ -150,8 +159,8 @@ export class Notebook {
   turn(dir, hold = false) {
     if (this.t < 1 || this.flips.length > 4) return null; const now = this.spread;
     if (dir > 0 && now >= SHEETS - 2 || dir < 0 && now <= 2 || this.flips.some(f => f.dir !== dir)) return null;
-    let m = this.pool.pop(); if (!m) { const g = new THREE.PlaneGeometry(1, 1, SEG, 1); m = new THREE.Mesh(g, this.sheetMat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = this.group.userData; }
-    const f = { dir, k: 0, m, hold: hold ? 0 : null, goal: 1 }; this.group.add(m); this.flips.push(f); if (dir < 0) { this.page--; this.paper(); } return f;
+    let m = this.pool.pop(); if (!m) { const g = new THREE.PlaneGeometry(1, 1, SEG, 1); if (this.leaf) { const I = [...g.index.array], n = I.length; g.setIndex([...I, ...I]); g.clearGroups(); g.addGroup(0, n, 0); g.addGroup(n, n, 1); } m = new THREE.Mesh(g, this.leaf ? this.leaf() : this.sheetMat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = this.group.userData; }
+    const f = { dir, k: 0, m, s: dir > 0 ? this.page + this.flips.length : this.page - 1, hold: hold ? 0 : null, goal: 1 }; this.group.add(m); this.flips.push(f); if (dir < 0) { this.page--; this.paper(); } else this.show?.(this); return f;
   }
   tick(dt) {
     for (const f of this.flips) {

@@ -39,21 +39,22 @@ export function makeRack({ books, names, before, put, back }) {
   const pop = document.createElement('div'); pop.id = 'rk-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'معاينة الرف'); document.body.append(pop); open.setAttribute('aria-expanded', 'false');
   const el = document.createElement('section'); el.id = 'rack'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'رف الدفاتر');
   el.innerHTML = '<header><h2>رف الدفاتر</h2><button id="rk-x">رجوع للطاولة</button></header><div id="rk-shelf"><div id="rk-books"></div><div id="rk-plank"></div></div><div id="rk-out"></div>'; document.body.append(el);
-  const $ = s => el.querySelector(s), on = new Set();
-  try { for (const i of JSON.parse(localStorage.getItem(KEY)) ?? []) if (books[i]) on.add(i); } catch {}
+  const $ = s => el.querySelector(s), on = new Set(), key = i => books[i].id ?? i, live = () => books.filter(b => !b.dead), keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on].map(key))); } catch {} }, src = (i, big) => books[i].thumb ?? `books/${big ? 'shelf' : 'cover'}_${i}.png`;
+  try { for (const k of JSON.parse(localStorage.getItem(KEY)) ?? []) { const i = books.findIndex(b => key(b.i) === k); if (i >= 0) on.add(i); } } catch {}
   // ترتيب طلبته لمى للرف: يطبّق مرة وحدة على كل جهاز، وبعدها الترتيب ترتيب الجهاز
   const SET = { v: '1', on: [0, 2, 3, 4] };
   try { if (localStorage.getItem(KEY + '-set') !== SET.v) { on.clear(); for (const i of SET.on) on.add(i); localStorage.setItem(KEY + '-set', SET.v); localStorage.setItem(KEY, JSON.stringify([...on])); } } catch {}
+  const esc = t => String(t).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
   // نافذة التأكيد قبل الترحيل
   const box = document.createElement('div'); box.id = 'rk-ask'; box.hidden = true; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'rk-q'); document.body.append(box);
-  const ask = b => { peek(false); box.innerHTML = `<div><img src="books/cover_${b.i}.png" alt=""><h3 id="rk-q">هل أنتِ متأكدة؟</h3><p>دفتر ${names[b.i]} بينقفل ويترحّل للمكتبة.</p><button class="main">نعم، للمكتبة</button><button>خليه هنا</button></div>`; const [y, n] = box.querySelectorAll('button'); y.onclick = () => { box.hidden = true; set(b.i, true); }; n.onclick = () => { box.hidden = true; }; box.hidden = false; n.focus({ preventScroll: true }); };
+  const ask = b => { peek(false); box.innerHTML = `<div><img src="${src(b.i)}" alt=""><h3 id="rk-q">هل أنتِ متأكدة؟</h3><p>دفتر ${esc(names[b.i])} بينقفل ويترحّل للمكتبة.</p><button class="main">نعم، للمكتبة</button><button>خليه هنا</button></div>`; const [y, n] = box.querySelectorAll('button'); y.onclick = () => { box.hidden = true; set(b.i, true); }; n.onclick = () => { box.hidden = true; }; box.hidden = false; n.focus({ preventScroll: true }); };
   box.onclick = e => { if (e.target === box) box.hidden = true; };
-  const btn = (i, label, big, fn) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img src="books/${big ? 'shelf' : 'cover'}_${i}.png" alt="" draggable="false">`; b.onclick = fn; return b; };
+  const btn = (i, label, big, fn) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img src="${src(i, big)}" alt="" draggable="false">`; b.onclick = fn; return b; };
   function draw() {
-    open.querySelector('b').textContent = on.size || ''; all.hidden = on.size === books.length; open.setAttribute('aria-label', 'رف الدفاتر، فيه ' + on.size); mini(); if (el.hidden) return;
+    open.querySelector('b').textContent = on.size || ''; all.hidden = on.size === live().length; open.setAttribute('aria-label', 'رف الدفاتر، فيه ' + on.size); mini(); if (el.hidden) return;
     $('#rk-books').replaceChildren(...[...on].map(i => btn(i, 'رجّعي دفتر ' + names[i] + ' للطاولة', true, () => { set(i, false); hide(); back(books[i]); })));
     if (!on.size) { const p = document.createElement('p'); p.textContent = 'الرف فاضي. اضغطي على دفتر تحت وينحط هنا.'; $('#rk-books').append(p); }
-    const out = books.filter(b => !on.has(b.i)); $('#rk-out').replaceChildren(); if (out.length) { const s = document.createElement('span'); s.textContent = 'على الطاولة'; $('#rk-out').append(s, ...out.map(b => btn(b.i, 'حطي دفتر ' + names[b.i] + ' بالرف', false, () => set(b.i, true)))); }
+    const out = live().filter(b => !on.has(b.i)); $('#rk-out').replaceChildren(); if (out.length) { const s = document.createElement('span'); s.textContent = 'على الطاولة'; $('#rk-out').append(s, ...out.map(b => btn(b.i, 'حطي دفتر ' + names[b.i] + ' بالرف', false, () => set(b.i, true)))); }
   }
   // معاينة سريعة فوق الشريط: ضغطة على الغلاف ترجّعه للطاولة
   function mini() {
@@ -64,13 +65,13 @@ export function makeRack({ books, names, before, put, back }) {
   }
   const aim = () => { const r = open.getBoundingClientRect(), w = pop.offsetWidth / 2 + 12; pop.style.left = Math.max(w, Math.min(innerWidth - w, r.left + r.width / 2)) + 'px'; pop.style.bottom = innerHeight - r.top + 22 + 'px'; };
   function peek(v) { pop.hidden = !v; open.setAttribute('aria-expanded', v); mini(); }
-  const many = v => { for (const b of books) set(b.i, v); };
+  const many = v => { for (const b of live()) set(b.i, v); };
   all.onclick = () => { many(true); peek(true); };
   addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !open.contains(e.target) && !all.contains(e.target)) peek(false); }, true); addEventListener('resize', () => { if (!pop.hidden) aim(); });
-  function set(i, v) { if (on.has(i) === v) return; v ? on.add(i) : on.delete(i); try { localStorage.setItem(KEY, JSON.stringify([...on])); } catch {} put(books[i], v); draw(); }
+  function set(i, v) { if (on.has(i) === v) return; v ? on.add(i) : on.delete(i); keep(); put(books[i], v); draw(); }
   const hide = () => { el.hidden = true; open.focus({ preventScroll: true }); };
   open.onclick = () => peek(pop.hidden); $('#rk-x').onclick = hide;
   addEventListener('keydown', e => { if (!box.hidden) { e.stopImmediatePropagation(); if (e.key === 'Escape') box.hidden = true; return; } if (!pop.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); peek(false); open.focus({ preventScroll: true }); return; } if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); hide(); } }, true);
   const over = (x, y) => { const r = open.getBoundingClientRect(), m = 14; return r.width > 0 && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-  return { has: i => on.has(i), set, many, peek, ask, over, mark: v => open.classList.toggle('over', v), start() { for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
+  return { has: i => on.has(i), set, many, peek, ask, over, mark: v => open.classList.toggle('over', v), sync() { draw(); }, drop(i) { on.delete(i); keep(); draw(); }, start() { for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
 }
