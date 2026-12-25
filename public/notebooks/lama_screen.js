@@ -1,6 +1,6 @@
 // ستارة اللوحة البيضاء في الغرفة: تنسحب من خشب السبورة وتعرض رسمك، واللوحات المحفوظة. الرسم نفسه في «مسطور فل فيو»
 import * as THREE from 'three';
-import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
+import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=2';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const I = {

@@ -1,5 +1,5 @@
 // القصاصات: ورق ملاحظات وملصقات وإطارات. إزالة خلفية، حافة ممزقة، حد أبيض، وفتحات الصور
-import { load } from './brush.js?v=1';
+import { load } from './brush.js?v=2';
 import { LIB_SLIP, LIB_MAIL, LIB_CARD, LIB_FRAME, LIB_STICK } from './library.js?v=3';
 const mine = (L, name, g) => L.map(n => ({ id: n, name, src: `lib/${n}.png${/^x_N(1|3a|5)$/.test(n) ? '?v=2' : ''}`, th: `lib/t/${n}.png${/^x_N(1|3a|5)$/.test(n) ? '?v=2' : ''}`, g }));
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), cv = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });

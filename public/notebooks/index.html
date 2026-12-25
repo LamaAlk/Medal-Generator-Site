@@ -65,14 +65,14 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js?v=10';
+import {loadBooks,Notebook} from './lama_books.js?v=11';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
 import {makeRack} from './lama_rack.js?v=6';
-import {makeMaker,loadMine} from './lama_make.js?v=21';
+import {makeMaker,loadMine} from './lama_make.js?v=22';
 import {makeFlat} from './lama_flat.js?v=3';
-import {makeBoard} from './lama_board.js?v=8';
+import {makeBoard} from './lama_board.js?v=9';
 import {loadDecor,makeLamp} from './lama_decor.js?v=2';
-import {makeScreen} from './lama_screen.js?v=9';
+import {makeScreen} from './lama_screen.js?v=10';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين

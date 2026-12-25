@@ -1,7 +1,7 @@
 // الميداليات على الغلاف داخل الغرفة: مجسمات لمى نفسها، تتأرجح وتتصادم، وتلحق الغلاف وهو يفتح
 import * as THREE from 'three';
 import { loadGLB } from './lama_glb.js?v=2';
-import { medals, CHARMS, RING } from '../mastoor-full-view/out.js?v=9';
+import { medals, CHARMS, RING } from '../mastoor-full-view/out.js?v=10';
 import { pens, pen, chain } from './lama_pens.js?v=1';
 import { body, settle } from '../mastoor-full-view/bump.js?v=2';
 const files = new Map(), lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);

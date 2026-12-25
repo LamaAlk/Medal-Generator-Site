@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { holed } from './lama_flat.js?v=3';
 import { noteLight, crease, fiber } from '../mastoor-full-view/real.js?v=1';
-import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
+import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=2';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];

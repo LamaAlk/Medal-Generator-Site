@@ -24,6 +24,8 @@ export class Notebook {
     const t = Math.max(0, this.t); for (const f of this.flips) { if (f.dir < 0) this.page++; this.group.remove(f.m); f.m.geometry.dispose(); } this.flips = []; for (const o of this.made) { o.removeFromParent(); o.geometry.dispose(); } for (const m of this.pool) m.geometry.dispose(); this.group.remove(this.cords);
     this.swings = null; this.shell = null; this.build(M, spec, mats); if (t > 0) this.pose(t);
   }
+  // ميدالية الدفتر الأصلية تنشال: 0 الأولى، ثم الثانية
+  strip(gone) { this.goneN = gone ?? []; const L = [...(this.made.some(o => /BM_q1/.test(o.name)) ? ['BM_q1'] : []), ...['Charm_palm', 'Charm_swords'].filter(t => this.made.some(o => o.name.includes(t)))]; for (const o of this.made) { const n = L.findIndex(t => o.name.includes(t)); if (n >= 0) o.visible = !this.goneN.includes(n); } }
   // خيط الدفتر أو حزامه الأصلي يختفي إذا اختارت غيره
   cordless(v) { this.bareOn = !!v; for (const o of this.made) if (/cord|MK_Belt/i.test(o.name)) o.visible = !v; if (this.bridge) this.bridge.visible = !v && this.t === 0; }
   build(M, spec, mats) {
@@ -56,7 +58,7 @@ export class Notebook {
     }
     this.bridge = spec.bridge ? mesh(spec.bridge.g, spec.bridge.mat) : null;      // الحزام ملفوف على فم الدفتر وهو مقفول
     this.sheetMat = mats.sheet; this.pool = []; this.leaf = mats.leaf ?? null; this.show = mats.show ?? null;
-    if (this.leaf) this.evenUV(); this.pose(0); this.rig(); if (this.bareOn) this.cordless(true);
+    if (this.leaf) this.evenUV(); this.pose(0); this.rig(); if (this.bareOn) this.cordless(true); if (this.goneN?.length) this.strip(this.goneN);
   }
   // صورة الصفحة تتوزع مثل ما تنشاف من فوق، فتطابق «مسطور فل فيو» في المكان والمقاس
   evenUV() { const { nx, ny } = this.M.pages, K = this.kg.at(-1); for (const b of this.blocks) { const face = b.h ? 0 : 1, at = i => (((b.h * 2 + face) * nx + i) * ny + 1) * 3, s = [0]; for (let i = 1; i < nx; i++) s.push(Math.abs(K[at(i)] - K[at(0)])); const uv = b.g.attributes.uv; for (let v = 0; v < nx * ny * 2; v++) uv.setX(v, s[Math.floor(v / ny) % nx] / s[nx - 1]); uv.needsUpdate = true; } }
