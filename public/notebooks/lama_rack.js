@@ -18,6 +18,8 @@ const CSS = `
 #rk-out span{font-size:17px}#rk-out button{height:104px}#rk-out img{display:block;height:100%;transition:transform .2s}#rk-out button:hover img{transform:translateY(-5px)}
 #where #rk-open{position:relative;width:56px;height:56px;margin-inline-start:6px}#where #rk-open.over{background:#f6ead6;color:#2a1a10;transform:scale(1.18)}
 #rk-open b{position:absolute;top:2px;left:4px;min-width:20px;height:20px;border-radius:10px;background:#ffb668;color:#2a1a10;font:600 13px/20px "IBM Plex Sans Arabic",sans-serif}#rk-open b:empty{display:none}
+#rk-ask{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0006;direction:rtl}#rk-ask[hidden]{display:none}#rk-ask>div{width:min(360px,calc(100vw - 32px));padding:22px;border-radius:26px;background:#1d130c;color:#f6ead6;text-align:center;animation:rkup .18s ease-out}#rk-ask img{height:120px}#rk-ask h3{margin:10px 0 4px;font-size:21px;font-weight:600}#rk-ask p{margin:0 0 18px;font-size:15px;line-height:1.7;color:#dccbb2}
+#rk-ask button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:46px;padding:0 20px;margin:0 4px;border-radius:23px;background:#f6ead624}#rk-ask .main{background:#f6ead6;color:#2a1a10;font-weight:600}
 .studio #where #rk-open,.studio #where #rk-all,.studio #rk-pop,.bd-busy #rk-pop,.ln-down #rk-pop,#where #rk-all[hidden],#rk-pop[hidden]{display:none}
 #where #rk-all{width:56px;height:56px}#where #rk-open[aria-expanded=true]{background:#f6ead6;color:#2a1a10}
 #rk-pop{position:fixed;z-index:6;bottom:112px;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:14px 16px 12px;border-radius:24px;background:#1d130cf2;color:#f6ead6;direction:rtl;animation:rkup .18s ease-out}@keyframes rkup{from{translate:0 12px;opacity:0}}
@@ -39,6 +41,13 @@ export function makeRack({ books, names, before, put, back }) {
   el.innerHTML = '<header><h2>رف الدفاتر</h2><button id="rk-x">رجوع للطاولة</button></header><div id="rk-shelf"><div id="rk-books"></div><div id="rk-plank"></div></div><div id="rk-out"></div>'; document.body.append(el);
   const $ = s => el.querySelector(s), on = new Set();
   try { for (const i of JSON.parse(localStorage.getItem(KEY)) ?? []) if (books[i]) on.add(i); } catch {}
+  // ترتيب طلبته لمى للرف: يطبّق مرة وحدة على كل جهاز، وبعدها الترتيب ترتيب الجهاز
+  const SET = { v: '1', on: [0, 2, 3, 4] };
+  try { if (localStorage.getItem(KEY + '-set') !== SET.v) { on.clear(); for (const i of SET.on) on.add(i); localStorage.setItem(KEY + '-set', SET.v); localStorage.setItem(KEY, JSON.stringify([...on])); } } catch {}
+  // نافذة التأكيد قبل الترحيل
+  const box = document.createElement('div'); box.id = 'rk-ask'; box.hidden = true; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'rk-q'); document.body.append(box);
+  const ask = b => { peek(false); box.innerHTML = `<div><img src="books/cover_${b.i}.png" alt=""><h3 id="rk-q">هل أنتِ متأكدة؟</h3><p>دفتر ${names[b.i]} بينقفل ويترحّل للمكتبة.</p><button class="main">نعم، للمكتبة</button><button>خليه هنا</button></div>`; const [y, n] = box.querySelectorAll('button'); y.onclick = () => { box.hidden = true; set(b.i, true); }; n.onclick = () => { box.hidden = true; }; box.hidden = false; n.focus({ preventScroll: true }); };
+  box.onclick = e => { if (e.target === box) box.hidden = true; };
   const btn = (i, label, big, fn) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img src="books/${big ? 'shelf' : 'cover'}_${i}.png" alt="" draggable="false">`; b.onclick = fn; return b; };
   function draw() {
     open.querySelector('b').textContent = on.size || ''; all.hidden = on.size === books.length; open.setAttribute('aria-label', 'رف الدفاتر، فيه ' + on.size); mini(); if (el.hidden) return;
@@ -61,7 +70,7 @@ export function makeRack({ books, names, before, put, back }) {
   function set(i, v) { if (on.has(i) === v) return; v ? on.add(i) : on.delete(i); try { localStorage.setItem(KEY, JSON.stringify([...on])); } catch {} put(books[i], v); draw(); }
   const hide = () => { el.hidden = true; open.focus({ preventScroll: true }); };
   open.onclick = () => peek(pop.hidden); $('#rk-x').onclick = hide;
-  addEventListener('keydown', e => { if (!pop.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); peek(false); open.focus({ preventScroll: true }); return; } if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); hide(); } }, true);
+  addEventListener('keydown', e => { if (!box.hidden) { e.stopImmediatePropagation(); if (e.key === 'Escape') box.hidden = true; return; } if (!pop.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); peek(false); open.focus({ preventScroll: true }); return; } if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); hide(); } }, true);
   const over = (x, y) => { const r = open.getBoundingClientRect(), m = 14; return r.width > 0 && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-  return { has: i => on.has(i), set, many, peek, over, mark: v => open.classList.toggle('over', v), start() { for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
+  return { has: i => on.has(i), set, many, peek, ask, over, mark: v => open.classList.toggle('over', v), start() { for (const i of on) put(books[i], true); draw(); }, get open() { return !el.hidden; } };
 }

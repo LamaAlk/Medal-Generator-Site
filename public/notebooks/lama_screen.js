@@ -26,7 +26,7 @@ const CSS = `
 #ln svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ln .pt{position:fixed;width:38px;height:38px;padding:0;border-radius:50%;background:#1d130cb8;color:#f6ead6;transform:translate(-50%,-50%)}
 #ln .pt:hover{background:#4a3322}
-#ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}#ln .bk svg{width:15.6px;height:15.6px;stroke-width:2}
+#ln .fs,#ln .fs:hover{width:44px;height:44px;border-radius:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px #000c)}#ln .fs svg{width:26px;height:26px;stroke-width:1.7;transition:transform .15s}#ln .fs:hover svg{transform:scale(1.15)}
 #ln .pat{position:fixed;width:44px;height:44px;padding:0;border-radius:50%;background:#e9e7e2;color:#333;transform:translate(-50%,-50%)}
 #ln .pat[data-p=dots] svg{stroke-width:2.8}
 #ln .pat[aria-pressed=true]{background:#2a1a10;color:#fff}
@@ -126,7 +126,6 @@ export function makeScreen(o) {
   const el = document.createElement('div'); el.id = 'ln';
   el.innerHTML = ['grid', 'dots', 'none'].map((k, i) => `<button class="pat" data-p="${k}" title="${['مربعات', 'نقاط', 'سادة'][i]}" aria-label="${['مربعات', 'نقاط', 'سادة'][i]}" aria-pressed="false" hidden>${svg(I[k])}</button>`).join('') + `<button id="ln-pct" role="slider" aria-label="حجم النقاط" aria-valuemin="25" aria-valuemax="400" title="اسحبي يمين أو يسار لتكبير وتصغير النقاط · نقرتين ترجعها 100%" hidden></button>` +
     `<button class="pt fs" id="ln-saves" title="اللوحات المحفوظة" aria-label="اللوحات المحفوظة" hidden>${svg(I.saves)}</button><button class="pt fs" id="ln-wall" title="ملء الشاشة" aria-label="ملء الشاشة بالسبورة" hidden></button>` +
-    books.map((b, i) => `<button class="pt fs bk" data-i="${i}" title="ملء الشاشة" aria-label="ملء الشاشة بدفتر ${o.names[i]}" hidden></button>`).join('') +
     `<div id="ln-bar" role="group" aria-label="أدوات اللوحة البيضاء" hidden>${INKS.map(c => `<button data-c="${c}" aria-label="قلم"><i style="background:${c}"></i></button>`).join('')}<button data-a="er" title="ممحاة" aria-label="ممحاة">${svg(I.er)}</button><button data-a="un" title="تراجع" aria-label="تراجع">${svg(I.undo)}</button><button data-a="cl" title="مسح الكل" aria-label="مسح الكل">${svg(I.clear)}</button><button data-a="up" title="رفع الستارة" aria-label="رفع الستارة">${svg(I.up)}</button></div><div id="ln-box" role="dialog" aria-label="اللوحات المحفوظة" hidden></div>`;
   document.body.append(el);
   const $ = s => el.querySelector(s), bar = $('#ln-bar'), box = $('#ln-box');
@@ -149,7 +148,6 @@ export function makeScreen(o) {
     z.onkeydown = e => { const d = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[e.key]; if (d) { eat(e); resize(size + d); keepCur(); } }; }
   // ---------- ملء الشاشة ----------
   $('#ln-wall').onclick = () => o.atWall() ? o.home() : o.wall();
-  for (const b of el.querySelectorAll('.bk')) b.onclick = () => o.fill(+b.dataset.i);
 
   // ---------- الحفظ والاستعادة ----------
   let page = 0;
@@ -246,11 +244,6 @@ export function makeScreen(o) {
     const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
     place($('#ln-saves'), rail[0] - sx, rail[1], show);
     place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show && p < .02 || show && wall); icon($('#ln-wall'), wall);
-    const level = o.level();
-    el.querySelectorAll('.bk').forEach((b, i) => {
-      const k = books[i], g = k.group.position, on = level === 4 && o.focus() === i, q = px(g.x + (k.want ? .247 : .171), .03, g.z - .083), x = clamp(q[0], 26, innerWidth - 26);      // الزاوية العلوية من الدفتر نفسه، مثل رسمة لمى
-      place(b, x, q[1], !wall && k.group.visible && (level ? o.focus() === i : !k.want && seen(q))); icon(b, on);
-    });
     if (off) box.hidden = true;
   }
 
