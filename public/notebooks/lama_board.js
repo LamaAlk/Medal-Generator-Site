@@ -1,5 +1,6 @@
 // لوحة لمى: أوراق ودبابيس وخيوط على السبورة، من منظور أمامي (محور الدبوس متجه لك)
 import * as THREE from 'three';
+import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
 
 const NS = 'http://www.w3.org/2000/svg', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];
@@ -33,10 +34,10 @@ export function makeBoard(o) {
         push(cur, st, first); off += raw.length + 1; }
       if ((ok && out.L.length * lh <= h) || f <= min) return out; } }
   const grain = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.drawImage(paper, paper.width * .2, paper.height * .12, paper.width * .6, paper.width * .6, 0, 0, 1024, 1024); const d = x.getImageData(0, 0, 1024, 1024), a = d.data; let m = 0; for (let i = 0; i < a.length; i += 16) m += a[i + 1]; m /= a.length / 16; for (let i = 0; i < a.length; i += 4) { const v = clamp(128 + (a[i + 1] - m) * 1.5, 0, 255) * 1.9; a[i] = a[i + 1] = a[i + 2] = clamp(v, 0, 255); } x.putImageData(d, 0, 0); return c; })();
-  const strokes = (x, st, W, H) => { x.lineCap = x.lineJoin = 'round'; for (const q of st ?? []) { x.globalCompositeOperation = q.e ? 'destination-out' : 'source-over'; x.strokeStyle = q.c; x.lineWidth = q.w * W; x.beginPath(); q.p.forEach(([a, b], i) => i ? x.lineTo(a * W, b * H) : x.moveTo(a * W, b * H)); if (q.p.length === 1) x.lineTo(q.p[0][0] * W + .1, q.p[0][1] * H); x.stroke(); } x.globalCompositeOperation = 'source-over'; };
+  const strokes = (x, st, W, H) => brushOn(x, st, W, H);
   function area(i) { return i.t === 'paper' ? [.13, i.pin ? .105 : .06, .8, i.pin ? .83 : .87] : i.t === 'photo' ? [.08, .815, .84, .135] : i.t === 'text' ? [.02, .02, .96, .96] : [.09, .1, .82, .8]; }
   function draw(i) {
-    if (i.t === 'pin') return; const big = edit?.i === i, [w, h] = size(i), W = i.t === 'photo' && i.im ? Math.round(clamp(i.im.width / .872, 1280, big ? 3400 : 2048)) : big ? 1280 : 704, H = Math.round(W * h / w), c = i.cv; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; i.tex.dispose(); } const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
+    if (i.t === 'pin') return; if (i.flat) { if (!i.fim) { i.fim = new Image(); i.fim.onload = () => { draw(i); dirty(); }; i.fim.src = i.flat; } const m = i.fim; if (m.complete && m.naturalWidth) { i.cv.width = m.naturalWidth; i.cv.height = m.naturalHeight; i.tex.dispose(); i.cv.getContext('2d').drawImage(m, 0, 0); i.tex.needsUpdate = true; } return; } if (i.t === 'cut') return; const big = edit?.i === i, [w, h] = size(i), W = i.t === 'photo' && i.im ? Math.round(clamp(i.im.width / .872, 1280, big ? 3400 : 2048)) : big ? 1280 : 704, H = Math.round(W * h / w), c = i.cv; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; i.tex.dispose(); } const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
     if (i.t === 'note') { const g = rnd(i.seed), e = W * .012, P = []; for (const [a, b, n] of [[[0, 0], [1, 0], 22], [[1, 0], [1, 1], 22], [[1, 1], [0, 1], 22], [[0, 1], [0, 0], 22]]) for (let k = 0; k < n; k++) { const t = k / n; P.push([e + (a[0] + (b[0] - a[0]) * t) * (W - 2 * e) + (g() - .5) * e, e + (a[1] + (b[1] - a[1]) * t) * (H - 2 * e) + (g() - .5) * e]); } x.beginPath(); P.forEach((p, k) => k ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.save(); x.clip(); x.fillStyle = i.c; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'multiply'; x.drawImage(grain, 0, 0, W, H); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#0000'); v.addColorStop(1, '#5a3a1a22'); x.globalCompositeOperation = 'source-over'; x.fillStyle = v; x.fillRect(0, 0, W, H); x.restore(); }
     if (i.t === 'paper') { x.drawImage(paper, 0, 0, W, H); if (i.c !== COLORS[0]) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.fillStyle = i.c; x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; } }
     if (i.t === 'photo') { x.drawImage(polaroid, 0, 0, W, H); if (i.im) { const bx = W * .066, by = H * .061, bw = W * .872, bh = H * .735, q = Math.max(bw / i.im.width, bh / i.im.height); x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(i.im, bx + (bw - i.im.width * q) / 2, by + (bh - i.im.height * q) / 2, i.im.width * q, i.im.height * q); x.restore(); } }
@@ -49,12 +50,12 @@ export function makeBoard(o) {
     if (caret && blink % 2 < 1) { x.fillRect(caret[0] - W * .002, caret[1], W * .004, caret[2]); }
     i.tex.needsUpdate = true;
   }
-  const size = i => i.t === 'photo' ? SIZE.photo : i.t === 'text' ? SIZE.text : SIZE[i.t] ?? [.02, .02];
+  const size = i => i.wh ? i.wh : i.t === 'photo' ? SIZE.photo : i.t === 'text' ? SIZE.text : SIZE[i.t] ?? [.02, .02];
 
   // ---------- الدبوس: نحاس، محوره للأمام ----------
   const pinG = new THREE.LatheGeometry([[0, 0], [.0006, .0005], [.0006, .007], [.0034, .0072], [.0042, .0078], [.0042, .0086], [.0026, .0094], [.0022, .0125], [.0028, .0142], [.0046, .0152], [.0052, .0162], [.0051, .0172], [.0042, .0181], [.0022, .0187], [0, .0188]].map(p => new THREE.Vector2(...p)), 36); pinG.rotateX(Math.PI / 2);
   const pinMat = std({ color: '#e3ad45', metalness: .42, roughness: .27 }), pinMesh = () => { const m = new THREE.Mesh(pinG, pinMat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(.92); return m; };
-  function sheetGeo(i) { const [w, h] = size(i), g = new THREE.PlaneGeometry(w, h, 18, 18), p = g.attributes.position, r = rnd(i.seed + 3), a = [r(), r(), r(), r()], f = i.t === 'text' ? 0 : i.t === 'photo' ? .5 : 1; for (let k = 0; k < p.count; k++) { const u = p.getX(k) / w * 2, v = p.getY(k) / h * 2, e = (s, t, q) => q * Math.pow(clamp((u * s + v * t) / 2 + .18), 3); p.setZ(k, f * (.0008 + .0062 * (e(-1, -1, a[0]) + e(1, -1, .4 + a[1] * .6)) + .003 * (e(-1, 1, a[2]) + e(1, 1, a[3])) + .0012 * (1 - v) / 2)); } g.computeVertexNormals(); return g; }
+  function sheetGeo(i) { const [w, h] = size(i), g = new THREE.PlaneGeometry(w, h, 18, 18), p = g.attributes.position, r = rnd(i.seed + 3), a = [r(), r(), r(), r()], f = i.t === 'text' ? 0 : i.t === 'photo' || i.t === 'cut' ? .5 : 1; for (let k = 0; k < p.count; k++) { const u = p.getX(k) / w * 2, v = p.getY(k) / h * 2, e = (s, t, q) => q * Math.pow(clamp((u * s + v * t) / 2 + .18), 3); p.setZ(k, f * (.0008 + .0062 * (e(-1, -1, a[0]) + e(1, -1, .4 + a[1] * .6)) + .003 * (e(-1, 1, a[2]) + e(1, 1, a[3])) + .0012 * (1 - v) / 2)); } g.computeVertexNormals(); return g; }
   function add(d, quiet) {
     const i = { r: 0, k: 1, c: COLORS[0], ic: INKS[0], s: '', pin: d.t === 'note' || d.t === 'text' ? 0 : 1, st: [], seed: ++seedN * 31 % 997, id: nid++, ...d }; i.st ??= []; i.g = new THREE.Group(); i.cur = { x: i.x, y: i.y, z: Z, r: i.r, k: i.k };
     if (i.t === 'pin') { i.g.add(i.pm = pinMesh()); }
@@ -79,7 +80,7 @@ export function makeBoard(o) {
     const c = new THREE.CatmullRomCurve3(r.p), len = c.getLength(), old = r.m.geometry; r.m.geometry = new THREE.TubeGeometry(c, 60, .00095, 7); const uv = r.m.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * len / .006); old.dispose(); return true; }
 
   // ---------- الحبر على اللوحة مباشرة ----------
-  const inkC = document.createElement('canvas'); inkC.width = 2048; inkC.height = Math.round(2048 * R.h / R.w); const inkT = new THREE.CanvasTexture(inkC); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = o.ani; const inkM = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.h), std({ map: inkT, transparent: true, depthWrite: false, roughness: .95 })); inkM.position.set(R.x + R.w / 2, R.y + R.h / 2, Z + .0003); inkM.receiveShadow = true; inkM.visible = false; root.add(inkM);
+  const inkC = document.createElement('canvas'); inkC.width = 4096; inkC.height = Math.round(4096 * R.h / R.w); const inkT = new THREE.CanvasTexture(inkC); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = o.ani; const inkM = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.h), std({ map: inkT, transparent: true, depthWrite: false, roughness: .95 })); inkM.position.set(R.x + R.w / 2, R.y + R.h / 2, Z + .0003); inkM.receiveShadow = true; inkM.visible = false; root.add(inkM);
   const drawInk = () => { const x = inkC.getContext('2d'); x.clearRect(0, 0, inkC.width, inkC.height); strokes(x, ink, inkC.width, inkC.height); inkT.needsUpdate = true; inkM.visible = ink.length > 0; };
 
   // ---------- الواجهة ----------
@@ -168,6 +169,6 @@ export function makeBoard(o) {
     for (const i of items) { const t = edit?.i === i ? front(i) : home(i), q = i.cur, f = still ? 1 : 1 - Math.exp(-dt * (act?.i === i ? 26 : 8.5)); let m = 0; for (const k in t) { const d = t[k] - q[k]; if (Math.abs(d) > 2e-5) { q[k] += d * f; m = 1; } else q[k] = t[k]; } if (m) { put(i); if (i.t !== 'text' || edit) srev++; rev++; for (const r of ropes) if (r.a === i.id || r.b === i.id) wake(r); if (i === sel) marks(); } }
     for (const r of ropes) if (simRope(r, dt)) dirty(); if (edit) { const b = Math.floor(blink); blink += dt * 1.8; if (Math.floor(blink) !== b) { draw(edit.i); rev++; } } if (sel) { const s = C.position.toArray().map(v => v.toFixed(4)).join(); if (s !== vs) { vs = s; marks(); } }
   }
-  Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const loaded = load();
+  Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const loaded = load(); loadBrushes().then(m => { if (m.size) { items.forEach(draw); drawInk(); dirty(); } });
   return { tick, ready: loaded, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo, load: d => { mark(); restore(d); commit(); } };
 }

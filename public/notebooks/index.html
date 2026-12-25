@@ -69,11 +69,11 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js?v=5';
+import {loadBooks,Notebook} from './lama_books.js?v=7';
 import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=3';
 import {makeRack} from './lama_rack.js?v=4';
-import {makeMaker,loadMine} from './lama_make.js?v=3';
-import {makeBoard} from './lama_board.js?v=4';
+import {makeMaker,loadMine} from './lama_make.js?v=5';
+import {makeBoard} from './lama_board.js?v=5';
 import {makeScreen} from './lama_screen.js?v=6';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=[[-.1103,-.1226],[.1103,-.1226],[-.1103,.1226],[.1103,.1226],[.3309,-.1226]], MID=.102, WALLY=.33,
@@ -300,7 +300,7 @@ let shown=null; const focusName=b=>{shown=b;say()};
 function say(){ for(const k of ['table','wall'])$(k).setAttribute('aria-pressed',mode===k); [...document.querySelectorAll('#where button:not([id]):not(.cv)')].forEach((b,i)=>b.setAttribute('aria-pressed',i===stopNow()));
   covers.forEach((e,i)=>{const s=stepOf(books[i]);if(e.dataset.s!==String(s)){e.dataset.s=s;e.setAttribute('aria-label','دفتر '+NAMES[i]+(s?'، خطوة '+s+' من 4':''));if(s&&shelf.parentNode.scrollWidth>shelf.parentNode.clientWidth)e.scrollIntoView({block:'nearest',inline:'center'})}});
   const b=wallOn()?null:level||focus&&stepOf(focus)?focus:(shown?.want?shown:books.find(b=>b.want)); $('name').textContent=b?NAMES[b.i]:wallOn()?(Math.abs(want.x-BOARD.x)<.2?'السبورة':'الجدار'):'الطاولة';
-  const p=b&&b.want?b.spread*2-(b.num0??0):0; $('info').textContent=b&&stepOf(b)?['خطوة '+stepOf(b)+' من 4',p?'صفحة '+p+' و '+(p+1):''].filter(Boolean).join(' · '):p?'صفحة '+p+' و '+(p+1):(q=>q<-.12?'يسار':q>.12?'يمين':'الوسط')(want.x-MID) }
+  const p=b&&b.want?b.spread*2-(b.num0??0):0, pt=p?maker.pageText(b)??'صفحة '+p+' و '+(p+1):''; $('info').textContent=b&&stepOf(b)?['خطوة '+stepOf(b)+' من 4',pt].filter(Boolean).join(' · '):p?pt:(q=>q<-.12?'يسار':q>.12?'يمين':'الوسط')(want.x-MID) }
 $('table').onclick=()=>go('table'); $('wall').onclick=()=>go('wall');
 for(const b of books){ b.pos=b.home.clone(); b.want=0; b.hold=null; b.carry=0 }
 // ---------- الاستديو ----------
