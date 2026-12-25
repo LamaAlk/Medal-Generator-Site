@@ -63,7 +63,7 @@ export function makeBoard(o) {
   }
   const drop3 = i => { root.remove(i.g); i.mesh?.geometry.dispose(); i.mat?.dispose(); i.tex?.dispose(); if (i.cv) i.cv.width = i.cv.height = 0; };
   const order = () => items.forEach((i, n) => { i.z = Z + .0004 + (i.t === 'text' ? .0002 : i.t === 'pin' ? 0 : n * Math.min(.0007, .005 / items.length)); });
-  function put(i) { const q = i.cur; i.g.position.set(q.x, q.y, q.z); i.g.rotation.z = q.r; i.g.scale.setScalar(q.k); if (i.pm && i.t !== 'pin') i.pm.scale.setScalar(.92 / q.k); }
+  function put(i) { const q = i.cur; i.g.position.set(q.x, q.y, q.z); i.g.rotation.z = q.r; i.g.scale.setScalar(q.k); if (o.view) i.g.visible = i.x > R.x && i.x < R.x + R.w && i.y > R.y && i.y < R.y + R.h; if (i.pm && i.t !== 'pin') i.pm.scale.setScalar(.92 / q.k); }
   const home = i => ({ x: i.x, y: i.y, z: (i.z ?? Z) + (act?.i === i && act.k === 'move' && act.on ? .012 : 0), r: i.r, k: i.k });
   function front(i) { const v = C.position, D = .5, H = 2 * D * Math.tan(C.fov * Math.PI / 360), [w, h] = size(i), kb = window.visualViewport ? clamp(1 - visualViewport.height / innerHeight, 0, .55) : 0; return { x: v.x, y: v.y + H * (.035 + kb / 2), z: v.z - D, r: 0, k: Math.min(H * (.72 - kb * .75) / h, H * C.aspect * .8 / w) }; }
 
@@ -71,7 +71,7 @@ export function makeBoard(o) {
   const ropeMats = {}, ropeMat = c => ropeMats[c] ??= std({ map: c === ROPES[0] ? rope[0] : null, color: c === ROPES[0] ? '#d8b48a' : c, normalMap: rope[1], normalScale: new THREE.Vector2(.6, .6), roughness: .85 });
   const anchor = i => { const h = i.t === 'pin' ? 0 : size(i)[1] / 2 - .0085, q = edit?.i === i || i.cur.z > Z + .03 ? { ...i, z: i.z } : i.cur; return new THREE.Vector3(q.x - Math.sin(q.r) * h * q.k, q.y + Math.cos(q.r) * h * q.k, q.z + (i.pin || i.t === 'pin' ? .0112 : .0098)); };
   const byId = id => items.find(i => i.id === id), N = 22;
-  function addRope(d) { const r = { sl: .1, c: ROPES[0], ...d }; r.m = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat(r.c)); r.m.castShadow = r.m.receiveShadow = true; root.add(r.m); ropes.push(r); wake(r, true); return r; }
+  function addRope(d) { const r = { sl: .1, c: ROPES[0], ...d }; r.m = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat(r.c)); r.m.castShadow = r.m.receiveShadow = true; root.add(r.m); ropes.push(r); if (o.view) r.m.visible = [r.a, r.b].every(id => byId(id)?.g.visible); wake(r, true); return r; }
   const dropRope = r => { root.remove(r.m); r.m.geometry.dispose(); };
   function wake(r, reset) { r.hot = 1.6; if (reset || !r.p) { const a = anchor(byId(r.a)), b = r.to ?? anchor(byId(r.b)); r.p = Array.from({ length: N }, (_, k) => a.clone().lerp(b, k / (N - 1))); r.q = r.p.map(p => p.clone()); } }
   function simRope(r, dt) { if (r.hot <= 0) return false; if (!r.grab) r.hot -= dt; const A = anchor(byId(r.a)), B = r.to ?? anchor(byId(r.b)), d = A.distanceTo(B), L = Math.max(.004, d * (1 + r.sl)) / (N - 1), n = still ? 40 : 3;
@@ -169,5 +169,5 @@ export function makeBoard(o) {
     for (const r of ropes) if (simRope(r, dt)) dirty(); if (edit) { const b = Math.floor(blink); blink += dt * 1.8; if (Math.floor(blink) !== b) { draw(edit.i); rev++; } } if (sel) { const s = C.position.toArray().map(v => v.toFixed(4)).join(); if (s !== vs) { vs = s; marks(); } }
   }
   Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); const loaded = load();
-  return { tick, ready: loaded, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo, load: d => { mark(); restore(d); commit(); } };
+  return { tick, ready: loaded, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, get ropes() { return ropes; }, get busy() { return !!(edit || paint || open()); }, get edit() { return edit; }, pack, restore, add, px, undo, load: d => { mark(); restore(d); commit(); } };
 }

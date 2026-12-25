@@ -1,0 +1,36 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>مسطور فل فيو</title>
+<style>
+@font-face{font-family:"Lama Hand";src:url(../notebooks/fonts/LamaHand-Regular.woff?v=4) format("woff");font-display:swap}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#1d130c;color:#f6ead6;font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}button:focus-visible{outline:2px solid #ffb668;outline-offset:2px}
+svg.i{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#foot{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:26px;background:#1d130ce6;z-index:4}
+#foot button{min-height:42px;padding:0 22px;border-radius:21px}#foot button:hover{background:#f6ead624}#foot #save{background:#f6ead6;color:#2a1a10;font-weight:600}#foot #save:hover{background:#fff}
+#who{position:fixed;top:14px;right:18px;z-index:3;pointer-events:none;font:400 30px/1.2 "Lama Hand",cursive;text-shadow:0 1px 5px #000a}#who small{display:block;font:14px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+/* القوائم */
+#list{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#0009}#list>div{width:min(900px,calc(100vw - 32px));padding:24px 26px 26px;border-radius:28px;background:#1d130c;animation:up .2s ease-out}@keyframes up{from{transform:translateY(14px);opacity:0}}
+#list header{display:flex;align-items:center}#list h2{flex:1;margin:0;font:400 42px/1.25 "Lama Hand",cursive}#list header button{min-height:44px;padding:0 18px;border-radius:22px;background:#f6ead61f}
+#list .books{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin-top:14px}#list .books>div{display:flex;flex-direction:column;gap:6px}#list .books .o{padding:12px 6px 10px;border-radius:18px;background:#f6ead612}#list .books .o:hover,#list .books .o.on{background:#f6ead633}#list img{display:block;height:min(150px,20vh);max-width:100%;object-fit:contain;margin:0 auto 8px}
+#list .books .s{min-height:36px;border-radius:18px;background:#f6ead61f;font-size:14px}
+/* السبورة */
+#roll{position:fixed;top:0;left:50%;width:128px;margin-left:-64px;padding:7px 0 9px;border-radius:0 0 18px 18px;background:#1d130ce6;z-index:4;font-size:14px}#roll:hover{background:#3a2719}
+#map{position:fixed;right:14px;bottom:14px;width:176px;height:112px;border-radius:14px;background:#1d130cc4;cursor:pointer;touch-action:none;z-index:3}
+#shelf{position:fixed;left:0;top:50%;transform:translateY(-50%);width:42px;height:128px;border-radius:0 16px 16px 0;background:#1d130ce6;z-index:4}#shelf span{writing-mode:vertical-rl}#shelf:hover{background:#3a2719}
+.pat{position:fixed;top:14px;width:44px;height:44px;border-radius:50%;background:#e9e7e2;color:#333;z-index:4}.pat[data-p=dots] svg{stroke-width:2.8}.pat[aria-pressed=true]{background:#2a1a10;color:#fff}
+#pct{position:fixed;top:7px;left:182px;width:58px;height:58px;border-radius:50%;background:conic-gradient(#2a1a10 var(--p),#cfcac1 0);color:#2a1a10;font-size:14px;font-weight:600;cursor:ew-resize;touch-action:none;isolation:isolate;z-index:4}#pct:before{content:"";position:absolute;inset:5px;border-radius:50%;background:#e9e7e2;z-index:-1}
+#ink{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:28px;background:#efede8;color:#222;z-index:4}#ink button{width:42px;height:42px;border-radius:50%}#ink button:hover{background:#dedbd4}#ink button[aria-pressed=true]{background:#2a1a10;color:#fff}#ink [data-c][aria-pressed=true]{background:#d8d4cc}#ink i{display:block;width:22px;height:22px;margin:auto;border-radius:50%}
+#marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#marks path{fill:none;stroke:#3a2a1d;stroke-width:2.2;stroke-linecap:round}#marks circle{fill:#3a2a1d}
+#bd-wheel{position:fixed;width:300px;height:300px;z-index:6;pointer-events:none;animation:bdw .17s cubic-bezier(.2,1.3,.5,1);direction:ltr}@keyframes bdw{from{transform:scale(.7);opacity:0}}
+#bd-wheel svg{width:100%;height:100%;overflow:visible;touch-action:none}#bd-wheel .w{pointer-events:auto;cursor:pointer;outline:none}#bd-wheel .s{fill:#1d130cf0}#bd-wheel .w:hover .s,#bd-wheel .w:focus-visible .s{fill:#4a3322}#bd-wheel .w:hover .i{stroke:#ffb668}#bd-wheel .w:hover text{fill:#ffb668}#bd-wheel .i{fill:none;stroke:#f6ead6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#bd-wheel text{fill:#f6ead6;font:14px "IBM Plex Sans Arabic",Tahoma,sans-serif;text-anchor:middle}#bd-wheel .arc circle{pointer-events:auto;cursor:pointer}#bd-wheel .arc circle:hover{r:15px}
+#bd-bar{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:28px;background:#1d130ce6;z-index:5;max-width:calc(100vw - 20px)}#bd-bar i{width:30px;height:30px;border-radius:50%;cursor:pointer;flex:none}#bd-bar i.on{transform:scale(1.25)}#bd-bar button,#tip button{min-height:42px;padding:0 14px;border-radius:21px;white-space:nowrap}#bd-bar button:hover,#bd-bar button.on{background:#4a3322}#bd-bar .ok{background:#f6ead6!important;color:#2a1a10}
+#tip{position:fixed;top:62px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:22px;background:#1d130cf0;z-index:8;white-space:nowrap}#tip button{min-height:30px;color:#ffb668}
+#in{position:fixed;top:40%;left:50%;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px;resize:none;pointer-events:none}
+@media(max-width:620px){#map{display:none}#list .books{grid-template-columns:repeat(3,1fr)}#bd-bar{gap:5px}#bd-bar button{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){#bd-wheel,#list>div{animation:none}}
+</style></head><body><canvas id="cv" tabindex="0" aria-label="مساحة التحرير"></canvas><div id="who" hidden></div><svg id="marks"></svg>
+<button id="roll"></button><button id="shelf"><span>الدفاتر</span></button><canvas id="map" aria-label="خريطة السبورة"></canvas><div id="white" hidden></div>
+<div id="foot"><button id="back">رجوع</button><button id="save">حفظ</button></div><div id="bd-wheel" hidden></div><div id="bd-bar" hidden></div><div id="tip" hidden role="status"></div><div id="list" hidden role="dialog" aria-modal="true"></div>
+<textarea id="in" aria-label="الكتابة على الورقة" autocomplete="off" spellcheck="false" tabindex="-1"></textarea><input id="file" type="file" accept="image/*" multiple hidden>
+<script type="module" src="full.js?v=1"></script></body></html>

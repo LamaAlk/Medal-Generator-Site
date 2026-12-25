@@ -58,7 +58,7 @@ export function makeScreen(o) {
   const { S, C, R, cv, VP, books, still, std } = o;
   const X0 = .157, W = .69, TOP = .604, H = .428, Z = -.2446, LIP = .6023, COLS = 3, PER = 6;
   R.localClippingEnabled = true;
-  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004)];
+  const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004), new THREE.Plane(new THREE.Vector3(1, 0, 0), -X0 + .0005), new THREE.Plane(new THREE.Vector3(-1, 0, 0), X0 + W + .0005)], view = o.view;      // الرسم اللي يطلع برا القماش ما يبان بالغرفة
   const lit = (color, extra) => std({ color, roughness: .95, side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: true, ...extra });      // قماش وحبر يستقبلون الضوء والظل
 
   // ---------- راس الستارة: صندوق خشبي بكورنيش مقعّر وحبّة سفلية، والقماش ينزل من فتحة تحته (على طراز علب خرائط المدارس القديمة) ----------
@@ -147,7 +147,7 @@ export function makeScreen(o) {
     z.ondblclick = () => { resize(100); keepCur(); }; z.onwheel = e => { e.preventDefault(); e.stopPropagation(); resize(size + (e.deltaY < 0 ? 10 : -10)); keepCur(); };
     z.onkeydown = e => { const d = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[e.key]; if (d) { eat(e); resize(size + d); keepCur(); } }; }
   // ---------- ملء الشاشة ----------
-  $('#ln-wall').onclick = () => o.atWall() ? o.home() : o.wall();
+  $('#ln-wall').onclick = () => view ? o.edit(p > .5) : o.atWall() ? o.home() : o.wall();
 
   // ---------- الحفظ والاستعادة ----------
   let page = 0;
@@ -200,7 +200,7 @@ export function makeScreen(o) {
   addEventListener('pointerdown', e => {
     if (e.target !== cv || !o.live()) return; const q = at(e); if (!q) return;
     const h = hemY(), onHem = Math.abs(q.x - (X0 + W / 2)) < W / 2 && q.y < h + .008 && q.y > h - (Math.abs(q.x - (X0 + W / 2)) < .045 ? .045 : p > .02 ? .016 : .006);
-    if (p < .02 && !onHem) return;              // الستارة مرفوعة: السبورة تحتها تشتغل عادي
+    if ((view || p < .02) && !onHem) return;              // الستارة مرفوعة: السبورة تحتها تشتغل عادي
     eat(e); if (act) return; try { cv.setPointerCapture(e.pointerId); } catch {}
     if (onHem) { act = { k: 'pull', id: e.pointerId, y: e.clientY, dy: q.y - h, was: goal, moved: false }; return; }
     if (p < .999 || q.y < TOP - H || q.y > TOP || q.x < X0 || q.x > X0 + W) return;
@@ -208,7 +208,7 @@ export function makeScreen(o) {
     mark(); const s = { c: ink, w: .0024, p: [uv(q)] }; strokes.push(s); act = { k: 'ink', id: e.pointerId, s, m: strokeMesh(s, strokes.length - 1) }; inkG.add(act.m); dirty();
   }, true);
   addEventListener('pointermove', e => {
-    if (!act) { if (e.target === cv && o.live()) { const q = at(e), h = hemY(), tab = q && Math.abs(q.x - (X0 + W / 2)) < .045 && q.y < h + .008 && q.y > h - .045; if (tab || p > .02) { cv.style.cursor = tab ? 'ns-resize' : 'crosshair'; eat(e); } } return; }
+    if (!act) { if (e.target === cv && o.live()) { const q = at(e), h = hemY(), tab = q && Math.abs(q.x - (X0 + W / 2)) < .045 && q.y < h + .008 && q.y > h - .045; if (tab || !view && p > .02) { cv.style.cursor = tab ? 'ns-resize' : 'crosshair'; eat(e); } } return; }
     if (e.pointerId !== act.id) return; eat(e); const q = at(e); if (!q) return;
     if (act.k === 'pull') { if (Math.abs(e.clientY - act.y) > 6) act.moved = true; if (act.moved) { p = goal = clamp((TOP - (q.y - act.dy)) / H); dirty(); } return; }
     if (act.k === 'rub') return rub(q);
@@ -220,7 +220,7 @@ export function makeScreen(o) {
     if (a.k === 'pull') goal = !a.moved ? (a.was > .5 ? 0 : 1) : a.was > .5 ? (p < .75 ? 0 : 1) : (p > .2 ? 1 : 0); else keepCur();
   };
   addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
-  for (const t of ['wheel', 'contextmenu']) addEventListener(t, e => { if (e.target === cv && o.live() && p > .02) eat(e); }, { capture: true, passive: false });
+  for (const t of ['wheel', 'contextmenu']) addEventListener(t, e => { if (e.target === cv && !view && o.live() && p > .02) eat(e); }, { capture: true, passive: false });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { eat(e); box.hidden = true; } else if (o.live() && p > .5) { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { eat(e); $('[data-a=un]').click(); } else if (e.key === 'Escape') { eat(e); goal = 0; } } }, true);
 
   // ---------- كل إطار ----------
@@ -234,8 +234,8 @@ export function makeScreen(o) {
     if (hung !== p) { hung = p; hang(); srev++; } const cast = o.cast(); if (cloth.castShadow !== cast) { srev++; for (const m of [cloth, ...hem.children]) m.castShadow = cast; }
     cloth.visible = layer.visible = p > .002; layer.position.y = (1 - p) * H; hem.position.y = hemY();
     if (!wall && goal && !act) goal = 0;                  // تطلع من السبورة فترتفع الستارة
-    const down = wall && p > .02; document.body.classList.toggle('ln-down', down && !off); el.style.display = off ? 'none' : '';
-    const full = wall && p > .98;
+    const down = !view && wall && p > .02; document.body.classList.toggle('ln-down', down && !off); el.style.display = off ? 'none' : '';
+    const full = !view && wall && p > .98;
     const [ax, ay] = px(X0 + .032, TOP - .032, Z);
     el.querySelectorAll('.pat').forEach((b, i) => place(b, ax + i * 52, ay, full));
     place($('#ln-pct'), ax + 3 * 52 + 8, ay, full && pat !== 'none');
@@ -243,11 +243,11 @@ export function makeScreen(o) {
     const rail = px(X0 + W - .022, .6145, -.2385), show = vis && seen(rail);
     const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
     place($('#ln-saves'), rail[0] - sx, rail[1], show);
-    place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show && p < .02 || show && wall); icon($('#ln-wall'), wall);
+    place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show); icon($('#ln-wall'), !view && wall);
     if (off) box.hidden = true;
   }
 
-  req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && !strokes.length) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); } applyPat(); }, () => applyPat());
+  const reload = () => req('cur', 'readonly', s => s.get('screen')).then(d => { if (d && (view || !strokes.length)) { fresh(d); pat = d.pat ?? 'none'; size = d.size ?? 100; strokes = d.strokes ?? []; rebuild(); } applyPat(); }, () => applyPat()); reload(); if (view) { const b = $('#ln-wall'); b.title = 'تحرير السبورة'; b.setAttribute('aria-label', 'تحرير السبورة'); }
   tools(); applyPat();
-  return { tick, mats, resize, get size() { return size; }, get srev() { return srev; }, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
+  return { tick, reload, mats, resize, get size() { return size; }, get srev() { return srev; }, get rev() { return rev; }, get covers() { return p > .02; }, get p() { return p; }, get pattern() { return pat; }, get strokes() { return strokes; }, pull: v => { goal = v; } };
 }

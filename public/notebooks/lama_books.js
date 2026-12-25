@@ -53,8 +53,10 @@ export class Notebook {
     }
     this.bridge = spec.bridge ? mesh(spec.bridge.g, spec.bridge.mat) : null;      // الحزام ملفوف على فم الدفتر وهو مقفول
     this.sheetMat = mats.sheet; this.pool = []; this.leaf = mats.leaf ?? null; this.show = mats.show ?? null;
-    this.pose(0); this.rig();
+    if (this.leaf) this.evenUV(); this.pose(0); this.rig();
   }
+  // صورة الصفحة تتوزع مثل ما تنشاف من فوق، فتطابق «مسطور فل فيو» في المكان والمقاس
+  evenUV() { const { nx, ny } = this.M.pages, K = this.kg.at(-1); for (const b of this.blocks) { const face = b.h ? 0 : 1, at = i => (((b.h * 2 + face) * nx + i) * ny + 1) * 3, s = [0]; for (let i = 1; i < nx; i++) s.push(Math.abs(K[at(i)] - K[at(0)])); const uv = b.g.attributes.uv; for (let v = 0; v < nx * ny * 2; v++) uv.setX(v, s[Math.floor(v / ny) % nx] / s[nx - 1]); uv.needsUpdate = true; } }
   windingWrong(idx) {
     const p = this.kp[0], n = this.kn[0]; let s = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
     for (let k = 0; k < idx.length; k += 3) { A.fromArray(p, idx[k] * 3); B.fromArray(p, idx[k + 1] * 3).sub(A); C.fromArray(p, idx[k + 2] * 3).sub(A); s += B.cross(C).dot(N.fromArray(n, idx[k] * 3)); }
@@ -177,7 +179,7 @@ export class Notebook {
     let x = R[0][0] + (L[0][0] - R[0][0]) * t, y = R[0][1] + (L[0][1] - R[0][1]) * t + .0002;
     for (let i = 0; i <= SEG; i++) {
       if (i) { const u = i / SEG, e = ease(clamp(t + .17 * Math.sin(2 * Math.PI * t) * (u - .25) * 1.3)), rx = R[i][0] - R[i - 1][0], ry = R[i][1] - R[i - 1][1], lx = L[i][0] - L[i - 1][0], ly = L[i][1] - L[i - 1][1]; let aR = Math.atan2(ry, rx), aL = Math.atan2(ly, lx); if (aL < 0) aL += 2 * Math.PI; const A = aR + (aL - aR) * e, d = Math.hypot(rx, ry) * (1 - t) + Math.hypot(lx, ly) * t; x += Math.cos(A) * d; y += Math.sin(A) * d; }
-      for (const [r, z] of [[0, z0], [1, z1]]) { const k = (r * w + i); p[k * 3] = x; p[k * 3 + 1] = y; p[k * 3 + 2] = z; uv[k * 2] = i / SEG; uv[k * 2 + 1] = r; }
+      for (const [r, z] of [[0, z0], [1, z1]]) { const k = (r * w + i); p[k * 3] = x; p[k * 3 + 1] = y; p[k * 3 + 2] = z; uv[k * 2] = this.leaf ? (R[i][0] - R[0][0]) / (R[SEG][0] - R[0][0]) : i / SEG; uv[k * 2 + 1] = r; }
     }
     g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = true; g.computeVertexNormals();
   }
