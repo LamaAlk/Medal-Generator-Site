@@ -156,7 +156,7 @@ export function makeScreen(o) {
   let page = 0;
   const px = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(C); return [VP.x + (v.x + 1) / 2 * VP.w, VP.y + (1 - v.y) / 2 * VP.h, v.z]; };
   function shot() { // صورة مصغرة من نفس المشهد
-    R.render(S, C); const k = cv.width / cv.clientWidth, [ax, ay] = px(X0, TOP, Z), [bx, by] = px(X0 + W, TOP - H, Z), x = clamp(ax, 0, innerWidth - 2), y = clamp(ay, 0, innerHeight - 2), w = Math.max(2, clamp(bx, 0, innerWidth) - x), h = Math.max(2, clamp(by, 0, innerHeight) - y), c = document.createElement('canvas');
+    o.flatOff?.(); R.render(S, C); const k = cv.width / cv.clientWidth, [ax, ay] = px(X0, TOP, Z), [bx, by] = px(X0 + W, TOP - H, Z), x = clamp(ax, 0, innerWidth - 2), y = clamp(ay, 0, innerHeight - 2), w = Math.max(2, clamp(bx, 0, innerWidth) - x), h = Math.max(2, clamp(by, 0, innerHeight) - y), c = document.createElement('canvas');
     c.width = 400; c.height = Math.round(400 * h / w); c.getContext('2d').drawImage(cv, x * k, y * k, w * k, h * k, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82);
   }
   async function list(note) {
