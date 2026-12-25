@@ -5,13 +5,13 @@ const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t 
 const imgs = new Map(); export const img = src => { if (!imgs.has(src)) { if (imgs.size > 60) imgs.delete(imgs.keys().next().value); imgs.set(src, load(src)); } return imgs.get(src); };
 
 // ---------- إزالة الخلفية: تنتشر من الأطراف لجوّا على اللون اللي حول الصورة. الألوان والدقة الأصلية ما تتغير ----------
-export function clearBack(im, tol = 32, soft = 2) {
+export function clearBack(im, tol = 32, soft = 2, whole) {
   const W = im.naturalWidth ?? im.width, H = im.naturalHeight ?? im.height, k = Math.min(1, 1500 / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), s = cv(w, h), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), a = d.data, n = w * h, out = new Uint8Array(n), Q = new Int32Array(n); let e = 0, r = 0;
   const B = []; for (let i = 0; i < w; i += 2) B.push(i, (h - 1) * w + i); for (let j = 0; j < h; j += 2) B.push(j * w, j * w + w - 1); const med = c => { const L = B.map(p => a[p * 4 + c]).sort((p, q) => p - q); return L[L.length >> 1]; }, bg = [med(0), med(1), med(2)], T = 8 + tol * 1.9, far = (p, q) => Math.hypot((a[p] - q[0]) * .8, a[p + 1] - q[1], (a[p + 2] - q[2]) * .6);
   const push = (p, o) => { if (out[p]) return; const i = p * 4; if (a[i + 3] > 12) { const g = far(i, bg); if (!(g < T || o >= 0 && g < T * 2.1 && far(i, [a[o * 4], a[o * 4 + 1], a[o * 4 + 2]]) < 2 + tol * .09)) return; } out[p] = 1; Q[e++] = p; }; for (const p of B) push(p, -1);
   while (r < e) { const p = Q[r++], X = p % w; if (X) push(p - 1, p); if (X < w - 1) push(p + 1, p); if (p >= w) push(p - w, p); if (p < n - w) push(p + w, p); }
   let m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = out[i] ? 0 : 1; const R = Math.max(1, Math.round(soft)); for (let t = 0; t < 2; t++) { const o = new Float32Array(n); for (let y = 0; y < h; y++) { let q = 0; for (let i = -R; i <= R; i++) q += m[y * w + cl(i, 0, w - 1)]; for (let i = 0; i < w; i++) { o[y * w + i] = q / (2 * R + 1); q += m[y * w + Math.min(w - 1, i + R + 1)] - m[y * w + Math.max(0, i - R)]; } } for (let i = 0; i < w; i++) { let q = 0; for (let y = -R; y <= R; y++) q += o[cl(y, 0, h - 1) * w + i]; for (let y = 0; y < h; y++) { m[y * w + i] = q / (2 * R + 1); q += o[Math.min(h - 1, y + R + 1) * w + i] - o[Math.max(0, y - R) * w + i]; } } }
-  for (let i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 0; a[i * 4 + 3] = 255 * cl((m[i] - .5) * 2); } x.putImageData(d, 0, 0); const o = cv(W, H), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(s, 0, 0, W, H); return trim(o);
+  for (let i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 0; a[i * 4 + 3] = 255 * cl((m[i] - .5) * 2); } x.putImageData(d, 0, 0); const o = cv(W, H), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(s, 0, 0, W, H); return whole ? o : trim(o);
 }
 export function trim(c) { const k = Math.min(1, 500 / Math.max(c.width, c.height)), s = cv(c.width * k, c.height * k), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, s.width, s.height); const a = x.getImageData(0, 0, s.width, s.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 3, p = 0; i < a.length; i += 4, p++) if (a[i] > 8) { const X = p % s.width, Y = p / s.width | 0; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } if (x1 < 0) return c; x0 = Math.max(0, x0 - 1) / k; y0 = Math.max(0, y0 - 1) / k; const w = Math.min(c.width - x0, (x1 + 2) / k - x0), h = Math.min(c.height - y0, (y1 + 2) / k - y0), o = cv(w, h); o.getContext('2d').drawImage(c, -x0, -y0); return o; }
 
@@ -24,10 +24,28 @@ export function findSlots(c) {
   let L = run(true); if (!L.length) L = run(false); return L.sort((p, q) => p.y - q.y || p.x - q.x).slice(0, 12);
 }
 
+// صورة من جهازها: إذا خلفيتها لون واحد تنشال، وإذا فيها أكثر من قطعة تنفصل كل قطعة لحالها
+export async function unpack(src) {
+  const m = await load(src), W = m.naturalWidth, H = m.naturalHeight, k = Math.min(1, 700 / Math.max(W, H)), read = c => { const s = cv(W * k, H * k), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, s.width, s.height); return x.getImageData(0, 0, s.width, s.height); };
+  let d = read(m), a = d.data; const w = d.width, h = d.height, n = w * h, E = []; for (let i = 0; i < w; i++) E.push(i, (h - 1) * w + i); for (let j = 0; j < h; j++) E.push(j * w, j * w + w - 1); let c = m; const clear = E.filter(p => a[p * 4 + 3] < 20).length > E.length * .5;
+  if (!clear) { const med = q => { const L = E.map(p => a[p * 4 + q]).sort((x, y) => x - y); return L[L.length >> 1]; }, b = [med(0), med(1), med(2)], same = E.filter(p => Math.hypot(a[p * 4] - b[0], a[p * 4 + 1] - b[1], a[p * 4 + 2] - b[2]) < 26).length; if (same < E.length * .86) return [src]; const s = cv(W, H); s.getContext('2d').drawImage(m, 0, 0); for (const tol of [2, 14]) { c = clearBack(m, tol, 1, true); d = read(c); a = d.data; let f = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 40) f++; if (f < n * .9) break; } }
+  const id = new Int32Array(n), Q = new Int32Array(n), B = []; for (let p0 = 0; p0 < n; p0++) { if (id[p0] || a[p0 * 4 + 3] < 40) continue; const t = B.length + 1; let e = 0, r = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; Q[e++] = p0; id[p0] = t; while (r < e) { const p = Q[r++], X = p % w, Y = p / w | 0; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const q = p + v * w + u; if (X + u >= 0 && X + u < w && Y + v >= 0 && Y + v < h && !id[q] && a[q * 4 + 3] >= 40) { id[q] = t; Q[e++] = q; } } } B.push({ t, n: e, x0, y0, x1, y1 }); }
+  const big = Math.max(0, ...B.map(b => b.n)), L = B.filter(b => b.n > Math.max(big * .02, n * .0012)); if (L.length < 2 || L.length > 40) return [clear && L.length ? src : trim(c).toDataURL('image/png')];
+  return L.map(b => { const s = cv(w, h), x = s.getContext('2d'), g = x.createImageData(w, h); for (let p = 0; p < n; p++) { if (id[p] === b.t) for (const q of [p, p - 1, p + 1, p - w, p + w]) if (q >= 0 && q < n) g.data[q * 4 + 3] = 255; } x.putImageData(g, 0, 0); const X = Math.max(0, (b.x0 - 2) / k), Y = Math.max(0, (b.y0 - 2) / k), ww = Math.min(W - X, (b.x1 - b.x0 + 5) / k), hh = Math.min(H - Y, (b.y1 - b.y0 + 5) / k), o = cv(ww, hh), z = o.getContext('2d'); z.drawImage(c, -X, -Y); z.globalCompositeOperation = 'destination-in'; z.imageSmoothingQuality = 'high'; z.drawImage(s, -X, -Y, W, H); return o.toDataURL('image/png'); });
+}
+
 // ---------- القوالب الجاهزة، مرسومة من الصفر ----------
 const paperish = (g, w, h, c, r, dot = .05) => { g.fillStyle = c; g.fillRect(0, 0, w, h); const q = rnd(r); for (let i = 0; i < w * h / 900; i++) { g.fillStyle = q() < .5 ? `rgba(90,60,30,${q() * dot})` : `rgba(255,255,255,${q() * dot * 1.6})`; g.fillRect(q() * w, q() * h, 1 + q() * 5, 1 + q() * 2); } };
 const rows = (g, w, h, y0, st, c, x0 = .07) => { g.strokeStyle = c; g.lineWidth = w * .0028; g.beginPath(); for (let y = h * y0; y < h * .95; y += st * w) { g.moveTo(w * x0, y); g.lineTo(w * .93, y); } g.stroke(); };
 export const SLIPS = [
+  { id: 'l_punch', name: 'مثقوبة', src: 'lib/punch.png', th: 'lib/t/punch.png' },
+  { id: 'l_square', name: 'مربعة', src: 'lib/square.png', th: 'lib/t/square.png' },
+  { id: 'l_tall', name: 'مقصوصة', src: 'lib/tall.png', th: 'lib/t/tall.png' },
+  { id: 'l_holes', name: 'عريضة', src: 'lib/holes.png', th: 'lib/t/holes.png' },
+  { id: 'l_letter', name: 'ورقة رسالة', src: 'lib/letter.png', th: 'lib/t/letter.png', g: 'mail' },
+  { id: 'l_stamp', name: 'طابع', src: 'lib/stamp.png', th: 'lib/t/stamp.png', g: 'mail' },
+  { id: 'l_envelope', name: 'ظرف', src: 'lib/envelope.png', th: 'lib/t/envelope.png', g: 'mail' },
+  { id: 'l_airmail', name: 'بريد جوي', src: 'lib/airmail.png', th: 'lib/t/airmail.png', g: 'mail' },
   { id: 'lined', name: 'مسطّرة', r: 1.25, draw(g, w, h) { paperish(g, w, h, '#fbf6e9', 3); rows(g, w, h, .17, .072, '#7f9bb0aa'); g.strokeStyle = '#c4594faa'; g.lineWidth = w * .004; g.beginPath(); g.moveTo(w * .88, 0); g.lineTo(w * .88, h); g.stroke(); } },
   { id: 'grid', name: 'مربعات', r: 1, draw(g, w, h) { paperish(g, w, h, '#f6f3ea', 4); g.strokeStyle = '#8ba0a866'; g.lineWidth = w * .0026; g.beginPath(); const s = w / 16; for (let i = 1; i < 16; i++) { g.moveTo(i * s, 0); g.lineTo(i * s, h); } for (let y = s; y < h; y += s) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); } },
   { id: 'list', name: 'قائمة', r: 1.5, draw(g, w, h) { paperish(g, w, h, '#f4e7cc', 5); g.strokeStyle = '#7a5b3c'; g.lineWidth = w * .006; for (let i = 0; i < 8; i++) { const y = h * (.16 + i * .1); g.strokeRect(w * .83, y, w * .065, w * .065); g.beginPath(); g.moveTo(w * .1, y + w * .062); g.lineTo(w * .78, y + w * .062); g.stroke(); } } },
@@ -38,6 +56,11 @@ export const SLIPS = [
 const gold = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#7a5420'], [.2, '#e6c274'], [.42, '#a97a30'], [.6, '#f4dd9c'], [.8, '#94682a'], [1, '#dcb565']].forEach(([a, c]) => q.addColorStop(a, c)); return q; };
 const punch = (g, f) => { g.save(); g.fillStyle = '#000'; g.globalCompositeOperation = 'destination-out'; g.beginPath(); f(); g.fill(); g.restore(); };
 export const FRAMES = [
+  { id: 'l_frame_rose', name: 'مزخرف', src: 'lib/frame_rose.png', th: 'lib/t/frame_rose.png' },
+  { id: 'l_frame_tape', name: 'بلاصق', src: 'lib/frame_tape.png', th: 'lib/t/frame_tape.png' },
+  { id: 'l_frame_two', name: 'صورتين', src: 'lib/frame_two.png', th: 'lib/t/frame_two.png' },
+  { id: 'l_frame_stamp', name: 'طابع بريد', src: 'lib/frame_stamp.png', th: 'lib/t/frame_stamp.png' },
+  { id: 'l_frame_wide', name: 'عريض', src: 'lib/frame_wide.png', th: 'lib/t/frame_wide.png' },
   { id: 'inst', name: 'فورية', r: 1.2, draw(g, w, h) { paperish(g, w, h, '#f7f4ec', 11); punch(g, () => g.rect(w * .07, h * .06, w * .86, h * .74)); } },
   { id: 'strip', name: 'شريط ثلاثي', r: 2.75, draw(g, w, h) { paperish(g, w, h, '#f9f6ef', 12); punch(g, () => { for (let i = 0; i < 3; i++) g.rect(w * .08, h * (.028 + i * .302), w * .84, h * .285); }); } },
   { id: 'four', name: 'أربع صور', r: 1, draw(g, w, h) { paperish(g, w, h, '#f4ecdc', 13); punch(g, () => { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.rect(w * (.055 + i * .455), h * (.055 + j * .455), w * .435, h * .435); }); } },
@@ -48,7 +71,12 @@ export const FRAMES = [
 const star = (g, x, y, R, r, n, a0 = -Math.PI / 2) => { g.beginPath(); for (let i = 0; i < 2 * n; i++) { const a = a0 + i * Math.PI / n, q = i % 2 ? r : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
 const tape = (c, f) => (g, w, h) => { g.beginPath(); g.moveTo(0, 0); for (const [x, s] of [[w, 1], [0, -1]]) for (let i = 0; i <= 10; i++) g.lineTo(x - s * (i % 2) * h * .06, s > 0 ? i / 10 * h : h - i / 10 * h); g.closePath(); g.save(); g.clip(); g.globalAlpha = .84; g.fillStyle = c; g.fillRect(0, 0, w, h); g.globalAlpha = .8; f?.(g, w, h); g.restore(); };
 export const STICKERS = [
-  ...[['falcon', 'الصقر', '0_m02'], ['knight', 'الفارس', '1_m02'], ['horse', 'الخيل', '2_m02'], ['palm2', 'نخلة خضراء', '3_m02'], ['palm', 'نخلة وسيفين', '3_m12']].map(([id, name, f]) => ({ id, name, src: `photo/${f}.png?v=2` })),
+  { id: 'l_tape2', name: 'لاصق عريض', src: 'lib/tape2.png', th: 'lib/t/tape2.png' },
+  { id: 'l_tape1', name: 'لاصق ورقي', src: 'lib/tape1.png', th: 'lib/t/tape1.png' },
+  { id: 'l_tape4', name: 'لاصق مايل', src: 'lib/tape4.png', th: 'lib/t/tape4.png' },
+  { id: 'l_tape5', name: 'لاصق طويل', src: 'lib/tape5.png', th: 'lib/t/tape5.png' },
+  { id: 'l_tape3', name: 'لاصق قصير', src: 'lib/tape3.png', th: 'lib/t/tape3.png' },
+  ...[['falcon', 'الصقر', '0_m02'], ['knight', 'الفارس', '1_m02'], ['horse', 'الخيل', '2_m02'], ['palm2', 'نخلة خضراء', '3_m02'], ['palm', 'نخلة وسيفين', '3_m12']].map(([id, name, f]) => ({ id, name, src: `photo/${f}.png?v=3` })),
   { id: 'seal', name: 'ختم شمع', r: 1, draw(g, w) { const q = rnd(4), c = w / 2, P = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = w * (.43 + q() * .055); P.push([c + Math.cos(a) * r, c + Math.sin(a) * r]); } const f = g.createRadialGradient(w * .36, w * .3, w * .04, c, c, w * .52); f.addColorStop(0, '#d0564a'); f.addColorStop(.5, '#8f2720'); f.addColorStop(1, '#5a120f'); g.fillStyle = f; g.beginPath(); P.forEach((p, i) => { const n = P[(i + 1) % 26]; g[i ? 'quadraticCurveTo' : 'moveTo'](...(i ? [...p, (p[0] + n[0]) / 2, (p[1] + n[1]) / 2] : [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2])); }); g.closePath(); g.fill(); g.lineWidth = w * .016; g.strokeStyle = '#4a0d0b99'; g.beginPath(); g.arc(c, c, w * .315, 0, 7); g.stroke(); g.strokeStyle = '#e58a7e77'; g.beginPath(); g.arc(c - w * .006, c - w * .009, w * .3, 0, 7); g.stroke(); g.font = `${w * .3}px "Lama Hand"`; g.textAlign = 'center'; g.fillStyle = '#4a0d0baa'; g.fillText('لمى', c + w * .01, c + w * .11); g.fillStyle = '#eba094cc'; g.fillText('لمى', c, c + w * .1); } },
   { id: 'tape1', name: 'شريط مخطط', r: .24, draw: tape('#d8b98a', (g, w, h) => { g.strokeStyle = '#a8713f'; g.lineWidth = h * .14; g.beginPath(); for (let x = -h; x < w + h; x += h * .42) { g.moveTo(x, h); g.lineTo(x + h, 0); } g.stroke(); }) },
   { id: 'tape2', name: 'شريط منقّط', r: .24, draw: tape('#d99a94', (g, w, h) => { g.fillStyle = '#fbf0e4'; for (let i = 0; i < 30; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc((i + (j % 2) / 2) * w / 24, h * (.2 + j * .3), h * .075, 0, 7); g.fill(); } }) },

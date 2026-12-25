@@ -1,13 +1,16 @@
 // ورقة الدفتر: نفس الرسم تستخدمه صفحة التحرير والغرفة، فتطلع متطابقة. كل المقاسات بالملم
 export const PH = 2048, PW = 1544, SHEET_H = .1915, SHEET_W = .1443; const MM = PH / 191.5;
 export const INSIDE = { tone: 'cream', rule: 'plain', gap: 6.92, lw: .22, la: .62, cols: 3, mw: 9, ml: 'none', num: 'none' };
-export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني' }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };
-const TONE = { white: '#fbfaf6', recycled: '#d8cfbd', kraft: '#cda97a' }, INK = { cream: '#8d7f6b', white: '#8f98a3', recycled: '#7c7263', kraft: '#6e4d2c' };
+export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني', petal: 'ألياف وردية', fiber: 'ألياف منقّطة', laid: 'وردي مضلّع' }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };
+const TONE = { white: '#fbfaf6', recycled: '#d8cfbd', kraft: '#cda97a', petal: '#f7eaec', fiber: '#f6e9eb', laid: '#f5e8e6' }, INK = { cream: '#8d7f6b', white: '#8f98a3', recycled: '#7c7263', kraft: '#6e4d2c', petal: '#a08488', fiber: '#a08488', laid: '#a08488' };
+// خامات لمى المصوّرة: تتحمّل أول ما تنطلب، ولما توصل ينعاد الرسم
+const TEX = ['petal', 'fiber', 'laid'], tex = {}, wait = new Set(); export const onTexture = f => wait.add(f), texReady = c => { const t = c?.tone; return !TEX.includes(t) || !!tex[t]?.ok; };
+const texOf = t => { if (!TEX.includes(t)) return null; if (!tex[t]) { const m = new Image(); tex[t] = m; m.onload = () => { m.ok = true; for (const f of wait) f(t); }; m.src = new URL(`lib/paper_${t}.png`, import.meta.url).href; } return tex[t].ok ? tex[t] : null; };
 const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 export const insideOf = c => { const o = {}; for (const k in INSIDE) o[k] = c?.[k] ?? INSIDE[k]; return o; }, sheetKey = c => { const o = insideOf(c); delete o.num; return JSON.stringify(o); }, isPlain = c => { const o = insideOf(c); return o.tone === 'cream' && o.rule === 'plain' && o.ml === 'none'; };
 export function drawSheet(g, c0, page) { // الكعب على اليسار
   const c = insideOf(c0); if (page) g.drawImage(page, 0, 0, PW, PH); else { g.fillStyle = '#efe4c9'; g.fillRect(0, 0, PW, PH); }
-  if (TONE[c.tone]) { g.fillStyle = TONE[c.tone]; g.globalAlpha = .93; g.fillRect(0, 0, PW, PH); g.globalAlpha = 1;
+  if (TONE[c.tone]) { g.fillStyle = TONE[c.tone]; g.globalAlpha = .93; g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; { const m = texOf(c.tone); if (m) { g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, PW, PH); } }
     if (c.tone === 'recycled') { const r = rnd(21), L = ['#8f8470', '#b7ab95', '#6f7d78', '#a5765c', '#f0e9da']; for (let i = 0; i < 9000; i++) { g.globalAlpha = .1 + r() * .32; g.strokeStyle = L[r() * 5 | 0]; g.lineWidth = .7 + r() * 1.8; const x = r() * PW, y = r() * PH, a = r() * 6.283, l = 1.5 + r() * r() * 24; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .6) * l * 1.6, y + Math.sin(a + .6) * l * 1.6); g.stroke(); } g.globalAlpha = 1; }
     if (c.tone === 'kraft') { const r = rnd(33); for (let i = 0; i < 5200; i++) { g.globalAlpha = .06 + r() * .16; g.strokeStyle = r() < .55 ? '#7e5629' : '#ecd1a4'; g.lineWidth = .6 + r() * 1.4; const x = r() * PW, y = r() * PH, l = 5 + r() * 34; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5) * 4); g.stroke(); } g.globalAlpha = 1; }
     const s = g.createLinearGradient(0, 0, PW * .13, 0); s.addColorStop(0, '#0000004d'); s.addColorStop(1, '#00000000'); g.fillStyle = s; g.fillRect(0, 0, PW * .13, PH); }

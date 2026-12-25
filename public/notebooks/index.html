@@ -36,7 +36,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #studio button{font:inherit;color:inherit;border:0;background:#3a2a1d;min-height:38px;padding:0 13px;border-radius:19px;cursor:pointer;white-space:nowrap}#studio button:hover{background:#4c3828}#studio button.on{background:#f6ead6;color:#2a1a10}
 #studio header{display:flex;gap:6px;align-items:center}#studio header i{flex:1}#st-save.on{background:#8fd18a!important;color:#10240f!important}
 #st-body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:11px;scrollbar-width:thin;min-height:0}#st-body p{margin:0}
-.chips,#studio .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-inline-end:7px;vertical-align:-1px}.chips .mod::after{content:" •";color:#8fd18a}#studio .txt{background:none;text-decoration:underline;text-underline-offset:4px}
+.chips,#studio .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips .x{width:30px;height:30px;padding:0!important;margin-inline-start:-4px;border-radius:50%;background:#8f2f22!important;display:grid;place-items:center}.chips .x svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}.chips i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-inline-end:7px;vertical-align:-1px}.chips .mod::after{content:" •";color:#8fd18a}#studio .txt{background:none;text-decoration:underline;text-underline-offset:4px}
 #studio .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 26px}.sl{display:grid;grid-template-columns:92px 1fr 54px;gap:10px;align-items:center;min-height:34px}.sl output{font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
 .sl input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;touch-action:none}.sl input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to left,#9cc9ff var(--p),#4a3a2c var(--p))}.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#9cc9ff}
 .sl input::-moz-range-track{height:8px;border-radius:4px;background:#4a3a2c}.sl input::-moz-range-progress{height:8px;border-radius:4px;background:#9cc9ff}.sl input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#9cc9ff}.sl input[type=color]{width:64px;height:30px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
@@ -70,9 +70,9 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=7';
-import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=3';
+import {makeStudio,patchLight,react,SHARED} from './lama_studio.js?v=4';
 import {makeRack} from './lama_rack.js?v=4';
-import {makeMaker,loadMine} from './lama_make.js?v=5';
+import {makeMaker,loadMine} from './lama_make.js?v=6';
 import {makeBoard} from './lama_board.js?v=5';
 import {makeScreen} from './lama_screen.js?v=7';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
