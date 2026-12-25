@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Notebook } from './lama_books.js?v=9';
 import { holed } from './lama_flat.js?v=3';
-import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=1';
+import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=2';
 import { threadsOf } from '../mastoor-full-view/out.js?v=8';
 import { makeCharms } from './lama_charms.js?v=3';
 import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=8';
