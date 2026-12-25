@@ -20,13 +20,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1d130c;color:#f6ead6;
 #guide{position:fixed;left:18px;bottom:74px;z-index:5;width:min(330px,calc(100vw - 36px));padding:16px 18px 6px;border-radius:22px;background:#1d130cf2;color:#f6ead6;direction:rtl}body.editing #giz{display:none}body.editing #guide{left:auto;right:18px;bottom:auto;top:148px}@media(min-width:561px) and (max-width:1000px) and (orientation:portrait){body:not(.editing) #guide{bottom:276px}}#guide{pointer-events:none}#guide[hidden],.studio #guide{display:none}#guide p{display:grid;grid-template-columns:16px 1fr;column-gap:11px;margin:0 0 11px;font-size:14px;line-height:1.55}#guide i{width:16px;height:16px;border-radius:50%;margin-top:4px}#guide b{font-size:15px;font-weight:600}#guide span{grid-column:2;color:#dccbb2}
 #pad button:hover,#map:hover{background:#f6ead629}#pad button:active,#map[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
-@media(max-width:560px){#giz svg{width:106px;height:106px}#where{left:18px;bottom:74px;transform:none}}
+@media(max-width:560px){#giz svg{width:106px;height:106px}}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
-#where{align-items:center;max-width:calc(100vw - 330px);overflow-x:auto;scrollbar-width:none}#where button{flex:none}#where button:not([id]){width:auto;height:44px;padding:0 7px;font:inherit;font-size:14px}#where #wall{margin-inline-start:12px}
-#where{height:84px;border-radius:24px;padding:0 8px}#shelf{display:flex;align-items:flex-end;gap:6px;height:84px;margin-inline-start:10px}
-#where #mk-new{width:48px;height:56px}#where button.cv[hidden]{display:none}#where button.cv{position:relative;width:56px;height:84px;padding:0 0 13px;border-radius:0;background:none;display:flex;align-items:flex-end;justify-content:center}#where button.cv img{height:63px;width:auto;display:block;transition:transform .22s cubic-bezier(.2,1.4,.5,1)}
-#where button.cv:hover img{transform:translateY(-2px)}#where button.cv[data-s]:not([data-s="0"]) img{transform:translateY(-3px) scale(1.07)}#where button.cv i{position:absolute;bottom:5px;left:50%;width:26px;height:4px;transform:translateX(-50%);opacity:0;background:radial-gradient(circle at 2px 2px,#ffb668 2px,#0000 2.3px) 0 0/7.33px 4px repeat-x;transition:opacity .2s}#where button.cv[data-s="1"] i{width:4px;opacity:1}#where button.cv[data-s="2"] i{width:11.4px;opacity:1}#where button.cv[data-s="3"] i{width:18.7px;opacity:1}#where button.cv[data-s="4"] i{width:26px;opacity:1}
-@media(prefers-reduced-motion:reduce){#where button.cv img{transition:none}}
+#where{align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px}#where button:not(#mini button){flex:none;width:48px;height:48px;border-radius:50%}
+#busy{position:fixed;left:50%;bottom:96px;z-index:9;transform:translateX(-50%);padding:10px 20px;border-radius:22px;background:#1d130cf2;font-size:15px;pointer-events:none}#busy[hidden]{display:none}.busy #where{pointer-events:none}.busy #where>button{opacity:.45}
+@media(max-width:680px){#where{bottom:172px}.studio #where{bottom:calc(var(--vb) + 8px)}#busy{bottom:250px}}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
 #live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}.studio #live{display:none}#studio,#over,.heat{display:none}#over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font-family:inherit;direction:ltr}
@@ -47,12 +45,12 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #studio .tile .del{position:absolute;top:4px;inset-inline-end:4px;width:32px;min-height:32px;padding:0;background:none;display:grid;place-items:center}.del svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 2px #000)}#studio .hint{color:#cdb898;font-size:13px}@media(prefers-reduced-motion:reduce){.tile img{transition:none}}
 #studio .ck{background:none;padding:0 6px;color:inherit}#studio .ck.on{background:none;color:inherit}.ck i{display:inline-block;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 50%,#f6ead6 7px,#55432f 7.5px);margin-inline-end:8px;vertical-align:-5px}.ck.on i{background:radial-gradient(circle at 24px 50%,#10283f 7px,#9cc9ff 7.5px)}
 .react{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(210px,1.4fr);gap:14px;align-items:center}.react .grid{grid-template-columns:1fr!important;gap:0!important}#curve{width:100%;max-height:170px;border-radius:12px;background:#170f09;touch-action:none;cursor:grab;direction:ltr}
-@media(max-width:1300px){#st-copy{display:none}#studio header button{padding:0 8px}.tile input{font-size:12px}}@media(max-width:1500px){#studio{font-size:13px}#studio button{min-height:34px;padding:0 10px}.looks canvas{width:32px;height:32px}.sl{grid-template-columns:74px 1fr 46px;min-height:29px}.side{gap:6px}}@media(max-width:1000px){.react{grid-template-columns:1fr}#curve{max-height:90px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){#where{max-width:calc(100vw - 210px)}#open-studio{top:128px}}
-#mini{position:fixed;left:50%;bottom:112px;margin-left:-30px;width:60px;height:20px;display:flex;direction:ltr;z-index:3;color:#fff;transform-origin:50% 100%;transition:transform .2s cubic-bezier(.2,0,0,1);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#mini::before{content:"";position:absolute;inset:-14px -14px -8px}#mini.big{transform:scale(3.2)}
-#mini .m{position:relative;width:50px;height:20px;background:#00000080;border-radius:2px 0 0 2px;touch-action:none;cursor:grab;fill:none;stroke:#fff;stroke-width:.7;stroke-linejoin:round;stroke-linecap:round}#mini .m:active{cursor:grabbing}#mini .m>g{opacity:.5}#mini .m>rect{stroke-width:1.1}
+@media(max-width:1300px){#st-copy{display:none}#studio header button{padding:0 8px}.tile input{font-size:12px}}@media(max-width:1500px){#studio{font-size:13px}#studio button{min-height:34px;padding:0 10px}.looks canvas{width:32px;height:32px}.sl{grid-template-columns:74px 1fr 46px;min-height:29px}.side{gap:6px}}@media(max-width:1000px){.react{grid-template-columns:1fr}#curve{max-height:90px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){#open-studio{top:128px}}
+#mini{position:relative;flex:none;margin:13px 4px 0 10px;width:60px;height:20px;display:flex;direction:ltr;z-index:3;color:#fff;transform-origin:100% 100%;transition:transform .2s cubic-bezier(.2,0,0,1);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#mini::before{content:"";position:absolute;inset:-26px -12px -14px}#mini.big::before{inset:-8px -5px -4px}#mini.big .m,#mini.big div{background:#120b07e6}#mini.big{transform:scale(3.2)}
+#where #mini .m{position:relative;width:50px;height:20px;margin:0;background:#00000080;border-radius:2px 0 0 2px;touch-action:none;cursor:grab;fill:none;stroke:#fff;stroke-width:.7;stroke-linejoin:round;stroke-linecap:round}#mini .m:active{cursor:grabbing}#mini .m>g{opacity:.5}#mini .m>rect{stroke-width:1.1}
 #mini output{position:absolute;left:0;width:50px;bottom:100%;text-align:center;font-size:10px;line-height:15px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;transform-origin:50% 100%;transition:transform .2s}#mini.big output{transform:scale(.45)}
-#mini div{position:relative;width:10px;height:20px;display:flex;flex-direction:column;background:#00000080;border-radius:0 2px 2px 0}#mini button{flex:1;min-height:0;padding:0;border:0;background:none;color:#ffffff80;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}#mini button[aria-pressed=true]{color:#fff}#mini button:focus-visible{outline-width:.7px;outline-offset:-.7px}#mini button svg{width:6px;height:4px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#mini i{width:1.8px;height:1.8px;border-radius:50%;background:currentColor}
-.studio #mini,.making #mini,.editing #mini{display:none}@media(max-width:560px){#mini{bottom:170px}}@media(prefers-reduced-motion:reduce){#mini,#mini output{transition:none}}
+#mini div{position:relative;width:10px;height:20px;display:flex;flex-direction:column;background:#00000080;border-radius:0 2px 2px 0}#where #mini button{flex:1;width:10px;height:auto;border-radius:0;min-height:0;padding:0;border:0;background:none;color:#ffffff80;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}#where #mini button[aria-pressed=true]{color:#fff;background:none}#mini button:focus-visible{outline-width:.7px;outline-offset:-.7px}#where #mini button svg{width:6px;height:4px;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#mini i{width:1.8px;height:1.8px;border-radius:50%;background:currentColor}
+@media(max-width:680px){#mini{transform-origin:0 100%}#mini.big{transform:scale(2.7)}}@media(prefers-reduced-motion:reduce){#mini,#mini output{transition:none}}
 #hold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style></head><body>
 <canvas id="view" aria-label="دفاتر لمى على الطاولة"></canvas>
@@ -61,7 +59,6 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <button id="map" aria-pressed="false" aria-controls="guide">التعليمات</button><div id="guide" hidden></div>
 <div id="giz"><svg id="gmove" viewBox="-54 -54 108 108" role="img" aria-label="تحريك الكاميرا على المحاور"></svg><svg id="gturn" viewBox="-54 -54 108 108" role="img" aria-label="تدوير الكاميرا حول المحاور"></svg></div>
 <div id="where" role="group" aria-label="المكان">
-<button id="table" aria-label="الطاولة" title="الطاولة"><svg viewBox="0 0 24 24"><path d="M2.5 8h19M4 8l1.2 11M20 8l-1.2 11M4.6 13h14.8"/></svg></button><button id="wall" aria-label="الحائط" title="الحائط"><svg viewBox="0 0 24 24"><path d="M3 3.5h18v17H3zM7 7.5h10v7H7zM3 17.5h18"/></svg></button>
 </div>
 <button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="open-studio">استديو الإضاءة</button>
 <svg id="over"></svg><button id="heat-top" class="heat">توزيع الإضاءة</button><button id="heat-front" class="heat">توزيع الإضاءة</button>
@@ -77,13 +74,13 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=7';
-import {makeRack} from './lama_rack.js?v=7';
+import {makeRack} from './lama_rack.js?v=8';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=24';
+import {makeMaker,loadMine} from './lama_make.js?v=25';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
-import {makeMap} from './lama_map.js?v=1';
+import {makeMap} from './lama_map.js?v=2';
 import {loadDecor,makeLamp} from './lama_decor.js?v=4';
 import {makeScreen} from './lama_screen.js?v=10';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -220,9 +217,9 @@ function hit(e){ aim(e); const h=ray.intersectObjects(books.filter(b=>b.group.vi
 // الزاوية العلوية اليمين: وضع التحرير، الدفتر مفتوح والكاميرا فوقه عمودي · نفس الزاوية تطلع منه
 function edit(b){ if(level===4&&focus===b){ setOpen(b,false); focus=null; go('table'); return } setOpen(b,true); paged=false; focus=b; level=4; frame(); say() }
 // التحرير صفحة مستقلة مسطّحة: «مسطور فل فيو». الغرفة للعرض فقط
-async function openFull(b,wh){ await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
+async function openFull(b,wh,shut){ await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(shut?'&closed':b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
 async function comeBack(){ let r=null; try{r=JSON.parse(sessionStorage.getItem('lama-return'));sessionStorage.removeItem('lama-return')}catch{} if(!r)return; const b=books.find(q=>!q.dead&&maker.keyOf(q)===(r.make??r.book)); if(r.board){ focus=null; go('wall'); if(r.white)setTimeout(()=>curtain.pull(1),300) } else if(b){ if(rack.has(b.i))rack.set(b.i,false); if(r.make)return maker.enter(b,0); for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.paper(); if(r.closed)return aimAt(b); setOpen(b,true); paged=false; focus=b; level=3; frame(); say() } }
-addEventListener('pageshow',e=>{ if(e.persisted){ run=true; sigS=''; clock.getDelta(); maker.syncPages(); pad.draw().then(()=>{sigS=''}); goHome(); board.reload(); curtain.reload(); comeBack() } });
+addEventListener('pageshow',e=>{ if(e.persisted){ ready(); run=true; sigS=''; clock.getDelta(); maker.syncPages(); pad.draw().then(()=>{sigS=''}); goHome(); board.reload(); curtain.reload(); comeBack() } });
 function setOpen(b,o){ const was=b.want; if(o&&!was)desk?.pull(b); b.want=o?1:0; if(o)last=b; else if(was)desk?.settle(b); room(); if(level&&focus===b)frame(); say() }
 let last=null;
 function room(){ desk?.room(last?.group.visible?last:null) }
@@ -265,7 +262,7 @@ const swingAt=(b,s,p)=>Math.atan2(p.x-b.group.position.x-s.A[0],p.z-b.group.posi
 function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(!a.moved&&!cancel){a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); else if(!cancel&&a.o.name==='ipad')openPad(); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
   else if(!a.moved&&!cancel&&a.k==='empty'&&!wallOn()){ ndc.set((a.x-VP.x)/VP.w*2-1,1-(a.y-VP.y)/VP.h*2); ray.setFromCamera(ndc,C); if(ray.intersectObjects(boardMesh).length)go('wall') }
-  else if(!a.moved&&!cancel){ if(a.k==='green')zoom(b); if(a.k==='shelf')rack.ask(b); if(a.k==='edit')openFull(b);
+  else if(!a.moved&&!cancel){ if(a.k==='green')zoom(b); if(a.k==='shelf')rack.ask(b); if(a.k==='edit')goEdit(b);
     if(a.k==='next'){ if(!b.want)setOpen(b,true); else if(b.open===1){b.turn(1);focusName(b)} } if(a.k==='prev'&&b.open===1){ if(b.spread<=2)setOpen(b,false); else b.turn(-1); focusName(b) } } }
 const up=e=>{ ptr.delete(e.pointerId); if(act?.k==='pinch'){ if(!ptr.size)act=null; return } drop(e.type==='pointercancel') }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{ e.preventDefault(); paged=false; rail.on=false; level=0; dolly(want.d*Math.exp(e.deltaY*(e.deltaMode===1?.03:.001)),e.clientX,e.clientY); say() },{passive:false});
@@ -303,9 +300,6 @@ for(const b of document.querySelectorAll('#pad button')){ const k=b.dataset.k; i
 addEventListener('keydown',e=>{ if(KEYS[e.key]){held.add(KEYS[e.key]);e.preventDefault()} if(e.key==='Escape')goHome() }); addEventListener('keyup',e=>held.delete(KEYS[e.key])); addEventListener('blur',()=>held.clear());
 function nudge(k,dt){ level=0; paged=false; if(k==='tiltL'||k==='tiltR'){ toRail(); rail.g=rail.s=cl(rail.s+(k==='tiltR'?1:-1)*.75*dt); rail.v=0; ride(); if(k!==nudge.k||mode!==nudge.m){nudge.k=k;nudge.m=mode;say()} return }
   rail.on=false; const s=.42*dt*Math.max(.4,cam.d); if(wallOn()){want.d*=Math.exp((k==='fwd'?-1:1)*.9*dt);keep(0)} else step1(()=>{want.z+=k==='fwd'?-s:s}) }
-// ---------- المحطات ----------
-const STOPS=[['يمين',()=>go('table',2)],['وسط',()=>go('table',1)],['يسار',()=>go('table',0)],['السبورة',()=>go('wall')]];
-STOPS.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('wall').parentNode.insertBefore(b,i<3?$('wall'):null)});
 // ---------- مكتبة الأغلفة: نقرة توجّه الكاميرا بدون تقريب، ثم كل نقرة تقرّب، والرابعة ملء الشاشة ----------
 const STEP=[0,2,3,3,4], sig=()=>[want.x,want.z,want.d,want.pt].map(v=>v.toFixed(4)).join(); let aimed=null, aimSig='';
 const stepOf=b=>focus!==b||wallOn()?0:level?STEP[level]:aimed===b&&aimSig===sig()?1:0;
@@ -313,20 +307,24 @@ function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; O
 function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
 // ---------- مخصّص الدفتر ----------
 let hid=[], refit=()=>{};
-const maker=makeMaker({env,table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('wall'),refit:()=>refit(),rack:()=>rack,focus:()=>focus,
+const maker=makeMaker({env,table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('where'),edit:goEdit,refit:()=>refit(),rack:()=>rack,focus:()=>focus,
   enter(b){ desk.away(b); rack.peek(false); focus=null; level=0; paged=false; rail.on=false; mode='table'; act=null; held.clear(); mapOn=false; b.pos.copy(b.home); b.to.copy(b.home); b.group.position.copy(b.home); last=b; hid=books.filter(x=>x!==b&&x.group.visible); for(const x of hid)x.group.visible=false; say() },
   leave(b){ for(const x of hid)x.group.visible=!x.dead&&!rack.has(x.i); hid=[]; refit(); focus=null; if(b.dead)go('table'); else{ last=b; desk.settle(b,true); room(); aimAt(b) } },
-  load, wake, added(b){ desk?.settle(b,true); dots.push(makeDots(b)); covers.push(makeCover(b,b.i)); rack.sync(); say() }, thumbed(b){ covers[b.i].querySelector('img').src=b.thumb; rack.sync() }, renamed(b){ covers[b.i].title='دفتر '+NAMES[b.i]; say() }, removed(b){ covers[b.i].hidden=true; rack.drop(b.i); if(last===b)last=null; say() }});
+  load, wake, added(b){ desk?.settle(b,true); dots.push(makeDots(b)); rack.fit(b.i); rack.sync(); say() }, thumbed(b){ rack.sync() }, renamed(b){ rack.sync(); say() }, removed(b){ rack.drop(b.i); if(last===b)last=null; say() }});
 for(const r of await ownRecs)maker.create(r);
-const shelf=document.createElement('div'); shelf.id='shelf'; shelf.setAttribute('role','group'); shelf.setAttribute('aria-label','مكتبة الدفاتر'); $('mk-new').before(shelf);
-const makeCover=(b,i)=>{ const e=document.createElement('button'); e.className='cv'; e.title='دفتر '+NAMES[i]; e.innerHTML=`<img src="${b.thumb??`books/cover_${i}.png`}" alt="" draggable="false"><i></i>`; e.onclick=()=>tapCover(b); shelf.append(e); return e }, covers=books.map(makeCover);
+// ---------- الشريط: زائد، تحرير، مكتبة، داخل المشهد ----------
+const editB=document.createElement('button'); editB.id='bk-edit'; editB.title='تحرير'; editB.setAttribute('aria-label','تحرير الدفتر أو السبورة'); editB.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.600L16.500 4.100a1.700 1.700 0 0 1 2.400 0l1 1a1.700 1.700 0 0 1 0 2.400L8.600 18.800zM14.300 6.300l3.400 3.400"/></svg>'; $('mk-new').after(editB);
+// الزائد والتحرير ينقلون لصفحة «مسطور فل فيو». q: دفتر، أو دالة تجهّز دفتر جديد
+const busy=document.createElement('div'); busy.id='busy'; busy.hidden=true; busy.setAttribute('role','status'); document.body.append(busy); let going=false;
+async function goEdit(q,fresh){ if(going)return; going=true; rack.peek(false); busy.textContent=fresh?'أجهّز دفترك الجديد…':'أفتح صفحة التحرير…'; busy.hidden=false; document.body.classList.add('busy'); await new Promise(r=>setTimeout(r,60)); try{ const b=typeof q==='function'?await q():q; await openFull(b,false,fresh) }catch(e){ console.warn(e); busy.textContent='ما انفتحت صفحة التحرير، جربي مرة ثانية'; setTimeout(ready,2600); return } setTimeout(ready,6000) }
+const ready=()=>{ going=false; busy.hidden=true; document.body.classList.remove('busy') };
+editB.onclick=()=>{ if(wallOn())return goEdit(null); const L=books.filter(b=>!b.dead&&!rack.has(b.i)&&b.group.visible), b=L.find(b=>b.want)??L.find(b=>b===focus)??(L.length===1?L[0]:null); b?goEdit(b):rack.peek($('rk-pop').hidden,'pick') };
 // ---------- رف الدفاتر: خارج المشهد ----------
 function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('table')}} desk?.away(b); b.want=0; b.open=0; b.hold=null; b.carry=0; b.hop=0; b.pose(0); b.tick(0); b.pos.copy(b.home); if(last===b)last=null; if(shown===b)shown=null }
-  b.group.visible=(b.shown??true)&&!v; covers[b.i].hidden=v;
+  b.group.visible=(b.shown??true)&&!v;
   if(v)maker.hang(b); if(v){ const keepT=new Set(); for(const o of S.children)if(o.visible)for(const t of texOf(o))keepT.add(t); for(const t of texOf(b.group))if(!keepT.has(t))unload(t) }      // تطلع خاماته من ذاكرة الكرت، وترجع معه
   else { b.pos.copy(b.home); b.on=null; desk?.settle(b,true); b.group.position.set(b.pos.x,(b.lift??0)+(still?0:.05),b.pos.z); last=b; wake(b) } room(); say() }
-const rack=makeRack({books,names:NAMES,before:shelf,put:putAway,back:b=>{focus=null;go('table')}});
-const stopNow=()=>wallOn()?(paged?3:-1):level?-1:paged?2-panel:-1;
+const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots=b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
@@ -337,11 +335,9 @@ let mapOn=false; $('guide').innerHTML=[[CYN,'الطرف العلوي يمين','
 $('map').onclick=()=>{mapOn=!mapOn;$('guide').hidden=!mapOn;$('map').setAttribute('aria-pressed',mapOn);say()};
 // ---------- النص ----------
 let shown=null; const focusName=b=>{shown=b;say()};
-function say(){ for(const k of ['table','wall'])$(k).setAttribute('aria-pressed',mode===k); [...document.querySelectorAll('#where button:not([id]):not(.cv)')].forEach((b,i)=>b.setAttribute('aria-pressed',i===stopNow()));
-  covers.forEach((e,i)=>{const s=stepOf(books[i]);if(e.dataset.s!==String(s)){e.dataset.s=s;e.setAttribute('aria-label','دفتر '+NAMES[i]+(s?'، خطوة '+s+' من 4':''));if(s&&shelf.parentNode.scrollWidth>shelf.parentNode.clientWidth)e.scrollIntoView({block:'nearest',inline:'center'})}});
+function say(){
   const b=wallOn()?null:level||focus&&stepOf(focus)?focus:(shown?.want?shown:books.find(b=>b.want)); $('name').textContent=b?NAMES[b.i]:wallOn()?(Math.abs(want.x-BOARD.x)<.2?'السبورة':'الجدار'):'الطاولة';
   const p=b&&b.want?b.spread*2-(b.num0??0):0, pt=p?maker.pageText(b)??'صفحة '+p+' و '+(p+1):''; $('info').textContent=b&&stepOf(b)?['خطوة '+stepOf(b)+' من 4',pt].filter(Boolean).join(' · '):p?pt:(q=>q<-.12?'يسار':q>.12?'يمين':'الوسط')(want.x-MID) }
-$('table').onclick=()=>go('table'); $('wall').onclick=()=>go('wall');
 for(const b of books){ b.pos=b.home.clone(); b.want=0; b.hold=null; b.carry=0 }
 // ---------- الاستديو ----------
 const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}), own=k=>base.map(b=>b.own[k]).filter(Boolean);
@@ -368,12 +364,12 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
-const mini=makeMap({MID,BOARD,views:VIEWS,
+const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
   onX:(x,rel)=>{ level=0; paged=false; want.x=rel?want.x+x:x; rail.on?ride():keep(0); say() },
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
-function step(dt){ mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
+function step(dt){ mini.tick(); beyond.visible=!studio.on; document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
