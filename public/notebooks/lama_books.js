@@ -2,7 +2,7 @@
 // الغلاف: شبكة واحدة ~2700 مضلع تنتقل بين أوضاع الفتح المأخوذة من بلندر.
 // الورق: كتلتان مسطحتان عليهما صورة حواف الورق، والورقة المقلوبة وحدها تنحني وقت الحركة ثم تختفي.
 import * as THREE from 'three';
-import { bump, calm, disksOf, body } from '../mastoor-full-view/bump.js?v=1';
+import { bump, calm } from '../mastoor-full-view/bump.js?v=2';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => t * t * (3 - 2 * t);
@@ -128,7 +128,7 @@ export class Notebook {
   rig() {
     const mk = (parts, joint, max) => { const s = { parts: parts.map(([e, link]) => ({ e, link, p: e.g.attributes.position.array.slice(), n: e.g.attributes.normal.array.slice() })), max, a: 0, v: 0, b: 0, w: 0, tilt: 0, hold: null, on: false }; const V = r => { const o = []; for (const q of s.parts) if (r(q)) for (let i = 0; i < q.p.length; i += 3) o.push([q.p[i], q.p[i + 1], q.p[i + 2]]); return o; }, mean = L => [0, 1, 2].map(c => L.reduce((t, v) => t + v[c], 0) / L.length);
       const T = V(q => joint ? q.link === 1 : true), z0 = Math.min(...T.map(v => v[2])); s.A = mean(T.filter(v => v[2] < z0 + .004)); s.J = joint ? mean(V(q => q.e.name.includes('rivet'))) : s.A;
-      const B = V(q => q.link === 2), step = Math.max(1, Math.floor(B.length / 90)); s.probe = B.filter((_, i) => i % step === 0).map(v => [...v, v[1] - this.top(v[0], v[2])]); for (const q of s.parts) q.e.mesh.userData.swing = s; if (joint) { const r = s.probe.map(p => [p[0], p[2], .0045]), L = []; for (const d of r) if (!L.some(q => Math.hypot(q[0] - d[0], q[1] - d[1]) < .0065)) L.push(d); s.disks = L; body(s); } return s; };
+      const B = V(q => q.link === 2), step = Math.max(1, Math.floor(B.length / 90)); s.probe = B.filter((_, i) => i % step === 0).map(v => [...v, v[1] - this.top(v[0], v[2])]); for (const q of s.parts) q.e.mesh.userData.swing = s; return s; };
     const of = t => this.bound.filter(e => e.name.includes(t)), m = of('BM_q1').filter(e => !e.name.includes('chain')); this.swings = [];
     if (m.length) this.swings.push(mk(m.map(e => [e, e.name.includes('strap') ? 1 : 2]), true, 1.15));
     for (const n of ['Charm_palm', 'Charm_swords']) { const c = of(n); if (c.length) this.swings.push(mk(c.map(e => [e, 2]), false, .16)); }      // مربوطة بالخيط من الطرفين: تهتز بس

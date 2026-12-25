@@ -1,12 +1,13 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
-import { Notebook } from './lama_books.js?v=8';
+import { Notebook } from './lama_books.js?v=9';
 import { holed } from './lama_flat.js?v=3';
 import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=1';
-import { makeCharms } from './lama_charms.js?v=1';
+import { threadsOf } from '../mastoor-full-view/out.js?v=8';
+import { makeCharms } from './lama_charms.js?v=3';
 import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=8';
 import { pageBoxes, drawBox, weekStats, pageNo, whereText, DIV, RIB, LAST } from '../mastoor-full-view/plan.js?v=1';
-import { COVER, markSpread } from '../mastoor-full-view/out.js?v=6';
+import { COVER, markSpread } from '../mastoor-full-view/out.js?v=8';
 
 const BASE = 2, MAX = 3, HOMES = Array(3).fill([.04, .105]);
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -186,8 +187,8 @@ export function makeMaker(o) {
   const lightOf = (m, a, q) => { const u = { kA: { value: new THREE.Vector4(a.a0, a.a1, a.lo, a.hi) }, kM: { value: new THREE.Vector4(q.a0, q.a1, q.lo, q.hi) }, kOn: { value: new THREE.Vector2(a.on ? 1 : 0, q.on ? 1 : 0) } }, was = m.onBeforeCompile, key = m.customProgramCacheKey(), C = THREE.ShaderChunk.lights_physical_pars_fragment, L = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );'; if (!(a.on || q.on) || !C.includes(L)) return m;
     const at = C.lastIndexOf(L), P = 'uniform vec4 kA; uniform vec4 kM; uniform vec2 kOn;\nfloat kFall(vec4 q,float c){float t=clamp((degrees(acos(clamp(c,-1.,1.)))-q.x)/max(1.,q.y-q.x),0.,1.);return mix(q.w,q.z,t*t*(3.-2.*t));}\n' + C.slice(0, at) + 'float kc=dot(geometryNormal,directLight.direction), kg=dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),directLight.direction); float dotNL=(kOn.x>.5?kFall(kA,kc):saturate(kc))*(kOn.y>.5?kFall(kM,kg)/max(saturate(kg),.12):1.);' + C.slice(at + L.length);
     m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', P); }; m.customProgramCacheKey = () => key + 'kit'; return m; };
-  const trinkets = makeCharms({ react, env: o.env, rope, ani: R.capabilities.getMaxAnisotropy() });
-  async function hang(b) { if (b.dead) return; if (o.rack?.()?.has(b.i)) { b.chK = ''; trinkets.drop(b); return; } const k = b.chOut ? JSON.stringify([b.chOut.charms, b.chOut.medal, b.chOut.belt]) : ''; if ((b.chK ?? '') === k) return; b.chK = k; await trinkets.hang(b, b.chOut); rev++; }
+  const trinkets = makeCharms({ react, env: o.env, ani: R.capabilities.getMaxAnisotropy() });
+  async function hang(b) { if (b.dead) return; if (o.rack?.()?.has(b.i)) { b.chK = ''; trinkets.drop(b); return; } const k = b.chOut ? JSON.stringify([cfgOf(b).belt, b.chOut.charms, b.chOut.medal, b.chOut.belt]) : ''; if ((b.chK ?? '') === k) return; b.chK = k; await trinkets.hang(b, b.chOut, threadsOf(keyOf(b), cfgOf(b), !!b.rec)); rev++; }
   const noKit = b => { if (!b.kitM) return; for (const m of Object.values(b.kitM)) if (m) { for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose(); m.dispose(); } b.kitM = null; };
   const wearing = b => { const m = b.kitM ?? {}; b.outer.material = m.leather ?? b.mt.leather; b.inner.material = m.lining ?? b.mt.lining; b.rim.material = m.rim ?? b.mt.rim; };
   async function wear(b) { if (b.dead || o.rack?.()?.has(b.i)) return; const k = cfgOf(b).kit, key = k ? JSON.stringify(k) : ''; if ((b.kitKey ?? '') === key) return; b.kitKey = key; if (!k) { if (b.kitM) { noKit(b); wearing(b); if (b.thumb0) { b.thumb = b.thumb0; b.thumb0 = null; o.thumbed(b); } o.wake(b); rev++; } return; }
