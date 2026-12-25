@@ -24,6 +24,8 @@ export class Notebook {
     const t = Math.max(0, this.t); for (const f of this.flips) { if (f.dir < 0) this.page++; this.group.remove(f.m); f.m.geometry.dispose(); } this.flips = []; for (const o of this.made) { o.removeFromParent(); o.geometry.dispose(); } for (const m of this.pool) m.geometry.dispose(); this.group.remove(this.cords);
     this.swings = null; this.shell = null; this.build(M, spec, mats); if (t > 0) this.pose(t);
   }
+  // خيط الدفتر أو حزامه الأصلي يختفي إذا اختارت غيره
+  cordless(v) { this.bareOn = !!v; for (const o of this.made) if (/cord|MK_Belt/i.test(o.name)) o.visible = !v; if (this.bridge) this.bridge.visible = !v && this.t === 0; }
   build(M, spec, mats) {
     this.M = M; this.spec = spec; this.made = []; this.cords = new THREE.Group(); this.group.add(this.cords); this.t = -1;
     const { a, b } = M, n = a * b;
@@ -54,7 +56,7 @@ export class Notebook {
     }
     this.bridge = spec.bridge ? mesh(spec.bridge.g, spec.bridge.mat) : null;      // الحزام ملفوف على فم الدفتر وهو مقفول
     this.sheetMat = mats.sheet; this.pool = []; this.leaf = mats.leaf ?? null; this.show = mats.show ?? null;
-    if (this.leaf) this.evenUV(); this.pose(0); this.rig();
+    if (this.leaf) this.evenUV(); this.pose(0); this.rig(); if (this.bareOn) this.cordless(true);
   }
   // صورة الصفحة تتوزع مثل ما تنشاف من فوق، فتطابق «مسطور فل فيو» في المكان والمقاس
   evenUV() { const { nx, ny } = this.M.pages, K = this.kg.at(-1); for (const b of this.blocks) { const face = b.h ? 0 : 1, at = i => (((b.h * 2 + face) * nx + i) * ny + 1) * 3, s = [0]; for (let i = 1; i < nx; i++) s.push(Math.abs(K[at(i)] - K[at(0)])); const uv = b.g.attributes.uv; for (let v = 0; v < nx * ny * 2; v++) uv.setX(v, s[Math.floor(v / ny) % nx] / s[nx - 1]); uv.needsUpdate = true; } }
@@ -92,7 +94,7 @@ export class Notebook {
   }
   // t: ‏0 مغلق، 1 مفتوح تماماً
   pose(t) {
-    t = clamp(t); if (t === this.t) return; this.t = t; if (this.bridge) this.bridge.visible = t === 0;
+    t = clamp(t); if (t === this.t) return; this.t = t; if (this.bridge) this.bridge.visible = t === 0 && !this.bareOn;
     const F = this.M.frames; let k = 0; while (k < F.length - 2 && t > F[k + 1]) k++;
     const h = F[k + 1] - F[k], s = (t - F[k]) / h, s2 = s * s, s3 = s2 * s, h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
     const mix = (K, out) => { const A = K[k], B = K[k + 1], Z = K[k - 1], Y = K[k + 2], d0 = Z ? h / (F[k + 1] - F[k - 1]) : 0, d1 = Y ? h / (F[k + 2] - F[k]) : 0;
