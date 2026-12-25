@@ -43,7 +43,7 @@ export function makeFlat({ C, VP, books, maker, board, view }) {
 
   return {
     get live() { return on.length; }, box,
-    on() { this.off(); box.replaceChildren(); for (const b of books) if (b.group.visible && b.pm && b.t === 1 && !b.flips.length && !b.dead) { page(b, 0); page(b, 1); } if (board.items[0]?.g.parent?.visible) for (const i of board.items) if (i.mesh && i.t !== 'text') note(i); box.style.visibility = on.length ? 'visible' : 'hidden'; return on.length; },
+    on() { this.off(); box.replaceChildren(); for (const b of books) if (b.group.visible && b.pm && b.t === 1 && !b.flips.length && !b.dead) { page(b, 0); page(b, 1); } if (board.items[0]?.g.parent?.visible) for (const i of board.items) if (i.mesh && i.t !== 'text' && !i.mx) note(i); box.style.visibility = on.length ? 'visible' : 'hidden'; return on.length; },
     off() { if (!on.length) return false; for (const [m, a] of on) { m.userData.lamaFlat.value = 0; m.alphaToCoverage = a; } on = []; box.style.visibility = 'hidden'; return true; }
   };
 }

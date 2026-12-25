@@ -1,6 +1,6 @@
 // السبورة في الغرفة: عرض فقط (أوراق ودبابيس وخيوط). التحرير كله في «مسطور فل فيو»
 import * as THREE from 'three';
-import { holed } from './lama_flat.js?v=2';
+import { holed } from './lama_flat.js?v=3';
 import { noteLight, crease, fiber } from '../mastoor-full-view/real.js?v=1';
 import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=1';
 
@@ -56,7 +56,7 @@ export function makeBoard(o) {
   function add(d) {
     const i = { r: 0, k: 1, c: COLORS[0], ic: INKS[0], s: '', pin: d.t === 'note' || d.t === 'text' ? 0 : 1, st: [], seed: ++seedN * 31 % 997, id: nid++, ...d }; i.st ??= []; i.g = new THREE.Group(); i.cur = { x: i.x, y: i.y, z: Z, r: i.r, k: i.k };
     if (i.t === 'pin') { i.g.add(i.pm = pinMesh()); }
-    else { i.cv = document.createElement('canvas'); i.tex = new THREE.CanvasTexture(i.cv); i.tex.colorSpace = THREE.SRGBColorSpace; i.tex.anisotropy = o.ani; const tx = i.t === 'text'; i.mat = std({ map: i.tex, roughness: .9, side: tx ? THREE.FrontSide : THREE.DoubleSide, ...(tx ? { transparent: true, depthWrite: false } : { alphaTest: .5, alphaToCoverage: true }) }); if (!tx) holed(i.mat); i.mesh = new THREE.Mesh(sheetGeo(i), i.mat); i.mesh.castShadow = !tx; i.mesh.receiveShadow = true; i.g.add(i.mesh); i.pm = pinMesh(); i.pm.position.set(0, size(i)[1] / 2 - .0085, .001); i.pm.visible = !!i.pin; i.g.add(i.pm); if (i.img && ready.has(i.img)) i.im = ready.get(i.img); else if (i.img) { const im = new Image(); im.onload = () => { i.im = im; draw(i); dirty(); }; im.src = i.img; } }
+    else { i.cv = document.createElement('canvas'); i.tex = new THREE.CanvasTexture(i.cv); i.tex.colorSpace = THREE.SRGBColorSpace; i.tex.anisotropy = o.ani; const tx = i.t === 'text' || !!i.mx; i.mat = std({ map: i.tex, roughness: .9, side: tx ? THREE.FrontSide : THREE.DoubleSide, ...(tx ? { transparent: true, depthWrite: false } : { alphaTest: .5, alphaToCoverage: true }) }); if (!tx) holed(i.mat); i.mesh = new THREE.Mesh(sheetGeo(i), i.mat); i.mesh.castShadow = !tx || !!i.mx && (i.mx.a ?? 1) > .6 && !(i.mx.f > .1); i.mesh.receiveShadow = true; i.g.add(i.mesh); i.pm = pinMesh(); i.pm.position.set(0, size(i)[1] / 2 - .0085, .001); i.pm.visible = !!i.pin; i.g.add(i.pm); if (i.img && ready.has(i.img)) i.im = ready.get(i.img); else if (i.img) { const im = new Image(); im.onload = () => { i.im = im; draw(i); dirty(); }; im.src = i.img; } }
     root.add(i.g); items.push(i); put(i); draw(i); return i;
   }
   const drop3 = i => { root.remove(i.g); i.mesh?.geometry.dispose(); i.mat?.dispose(); i.tex?.dispose(); if (i.cv) i.cv.width = i.cv.height = 0; };

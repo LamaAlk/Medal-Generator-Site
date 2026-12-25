@@ -1,7 +1,9 @@
 // ورقة الدفتر: نفس الرسم تستخدمه صفحة التحرير والغرفة، فتطلع متطابقة. كل المقاسات بالملم
 import { PAPERS } from './library.js?v=3';
+import { tileOn, soften, modeOf } from './mat.js?v=1';
 export const PH = 2048, PW = 1544, SHEET_H = .1915, SHEET_W = .1443; const MM = PH / 191.5;
-export const INSIDE = { tone: 'cream', rule: 'plain', gap: 6.92, lw: .22, la: .62, cols: 3, mw: 9, ml: 'none', num: 'none' };
+export const INSIDE = { tone: 'cream', rule: 'plain', gap: 6.92, lw: .22, la: .62, cols: 3, mw: 9, ml: 'none', num: 'none', tz: 1, tx: 0, ty: 0, ta: 1, tf: 0, tb: 'normal' }; const LK = ['tz', 'tx', 'ty', 'ta', 'tf', 'tb'], looked = c => c.tone !== 'cream' && LK.some(k => c[k] !== INSIDE[k]);
+export const toneLook = c => ({ z: c.tz, x: c.tx, y: c.ty, a: c.ta, f: c.tf, b: c.tb }), lookTone = m => ({ tz: m.z, tx: m.x, ty: m.y, ta: m.a, tf: m.f, tb: m.b });
 export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني', petal: 'ألياف وردية', fiber: 'ألياف منقّطة', laid: 'وردي مضلّع', ...Object.fromEntries(Object.keys(PAPERS).map(k => [k, 'ورق من مكتبتك'])) }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };
 const TONE = { white: '#fbfaf6', recycled: '#d8cfbd', kraft: '#cda97a', petal: '#f7eaec', fiber: '#f6e9eb', laid: '#f5e8e6', ...PAPERS }, INK = { cream: '#8d7f6b', white: '#8f98a3', recycled: '#7c7263', kraft: '#6e4d2c', petal: '#a08488', fiber: '#a08488', laid: '#a08488', ...Object.fromEntries(Object.keys(PAPERS).map(k => [k, '#8f8579'])) };
 // خامات لمى المصوّرة: تتحمّل أول ما تنطلب، ولما توصل ينعاد الرسم
@@ -9,11 +11,15 @@ export const TEX = [...Object.keys(PAPERS), 'petal', 'fiber', 'laid']; const tex
 const texOf = t => { if (!TEX.includes(t)) return null; if (!tex[t]) { const m = new Image(); tex[t] = m; m.onload = () => { m.ok = true; for (const f of wait) f(t); }; m.src = new URL(`lib/paper_${t}.png`, import.meta.url).href; } return tex[t].ok ? tex[t] : null; };
 const rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 export const insideOf = c => { const o = {}; for (const k in INSIDE) o[k] = c?.[k] ?? INSIDE[k]; return o; }, sheetKey = c => { const o = insideOf(c); delete o.num; return JSON.stringify(o); }, isPlain = c => { const o = insideOf(c); return o.tone === 'cream' && o.rule === 'plain' && o.ml === 'none'; };
-export function drawSheet(g, c0, page, flat) { // الكعب على اليسار
-  const c = insideOf(c0); if (page) g.drawImage(page, 0, 0, PW, PH); else { g.fillStyle = '#efe4c9'; g.fillRect(0, 0, PW, PH); }
-  if (TONE[c.tone]) { g.fillStyle = TONE[c.tone]; g.globalAlpha = .93; g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; { const m = texOf(c.tone); if (m) { g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, PW, PH); } }
+function paintTone(g, c) {
+  g.fillStyle = TONE[c.tone]; g.globalAlpha = .93; g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; { const m = texOf(c.tone); if (m) { g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, PW, PH); } }
     if (c.tone === 'recycled') { const r = rnd(21), L = ['#8f8470', '#b7ab95', '#6f7d78', '#a5765c', '#f0e9da']; for (let i = 0; i < 9000; i++) { g.globalAlpha = .1 + r() * .32; g.strokeStyle = L[r() * 5 | 0]; g.lineWidth = .7 + r() * 1.8; const x = r() * PW, y = r() * PH, a = r() * 6.283, l = 1.5 + r() * r() * 24; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .6) * l * 1.6, y + Math.sin(a + .6) * l * 1.6); g.stroke(); } g.globalAlpha = 1; }
     if (c.tone === 'kraft') { const r = rnd(33); for (let i = 0; i < 5200; i++) { g.globalAlpha = .06 + r() * .16; g.strokeStyle = r() < .55 ? '#7e5629' : '#ecd1a4'; g.lineWidth = .6 + r() * 1.4; const x = r() * PW, y = r() * PH, l = 5 + r() * 34; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5) * 4); g.stroke(); } g.globalAlpha = 1; }
+}
+const flatTone = {}, toneOf = t => flatTone[t] ??= (() => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = PW; c.height = PH; x.fillStyle = TONE[t]; x.fillRect(0, 0, PW, PH); paintTone(x, { tone: t }); return c; })();
+export function drawSheet(g, c0, page, flat) { // الكعب على اليسار
+  const c = insideOf(c0); if (page) g.drawImage(page, 0, 0, PW, PH); else { g.fillStyle = '#efe4c9'; g.fillRect(0, 0, PW, PH); }
+  if (TONE[c.tone]) { if (looked(c)) { const k = Math.abs(g.getTransform().a) || 1, W = Math.round(PW * k), H = Math.round(PH * k), L = document.createElement('canvas'), x = L.getContext('2d'), im = texOf(c.tone) ?? toneOf(c.tone), w = W * c.tz, h = H * c.tz; L.width = W; L.height = H; tileOn(x, im, null, W, H, w, h, W / 2 + c.tx / 100 * w, H / 2 - c.ty / 100 * h, true); soften(x, W, H, c.tf); g.save(); g.globalAlpha = c.ta; g.globalCompositeOperation = modeOf(c.tb); g.drawImage(L, 0, 0, PW, PH); g.restore(); L.width = L.height = 1; } else paintTone(g, c);
     if (!flat) { const s = g.createLinearGradient(0, 0, PW * .13, 0); s.addColorStop(0, '#0000004d'); s.addColorStop(1, '#00000000'); g.fillStyle = s; g.fillRect(0, 0, PW * .13, PH); } }
   g.strokeStyle = g.fillStyle = INK[c.tone]; g.lineWidth = c.lw * MM; const s = c.gap * MM, x0 = 130, y0 = c.rule === 'lines' ? 250 : 120, x1 = PW - c.mw * MM, y1 = PH - 110; g.globalAlpha = c.la; g.save();
   if (c.rule === 'lines') { g.beginPath(); for (let y = y0; y <= y1; y += s) { g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke(); }

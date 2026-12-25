@@ -1,8 +1,8 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
 import { Notebook } from './lama_books.js?v=7';
-import { holed } from './lama_flat.js?v=2';
-import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=7';
+import { holed } from './lama_flat.js?v=3';
+import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=8';
 import { pageBoxes, drawBox, weekStats, pageNo, whereText, DIV, RIB, LAST } from '../mastoor-full-view/plan.js?v=1';
 import { COVER, markSpread } from '../mastoor-full-view/out.js?v=5';
 
