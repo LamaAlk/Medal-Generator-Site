@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { Notebook } from './lama_books.js?v=7';
 import { holed } from './lama_flat.js?v=1';
-import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=6';
+import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, PW, PH } from '../mastoor-full-view/sheet.js?v=7';
 import { pageBoxes, drawBox, weekStats, pageNo, whereText, DIV, RIB, LAST } from '../mastoor-full-view/plan.js?v=1';
-import { COVER, markSpread } from '../mastoor-full-view/out.js?v=4';
+import { COVER, markSpread } from '../mastoor-full-view/out.js?v=5';
 
 const BASE = 2, MAX = 3, HOMES = [[.3309, .1226], [-.3309, -.1226], [-.3309, .1226]];
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

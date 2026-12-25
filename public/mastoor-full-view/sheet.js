@@ -1,5 +1,5 @@
 // ورقة الدفتر: نفس الرسم تستخدمه صفحة التحرير والغرفة، فتطلع متطابقة. كل المقاسات بالملم
-import { PAPERS } from './library.js?v=2';
+import { PAPERS } from './library.js?v=3';
 export const PH = 2048, PW = 1544, SHEET_H = .1915, SHEET_W = .1443; const MM = PH / 191.5;
 export const INSIDE = { tone: 'cream', rule: 'plain', gap: 6.92, lw: .22, la: .62, cols: 3, mw: 9, ml: 'none', num: 'none' };
 export const TONES = { white: 'أبيض ناعم', cream: 'كريمي دافئ', recycled: 'معاد التدوير', kraft: 'كرافت بني', petal: 'ألياف وردية', fiber: 'ألياف منقّطة', laid: 'وردي مضلّع', ...Object.fromEntries(Object.keys(PAPERS).map(k => [k, 'ورق من مكتبتك'])) }, RULES = { lines: 'مسطّر', dots: 'منقّط', grid: 'مربعات', plain: 'فارغ', table: 'أعمدة وجداول' };

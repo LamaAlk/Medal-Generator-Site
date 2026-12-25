@@ -1,10 +1,10 @@
 // مسطور فل فيو — تحرير مسطّح بالكامل للسبورة والدفاتر. ما فيه أي 3D: لوحة رسم واحدة، ونفس حفظ الغرفة
 import { noteLight, crease, fiber, paperShadow } from './real.js?v=1';
-import { onTexture, drawPhoto, drawSheet, drawNum, isPlain, insideOf, sheetKey, PW, PH, SHEET_W, SHEET_H } from './sheet.js?v=6';
+import { onTexture, drawPhoto, drawSheet, drawNum, isPlain, insideOf, sheetKey, PW, PH, SHEET_W, SHEET_H } from './sheet.js?v=7';
 import { strokes as strokesOn, stroke, sample, custom, PENS as PEN } from './brush.js?v=1';
-import { build, paintSlots, findSlots, img as cutImg } from './cut.js?v=5';
-import { COVER, under, over, medal as outMedal, markSpread, ribbon } from './out.js?v=4';
-import { makeDesign, tools } from './design.js?v=7';
+import { build, paintSlots, findSlots, img as cutImg } from './cut.js?v=6';
+import { COVER, under, over, medal as outMedal, markSpread, ribbon } from './out.js?v=5';
+import { makeDesign, tools } from './design.js?v=8';
 import { drawBox, tapBox, checkTop, newBox, pageBoxes, inList, doneTop, doneMax, weekStats, whereText, pageNo, rawNo, DIV, RIB, LAST, MONTH } from './plan.js?v=1';
 const $ = i => document.getElementById(i), N3 = '../notebooks/', NS = 'http://www.w3.org/2000/svg', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'], PENS = ['#1c1c1e', '#d33a2c', '#1f63c6', '#2f8a4a'];
@@ -43,7 +43,7 @@ function layout(x, s, w, h, max, min, face = FONT) { let out; for (let f = max; 
   for (const raw of (s ?? '').split('\n')) { const m = raw.match(/^\[( |x)\] ?/), box = m ? (m[1] === 'x' ? 2 : 1) : 0, body = raw.slice(m ? m[0].length : 0), pad = box ? f * 1.05 : 0, rtl = AR.test(body || s), head = off, skip = m ? m[0].length : 0; let cur = '', st = 0, first = true; const push = (t, a, q) => out.L.push({ t, a: head + skip + a, box: q ? box : 0, pad, rtl, raw: head });
     for (const w1 of body.split(/(?<= )/)) { if (cur && x.measureText((cur + w1).trimEnd()).width > w - pad) { push(cur, st, first); first = false; st += cur.length; cur = w1; } else cur += w1; if (x.measureText(w1.trimEnd()).width > w - pad) ok = false; } push(cur, st, first); off += raw.length + 1; }
   if ((ok && out.L.length * lh <= h) || f <= min) return out; } }
-const area = i => i.t === 'paper' ? [.13, i.pin ? .105 : .06, .8, i.pin ? .83 : .87] : i.t === 'photo' ? [.08, .815, .84, .135] : i.t === 'text' ? [.02, .02, .96, .96] : i.t === 'cut' ? [.09, .09, .82, .82] : i.t === 'box' ? [.03, checkTop(i) * i.wh[0] / i.wh[1], .94, i.o.kind === 'done' ? (doneTop(i) - checkTop(i)) * i.wh[0] / i.wh[1] : 1 - checkTop(i) * i.wh[0] / i.wh[1]] : [.09, .1, .82, .8];
+const area = i => i.t === 'paper' ? [.13, i.pin ? .105 : .06, .8, i.pin ? .83 : .87] : i.t === 'photo' ? [.08, .815, .84, .135] : i.t === 'text' ? [.02, .02, .96, .96] : i.t === 'cut' ? i.o?.tpl?.startsWith('pin_') ? /5[ab]$/.test(i.o.tpl) ? [.1, .37, .8, .55] : /(13|0b)$/.test(i.o.tpl) ? [.2, .2, .58, .56] : [.13, .24, .74, .64] : [.09, .09, .82, .82] : i.t === 'box' ? [.03, checkTop(i) * i.wh[0] / i.wh[1], .94, i.o.kind === 'done' ? (doneTop(i) - checkTop(i)) * i.wh[0] / i.wh[1] : 1 - checkTop(i) * i.wh[0] / i.wh[1]] : [.09, .1, .82, .8];
 function noteEdge(x, i, W, H) { const q = rnd(i.seed), e = W * .012, P = []; for (const [a, b, n] of [[[0, 0], [1, 0], 22], [[1, 0], [1, 1], 22], [[1, 1], [0, 1], 22], [[0, 1], [0, 0], 22]]) for (let k = 0; k < n; k++) { const t = k / n; P.push([e + (a[0] + (b[0] - a[0]) * t) * (W - 2 * e) + (q() - .5) * e, e + (a[1] + (b[1] - a[1]) * t) * (H - 2 * e) + (q() - .5) * e]); } x.beginPath(); P.forEach((p, k) => k ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); }
 const wanted = i => { const w = size(i)[0] * i.cur.k * goal.s * DPR; if (i.t === 'box') return w > 1700 ? 3000 : 1700; return w > 1500 ? 2048 : w > 720 ? 1408 : 704; };
 const typed = i => ['check', 'ask', 'free', 'done'].includes(i.o.kind), faceOf = i => i.f ? `"${i.f}",${FONT}` : FONT, mX = document.createElement('canvas').getContext('2d');

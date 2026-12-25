@@ -1,8 +1,8 @@
 // لوحة التصميم: داخلي، خارجي، أدوات التحرير، ولكل قسم مكتبة أنماطه لحاله
 import { PENS, custom, toolsDB, register, loadBrushes, sample, readZip, load } from './brush.js?v=1';
-import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=5';
+import { libOf, tplCanvas, clearBack, findSlots, build, unpack } from './cut.js?v=6';
 import { BOXES, SOCIAL, nextAsk, WEEKS, PARTS, WK, DIV, pageOf, rawOf, weekOf, FEEL, name, clock, newBox, drawBox } from './plan.js?v=1';
-import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=6';
+import { TONES, RULES, TEX, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=7';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), esc = t => String(t).replace(/[<&"]/g, c => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[c]);
 const file2url = f => new Promise((r, j) => { const q = new FileReader(); q.onload = () => r(q.result); q.onerror = () => j(q.error); q.readAsDataURL(f); });
 const MAIN = { in: ['داخلي', { plan: 'المخطط', paper: 'الورق', rule: 'التسطير', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], out: ['خارجي', { cover: 'الغلاف', belt: 'الحزام', medal: 'الميدالية', slip: 'ورق', stick: 'ملصقات', frame: 'صور', lib: 'أنماطي' }], tools: ['أدوات التحرير', { text: 'النص', pen: 'القلم', brush: 'فرش جديدة', lib: 'أنماطي' }] };
