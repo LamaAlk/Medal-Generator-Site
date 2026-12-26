@@ -1,7 +1,7 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
 import { pens, pen, chain } from './lama_pens.js?v=1';
-import { join } from './lama_studio.js?v=9';
+import { join } from './lama_studio.js?v=10';
 import { makeClips } from './lama_clips.js?v=2';
 import { Notebook } from './lama_books.js?v=11';
 import { holed } from './lama_flat.js?v=3';
@@ -62,7 +62,7 @@ const CSS = `
 #mk .mk-b{display:flex;gap:8px;flex-wrap:wrap}#mk .mk-b button{flex:1 1 0;min-height:46px;padding:0 10px;border-radius:23px;background:#f6ead61f;font-size:14px;white-space:nowrap}#mk .mk-b button:hover{background:#f6ead63b}#mk .mk-b button[aria-checked=true]{background:#f6ead6;color:#2a1a10}#mk .mk-b .ic{flex:0 0 46px;padding:0}
 #mk .mk-pg{display:flex;align-items:center;justify-content:space-between}#mk .mk-pg button{width:44px;height:44px;border-radius:22px;background:#f6ead61f}#mk .mk-pg span{font-variant-numeric:tabular-nums}
 #mk footer{display:flex;gap:8px}#mk footer button{min-height:50px;border-radius:25px;padding:0 22px;background:#f6ead61f}#mk footer .main{flex:1;background:#f6ead6;color:#2a1a10;font-weight:600}#mk footer .main:hover{background:#fff}
-body.making #pad,body.making #giz,body.making #where,body.making #map,body.making #read,body.making #guide,body.making #ln{display:none!important}
+body.making #pad,body.making #giz,body.making #where,body.making #map,body.making #open-studio,body.making #read,body.making #guide,body.making #ln,body.making #live{display:none!important}
 #mk-start{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0008;direction:rtl;color:#f6ead6}#mk-start>div{width:min(980px,calc(100vw - 32px));padding:26px 28px 28px;border-radius:30px;background:#1d130c;animation:rkup .2s ease-out}
 #mk-start h2{margin:0;font:400 44px/1.2 "Lama Hand","IBM Plex Sans Arabic",sans-serif}#mk-start p{margin:2px 0 18px;color:#dccbb2}#mk-start .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #mk-start .row button{flex:1 1 150px;max-width:190px;border-radius:22px;padding:14px 8px 12px;background:#f6ead612;font-size:16px;transition:background .15s}#mk-start .row button:hover{background:#f6ead630}#mk-start img{display:block;height:190px;max-width:100%;object-fit:contain;margin:0 auto 10px;filter:brightness(.95) drop-shadow(8px 6px 9px #0009);transition:transform .2s cubic-bezier(.2,1.3,.5,1)}#mk-start .row button:hover img{transform:translateY(-6px)}

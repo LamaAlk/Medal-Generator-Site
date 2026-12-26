@@ -24,8 +24,28 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #where{align-items:center;gap:0;height:64px;padding:0;border-radius:0;background:none}#acts{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px;background:#1d130cb3}#acts button{flex:none;width:48px;height:48px;border-radius:50%}
 #busy{position:fixed;left:50%;bottom:96px;z-index:9;transform:translateX(-50%);padding:10px 20px;border-radius:22px;background:#1d130cf2;font-size:15px;pointer-events:none}#busy[hidden]{display:none}.busy #where{pointer-events:none}.busy #acts button{opacity:.45}
-@media(max-width:680px){#where{bottom:172px}#busy{bottom:250px}}
+@media(max-width:680px){#where{bottom:172px}.studio #where{bottom:calc(var(--vb) + 8px)}#busy{bottom:250px}}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
+#live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}.studio #live{display:none}#studio,#over,.heat{display:none}#over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font-family:inherit;direction:ltr}
+.studio #mk-new{display:none}.studio #studio{display:flex}.studio #over{display:block}.studio .heat{display:block}.studio #open-studio,.studio #pad,.studio #map,.studio #read,.studio #where button:not([id]){display:none}.studio #shelf{display:none}
+.studio #giz{top:calc(var(--vy) + 8px);left:calc(var(--vx) + 8px)}.studio #giz svg{width:92px;height:92px}.studio #where{left:calc(var(--vx) + var(--vw)/2);bottom:calc(var(--vb) + 8px);transform:translateX(-50%)}
+.heat{position:fixed;min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#1d130cb8;color:inherit;font:inherit;font-size:14px;cursor:pointer}.heat.on{background:#f6ead6;color:#2a1a10}
+#studio{position:fixed;flex-direction:column;gap:10px;padding:12px 16px;background:#241910;font-size:14px;overflow:hidden}
+#studio button{font:inherit;color:inherit;border:0;background:#3a2a1d;min-height:38px;padding:0 13px;border-radius:19px;cursor:pointer;white-space:nowrap}#studio button:hover{background:#4c3828}#studio button.on{background:#f6ead6;color:#2a1a10}
+#studio header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#studio nav{display:flex;border-radius:19px;background:#3a2a1d}#studio nav button{background:none}#studio nav button:hover{background:#4c3828}#studio nav button.on{background:#f6ead6}#studio header i{flex:1}#st-save.on{background:#8fd18a!important;color:#10240f!important}
+#st-body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:11px;scrollbar-width:thin;min-height:0}#st-body p{margin:0}
+.chips,#studio .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips .x{width:30px;height:30px;padding:0!important;margin-inline-start:-4px;border-radius:50%;background:#8f2f22!important;display:grid;place-items:center}.chips .x svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}.chips i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-inline-end:7px;vertical-align:-1px}.chips .mod::after{content:" •";color:#8fd18a}#studio .txt{background:none;text-decoration:underline;text-underline-offset:4px}
+#studio .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 26px}.sl{display:grid;grid-template-columns:92px 1fr 54px;gap:10px;align-items:center;min-height:34px}.sl output{font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.sl input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;touch-action:none}.sl input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to left,#9cc9ff var(--p),#4a3a2c var(--p))}.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#9cc9ff}
+.sl input::-moz-range-track{height:8px;border-radius:4px;background:#4a3a2c}.sl input::-moz-range-progress{height:8px;border-radius:4px;background:#9cc9ff}.sl input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#9cc9ff}.sl input[type=color]{width:64px;height:30px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
+.seg{display:flex;background:#3a2a1d;border-radius:19px}#studio .seg button{background:none}#studio .seg .on{background:#f6ead6}#st-body.els,#st-body.saved,#st-body.ready{overflow:hidden}.els{display:grid;grid-template-columns:minmax(118px,160px) minmax(0,1fr);gap:16px;flex:1;min-height:0}#st-body.els{display:flex}.els ul{margin:0;padding:0;list-style:none;overflow:auto;scrollbar-width:thin;scrollbar-color:#55432f #0000;display:flex;flex-direction:column;gap:2px;overscroll-behavior:contain}#studio .els li button{width:100%;min-height:34px;padding:0 11px;border-radius:12px;background:none;text-align:start;overflow:hidden;text-overflow:ellipsis}#studio .els li button:hover{background:#3a2a1d}#studio .els li button.on{background:#f6ead6}.els .mod::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb668;margin-inline-start:7px;vertical-align:1px}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:auto;scrollbar-width:none}.looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#studio .looks button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px 5px;border-radius:14px;background:none;font-size:12.5px;white-space:normal;line-height:1.25}#studio .looks button:hover{background:#3a2a1d}#studio .looks button.on{background:#f6ead6}.looks canvas{width:40px;height:40px}.side .sl{min-height:28px}.side .ck{min-height:30px!important}.side .row{flex-wrap:nowrap!important;gap:0!important}#studio .side .txt{padding:0 6px}
+.tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow:auto;scrollbar-width:thin;scrollbar-color:#55432f #0000;grid-auto-rows:minmax(104px,calc((100% - 10px)/2))}.tile{position:relative;min-width:0;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#3a2a1d;transition:background .3s}#studio .tile>button:first-child{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;border-radius:0;background:none;overflow:hidden}.tile img,.nopic{flex:1;min-height:0;width:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.22,1,.36,1)}.nopic{background:radial-gradient(circle at 30% 20%,#ffe0b0,#6b4a2c 70%)}.tile button:hover img{transform:scale(1.05)}.tile span{padding:5px 8px 6px;font-size:13.5px}.tile.on{background:#f6ead6;color:#2a1a10}.tile input{min-width:0;padding:5px 10px 6px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-align:center;outline-offset:-3px}.tile input:not(:read-only):hover{background:#0000001f}
+#studio .tile .del{position:absolute;top:4px;inset-inline-end:4px;width:32px;min-height:32px;padding:0;background:none;display:grid;place-items:center}.del svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 2px #000)}#studio .hint{color:#cdb898;font-size:13px}@media(prefers-reduced-motion:reduce){.tile img{transition:none}}
+#studio .ck{background:none;padding:0 6px;color:inherit}#studio .ck.on{background:none;color:inherit}.ck i{display:inline-block;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 50%,#f6ead6 7px,#55432f 7.5px);margin-inline-end:8px;vertical-align:-5px}.ck.on i{background:radial-gradient(circle at 24px 50%,#10283f 7px,#9cc9ff 7.5px)}
+.react{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(210px,1.4fr);gap:14px;align-items:center}.react .grid{grid-template-columns:1fr!important;gap:0!important}#curve{width:100%;max-height:170px;border-radius:12px;background:#170f09;touch-action:none;cursor:grab;direction:ltr}
+@media(max-width:1300px){#st-copy{display:none}#studio header button{padding:0 8px}.tile input{font-size:12px}}@media(max-width:1500px){#studio{font-size:13px}#studio button{min-height:34px;padding:0 10px}.looks canvas{width:32px;height:32px}.sl{grid-template-columns:74px 1fr 46px;min-height:29px}.side{gap:6px}}@media(max-width:1000px){.react{grid-template-columns:1fr}#curve{max-height:90px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){#open-studio{top:128px}}
 /* الخريطة امتداد للشريط بكامل ارتفاعه: يبدأ من ورا نصف دائرة الأزرار، وينتهي بطرف دائري فيه الزوايا */
 #mini{--w:206px;position:relative;flex:none;display:flex;align-items:center;direction:ltr;height:64px;margin-left:-32px;padding-left:46px;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #mini::before{content:"";position:absolute;inset:0 40px 0 0;background:#1d130c8c;-webkit-mask:radial-gradient(circle 32px at 0 50%,#0000 31.5px,#000 32.2px);mask:radial-gradient(circle 32px at 0 50%,#0000 31.5px,#000 32.2px)}
@@ -33,7 +53,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #mini output{position:absolute;left:46px;width:var(--w);bottom:100%;text-align:center;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 #mini div{position:relative;width:40px;height:64px;padding:3px 0;display:flex;flex-direction:column;background:linear-gradient(90deg,#120b07eb 21px,#1d130cd9 21px);border-radius:0 32px 32px 0}#where #mini button{flex:1;width:40px;height:auto;min-height:0;padding:0 19px 0 0;border:0;border-radius:0;background:none;color:#ffffff85;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}#where #mini button:hover{color:#ffd9ab}#where #mini button[aria-pressed=true]{color:#fff;background:none}#mini button:focus-visible{outline-offset:-2px}
 #where #mini button svg{width:12px;height:9px;margin:0;stroke-width:4}#mini i{width:6px;height:6px;border-radius:50%;background:currentColor}
-
+.studio #acts{display:none}.studio #mini{margin-left:0;padding-left:0}.studio #mini::before{-webkit-mask:none;mask:none}.studio #mini output{left:0}
 @media(max-width:900px){#mini{--w:150px}}@media(max-width:680px){#acts{gap:0;padding:0 6px}#mini{--w:calc(100vw - 292px);padding-left:40px}#mini output{left:40px}}
 #hold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style></head><body>
@@ -44,7 +64,9 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <div id="giz"><svg id="gmove" viewBox="-54 -54 108 108" role="img" aria-label="تحريك الكاميرا على المحاور"></svg><svg id="gturn" viewBox="-54 -54 108 108" role="img" aria-label="تدوير الكاميرا حول المحاور"></svg></div>
 <div id="where" role="group" aria-label="الشريط"><div id="acts"></div>
 </div>
-<button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button>
+<button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="open-studio">استديو الإضاءة</button>
+<svg id="over"></svg><button id="heat-top" class="heat">توزيع الإضاءة</button><button id="heat-front" class="heat">توزيع الإضاءة</button>
+<section id="studio" aria-label="إعدادات الإضاءة"><header><nav role="tablist"><button id="t-lights" role="tab">الإضاءة</button><button id="t-sky" role="tab">السماء</button><button id="t-els" role="tab">العناصر</button><button id="t-saved" role="tab">المحفوظة</button><button id="t-ready" role="tab">الجاهزة</button></nav><i></i><button id="st-undo" hidden>تراجع</button><button id="st-pub" hidden>رجوع للمنشور</button><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
 <div id="pad" role="group" aria-label="تحريك الكاميرا">
 <i></i><button data-k="fwd" aria-label="قدّام"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><i></i>
 <button data-k="tiltL" aria-label="ميلان لأعلى"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><button data-k="home" aria-label="الرجوع للمشهد كامل"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></button><button data-k="tiltR" aria-label="ميلان لأسفل"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
@@ -55,11 +77,11 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=9';
-import {makeRack} from './lama_rack.js?v=9';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=10';
+import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=27';
+import {makeMaker,loadMine} from './lama_make.js?v=28';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeMap} from './lama_map.js?v=3';
@@ -151,8 +173,8 @@ const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchM
 const cam={x:0,y:0,z:0,d:1.3,pt:0}, want={...cam,tilt:0}, E=new THREE.Euler(0,0,0,'YXZ'), HALF=()=>Math.tan(THREE.MathUtils.degToRad(C.fov/2));
 // pt زاوية وقفة الكاميرا، وtilt اتجاه النظر من مكانها. الدوران يمين ويسار مقفول
 const GQ=new THREE.Quaternion(), WQ=new THREE.Quaternion(), TQ=new THREE.Quaternion(), rot=[0,0,0], E2=new THREE.Euler(0,0,0,'ZYX'), aimQ=()=>WQ.setFromEuler(E2.set(rot[0]-Math.PI/2,rot[1],rot[2],'ZYX')), look=t=>{rot[0]=t;rot[1]=rot[2]=0;aimQ()};      // GQ اتجاه النظر الحالي، WQ المطلوب
-
-const place=()=>{ E.set(cam.pt-Math.PI/2,0,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));C.quaternion.copy(GQ);C.updateMatrixWorld()};
+let ext=null;      // كاميرا بلندر، لما تكون الصفحة مربوطة فيه
+const place=()=>{ if(ext){C.position.set(...ext.p);GQ.set(...ext.q);C.quaternion.copy(GQ);C.updateMatrixWorld();return} E.set(cam.pt-Math.PI/2,0,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));C.quaternion.copy(GQ);C.updateMatrixWorld()};
 let mode='table', panel=1, paged=true;          // paged: الكاميرا على شاشة كاملة، فالسحب ينقل بين الشاشتين
 const wallOn=()=>mode==='wall';
 // ---------- حدود مغناطيسية: أطراف الصورة ما تطلع عن أطراف الطاولة ----------
@@ -208,10 +230,10 @@ function room(){ desk?.room(last?.group.visible?last:null) }
 let desk=null;
 // ---------- اللمس والماوس ----------
 const inv=y=>.5-Math.sin(Math.asin(cl(1-2*y,-1,1))/3), ptr=new Map(); let act=null, pinch=0, hover=null;
-const thing=(e,h)=>{ if(!desk||document.body.classList.contains('making'))return null; aim(e); const t=ray.intersectObjects(desk.things.map(t=>t.box),true)[0]; return t&&(!h||t.distance<h.p.distanceTo(C.position))?{t:desk.thing(t.object.userData.thing),p:t.point}:null };
+const thing=(e,h)=>{ if(!desk||document.body.classList.contains('making')||ext)return null; aim(e); const t=ray.intersectObjects(desk.things.map(t=>t.box),true)[0]; return t&&(!h||t.distance<h.p.distanceTo(C.position))?{t:desk.thing(t.object.userData.thing),p:t.point}:null };
 function grabThing(e,t,p){ try{cv.setPointerCapture(e.pointerId)}catch{} ptr.set(e.pointerId,e); spin(t); t.from={...t.pos}; act={k:'thing',o:t,y0:p.y,off:V(t.pos.x-p.x,0,t.pos.z-p.z),x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false} }
 // ---------- مقبض التدوير: يطلع عند القطعة اللي تلمسينها، اسحبيه حولها وتلف ----------
-let spun=null, turnA=null; const knob=$('spin'), spin=t=>{spun=t;turnA=null}, spinAt=()=>{ const on=spun&&!wallOn()&&!document.body.classList.contains('making'); if(knob.hidden===!!on)knob.hidden=!on; if(!on)return; const p=V(...desk.knob(spun)).project(C); knob.style.transform=`translate(${cl(VP.x+(p.x+1)/2*VP.w,VP.x+26,VP.x+VP.w-26)-24}px,${cl(VP.y+(1-p.y)/2*VP.h,VP.y+26,VP.y+VP.h-26)-24}px)` };
+let spun=null, turnA=null; const knob=$('spin'), spin=t=>{spun=t;turnA=null}, spinAt=()=>{ const on=spun&&!wallOn()&&!ext&&!document.body.classList.contains('making'); if(knob.hidden===!!on)knob.hidden=!on; if(!on)return; const p=V(...desk.knob(spun)).project(C); knob.style.transform=`translate(${cl(VP.x+(p.x+1)/2*VP.w,VP.x+26,VP.x+VP.w-26)-24}px,${cl(VP.y+(1-p.y)/2*VP.h,VP.y+26,VP.y+VP.h-26)-24}px)` };
 const angleOf=e=>{ const p=onPlane(e,M.table); return p?Math.atan2(p.x-spun.pos.x,p.z-spun.pos.z):null };
 knob.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{knob.setPointerCapture(e.pointerId)}catch{} const a=angleOf(e); if(a!==null)turnA=spun.box.rotation.y-a; spun.from={...spun.pos} });
 knob.addEventListener('pointermove',e=>{ if(turnA===null)return; const a=angleOf(e); if(a!==null)desk.turnT(spun,a+turnA) });
@@ -335,14 +357,14 @@ const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.19,
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,
-  live:()=>{try{return wallOn()&&rail.on&&rail.s>.985}catch{return false}},
-  shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return false}catch{return true}},
+  live:()=>{try{return wallOn()&&rail.on&&rail.s>.985&&!studio.on&&!ext}catch{return false}},
+  shown:()=>{try{return boardMesh[0].visible}catch{return false}}, off:()=>{try{return studio.on||!!ext}catch{return true}},
   atWall:()=>wallOn()&&rail.on, level:()=>level, focus:()=>focus?.i, wall:()=>go('wall'), home:()=>{focus=null;go('table')},
   });
 els.curtain=mk('الستارة البيضاء',...curtain.mats);
 for(const [k,n] of [['kit','جلد أنماطك'],['charms','الزينة المعلّقة'],['clips','المشابك']])els[k]={name:n,mats:group(k).mats,meshes:[],live:true};
 const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:[rc,rn],react,still,rect:{x:.15,y:.1591,w:.704,h:.4447}});
-const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||document.body.classList.contains('making'),touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
+const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o)});
 // أماكن الدفاتر والسبورة كما هي في بلندر
@@ -350,13 +372,13 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
-const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
+const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
   onX:(x,rel)=>{ level=0; paged=false; want.x=rel?want.x+x:x; rail.on?ride():keep(0); say() },
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
-function step(dt){ mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
+function step(dt){ mini.tick(); beyond.visible=!studio.on; document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
@@ -368,7 +390,7 @@ function step(dt){ mini.tick(); document.body.classList.toggle('editing',level==
 }
 // يرسم فقط لما يتغير شي. الجودة كاملة دايم، وقت الحركة وبعدها. ولما تثبت الصورة تنرسم بظل أنعم شريحة شريحة من ورا
 const clock=new THREE.Clock(); let run=false, STRIPS=12, sigS='', sigV='', quiet=99;
-const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev+'l'+(lamp?.rev??0)+'t'+desk.rev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+VP.w+VP.h+innerWidth+innerHeight;
+const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev+'l'+(lamp?.rev??0)+'t'+desk.rev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+studio.on+VP.w+VP.h+innerWidth+innerHeight;
 function setRes(){ SHARED.lamaFast.value=0; R.setPixelRatio(res); R.setSize(innerWidth,innerHeight,false) }
 // يقيس كرت الشاشة مرة عند الفتح عشان يقسم التلميع لشرايح على قده. ما ينزل الجودة أبداً
 function gauge(){ const gl=R.getContext(), px=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); setRes(); studio.render(true); done(); const t=performance.now(); studio.render(false); done(); STRIPS=cl(Math.ceil((performance.now()-t)*18/12),12,40) }
@@ -378,7 +400,7 @@ function polish(k){ if(k===0)flat.on()
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
   const now=performance.now();
   if(mv){ quiet=0; strip=0; flat.off(); studio.render(sh); hold.hidden=true }
-  else { quiet++; if(strip<STRIPS&&quiet>10&&now-touched>260&&now>=cool){ polish(strip++); cool=performance.now() } } });
+  else { quiet++; if(studio.on){ if(quiet===6)studio.render(false) } else if(strip<STRIPS&&quiet>10&&now-touched>260&&now>=cool){ polish(strip++); cool=performance.now() } } });
 let strip=0, cool=0, touched=0; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});

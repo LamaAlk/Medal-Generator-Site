@@ -20,7 +20,7 @@ const CSS = `
 #where button b{position:absolute;top:-3px;left:-2px;min-width:20px;height:20px;border-radius:10px;background:#ffb668;color:#2a1a10;font:600 13px/20px "IBM Plex Sans Arabic",sans-serif}#where button b:empty{display:none}
 #rk-ask{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0006;direction:rtl}#rk-ask[hidden]{display:none}#rk-ask>div{width:min(360px,calc(100vw - 32px));padding:22px;border-radius:26px;background:#1d130c;color:#f6ead6;text-align:center;animation:rkup .18s ease-out}#rk-ask img{height:120px}#rk-ask h3{margin:10px 0 4px;font-size:21px;font-weight:600}#rk-ask p{margin:0 0 18px;font-size:15px;line-height:1.7;color:#dccbb2}
 #rk-ask button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:46px;padding:0 20px;margin:0 4px;border-radius:23px;background:#f6ead624}#rk-ask .main{background:#f6ead6;color:#2a1a10;font-weight:600}
-#rk-pop[hidden]{display:none}
+.studio #where #rk-open,.studio #where #rk-scene,.studio #where #bk-edit,.studio #rk-pop,#rk-pop[hidden]{display:none}
 #where button[aria-expanded=true]{background:#f6ead6;color:#2a1a10}
 #rk-pop{position:fixed;z-index:6;bottom:112px;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:14px 16px 12px;border-radius:24px;background:#1d130cf2;color:#f6ead6;direction:rtl;animation:rkup .18s ease-out}@keyframes rkup{from{translate:0 12px;opacity:0}}
 #rk-pop button{font:inherit;color:inherit;border:0;cursor:pointer}
