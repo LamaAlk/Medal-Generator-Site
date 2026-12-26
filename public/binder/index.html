@@ -95,6 +95,8 @@ function build(){
   dispose(book); book.clear();
   coverR=cover(1); coverR.position.z=-.75; book.add(coverR);
   coverL=cover(-1); book.add(coverL);
+  // كعب جلد يطلع مع الإغلاق ويغطي الحلقات من برا
+  parts.spine=add(book,new THREE.Mesh(new RoundedBoxGeometry(.45,H+1,1,3,.2),hide));
   // مسطرة السستة والعمود
   const base=add(book,new THREE.Mesh(new RoundedBoxGeometry(RR*2+.5,H-.2,.3,3,.14),dark)); base.position.z=-.36;
   const rod=add(book,new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,H-.3,24),steel)); rod.position.z=-.1;
@@ -114,7 +116,7 @@ function build(){
 }
 let ringK=0, coverK=st.cover?1:0, fanK=st.fan?1:0;
 function place(){
-  for(const r of parts.rings){ r.a.rotation.y=-ringK*.75; r.b.rotation.y=ringK*.75 }
+  for(const r of parts.rings){ r.a.rotation.y=-ringK*1.25; r.b.rotation.y=ringK*1.25 }
   const n=leaves.length;
   leaves.forEach((l,i)=>{
     const k=l.a, e=k*k*(3-2*k);
@@ -130,7 +132,9 @@ function place(){
   coverL.position.z=THREE.MathUtils.lerp(-.75,0,coverK)+coverK*(RR*.55);
   coverL.rotation.y=coverK*PI; // يلف فوق الورق
   coverL.position.z=-.75+coverK*(RR+1.05);
-  book.position.x=-coverK*(W+RR)/2;
+  const shift=-coverK*(RR+.45), top=-.75+coverK*(RR+1.05); coverL.position.x=coverR.position.x=shift;
+  parts.spine.visible=coverK>.02; parts.spine.position.set(-(RR+.45)*coverK,0,(top-.75)/2); parts.spine.scale.z=Math.max(.01,top+.75+.45);
+  book.position.x=-coverK*(W-RR-.45)/2;
 }
 // ---------- الكاميرا ----------
 let yaw=0, pitch=0, zoom=1, VW=1, VH=1;
