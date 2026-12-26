@@ -99,9 +99,8 @@ function build(){
   for(const e of [-1,1]){const c=add(book,new THREE.Mesh(new THREE.SphereGeometry(.42,20,14),steel)); c.position.set(0,e*(H/2-.15),-.1)}
   parts.rings=L.ys.map(mm=>{const g=new THREE.Group(); g.position.y=-mm/10; const a=ringHalf(-1), b=ringHalf(1); g.add(a,b); book.add(g); return {a,b}});
   leaves=[...Array(LEAVES)].map((_,i)=>{const l=leaf(i); l.a=i<st.flip?1:0; book.add(l.g); return l});
-  // غلاف من برا: مفصلتين ولوحة اسم وخيط
+  // غلاف من برا: لوحة اسم وخيط، بدون مفصلات ولا حلقات خارجية
   const w=W+RR+.5;
-  for(const y of [.36,-.36]){ const hg=add(coverL,new THREE.Mesh(new RoundedBoxGeometry(1.1,2.2,.22,2,.08),steel)); hg.position.set(-.55,y*H,-.33) }
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(6,1.7),new THREE.MeshStandardMaterial({roughness:.6,map:tex(600,170,(c,a,b)=>{c.fillStyle='#f4e2bd';c.fillRect(0,0,a,b);speck(c,a,b,900,.12);c.strokeStyle='#7a2f17';c.lineWidth=5;c.strokeRect(12,12,a-24,b-24);c.fillStyle='#5a2210';c.font='600 84px "Lama Hand",Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('لمى',a/2,b/2+4)})}));
   plate.userData.own=true; plate.rotation.y=PI; plate.position.set(-(w*.55),-H*.34,-.24); coverL.add(plate);
   const stripes=tex(64,64,(c,a,b)=>{c.fillStyle='#f4e2bd';c.fillRect(0,0,a,b);c.fillStyle='#b4321f';c.beginPath();c.moveTo(0,0);c.lineTo(32,0);c.lineTo(64,64);c.lineTo(32,64);c.fill()}); stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping; stripes.repeat.set(36,1);
