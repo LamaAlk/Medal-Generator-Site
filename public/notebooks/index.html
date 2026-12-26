@@ -139,14 +139,14 @@ const mirror=(()=>{ const x0=MID-LEN/2-.34, x1=MID+LEN/2+.34, z0=-.3, z1=.64, px
   const o=new Reflector(new THREE.PlaneGeometry(x1-x0,z1-z0),{textureWidth:px()[0],textureHeight:px()[1],multisample:4,clipBias:.0005,shader:{name:'lamaMirror',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},
     vertexShader:'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader:`uniform sampler2D tDiffuse; varying vec4 vUv; varying vec3 vW;
-void main(){ float c=clamp(normalize(cameraPosition-vW).y,0.,1.), k=mix(.38,.9,pow(1.-c,3.));
+void main(){ float c=clamp(normalize(cameraPosition-vW).y,0.,1.), k=mix(.72,.95,pow(1.-c,3.));
   float fd=length(max(vec2(abs(vW.x-${MID.toFixed(4)})-${(LEN/2).toFixed(4)},vW.z-.3),0.)); k*=pow(1.-smoothstep(0.,.34,fd),1.6);
-  gl_FragColor=vec4(texture2DProj(tDiffuse,vUv).rgb,k);
+  vec4 t=texture2DProj(tDiffuse,vUv); gl_FragColor=vec4(t.rgb/max(t.a,1e-4),k*t.a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}});
   o.material.uniforms.lamaLut=SHARED.lamaLut; o.material.transparent=true; o.material.depthWrite=false; o.rotation.x=-Math.PI/2; o.position.set((x0+x1)/2,M.table+.00015,(z0+z1)/2); o.raycast=()=>{};
-  const draw=o.onBeforeRender; o.hold=false; o.onBeforeRender=function(...a){ if(!o.hold)draw.apply(this,a) };      // شرايح التلميع تشارك نفس الانعكاس
+  const draw=o.onBeforeRender; o.hold=false; o.onBeforeRender=function(...a){ if(o.hold)return; const bg=S.background, was=R.getClearAlpha(); S.background=null; R.setClearAlpha(0); draw.apply(this,a); S.background=bg; R.setClearAlpha(was) };      // شرايح التلميع تشارك نفس الانعكاس
   o.fit=()=>o.getRenderTarget().setSize(...px()); S.add(o); return o })();
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
