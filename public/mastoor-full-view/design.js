@@ -4,7 +4,7 @@ import { libOf, tplCanvas, clearBack, findSlots, asFrame, build, unpack, CLIPFIN
 import { BOXES, SOCIAL, nextAsk, WEEKS, PARTS, WK, DIV, pageOf, rawOf, weekOf, FEEL, name, clock, newBox, drawBox } from './plan.js?v=2';
 import { CHARMS, FINISH, thumbOf, charmsOf, isPens } from './out.js?v=10';
 import { SETS, TINTS, LINS, fresh, whole, nameOf, tintsOf, fall, ball } from './kit.js?v=2';
-import { TONES, RULES, TEX, toneLook, lookTone, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=9';
+import { TONES, RULES, TEX, toneLook, lookTone, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=10';
 import { RING, ringYs, PAGE_H } from './ring.js?v=1';
 import { LOOK, BLENDS, lookOf, isLook } from './mat.js?v=1';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), esc = t => String(t).replace(/[<&"]/g, c => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[c]);
