@@ -7,22 +7,18 @@ const FRONT = { typewriter: L('M-.16 0L-.16 -.11L-.12 -.15L.12 -.15L.16 -.11L.16
 export function makeMap({ host, MID, BOARD, views, state, things, books, onX, onView, onWall }) {
   const el = document.createElement('div'); el.id = 'mini'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'خريطة الطاولة');
   const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, btn = (l, s) => `<button aria-label="${l}" title="${l}">${s}</button>`, dots = views.slice(0, -1), last = views.at(-1);
-  el.innerHTML = `<output></output><svg class="m" viewBox="0 0 100 40" aria-hidden="true"><g></g><rect rx="3.4"/></svg><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.append(el);
-  const out = el.querySelector('output'), svg = el.querySelector('.m'), g = svg.querySelector('g'), box = svg.lastElementChild, bs = [...el.querySelectorAll('button')], X = x => (x - MID) * K + 50, Z = z => z * K + 20, Y = y => 37 - y * K;
-  let sA = '', sB = '', shut = 0, d = null, beat = 0;
-  const open = on => { clearTimeout(shut); if (on) el.classList.add('big'); else shut = setTimeout(() => el.classList.remove('big'), 350); };
+  el.innerHTML = `<output></output><svg class="m" viewBox="0 6.4 100 27.2" aria-hidden="true"><g></g><rect rx="2"/></svg><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.prepend(el);
+  const out = el.querySelector('output'), svg = el.querySelector('.m'), g = svg.querySelector('g'), box = svg.lastElementChild, bs = [...el.querySelectorAll('button')], X = x => (x - MID) * K + 50, Z = z => z * K + 20, Y = y => 35.6 - y * K;
+  let sA = '', sB = '', d = null, beat = 0;
   function tick() { const s = state(), w = s.wall;
     if (beat++ % 8 === 0) { const T = things(), B = books(), k = w + JSON.stringify([T, B]); if (k !== sA) { sA = k; const at = (x, y, r, q) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(-r * 57.29578)})">${q}</g>`;
-      g.innerHTML = w ? `<g transform="translate(50 37)">` + R(BOARD.x - MID - BOARD.w / 2, -BOARD.y - BOARD.h / 2, BOARD.w, BOARD.h) + '</g>' + T.map(t => at(X(t.x), Y(0), 0, FRONT[t.name] ?? '')).join('') : T.map(t => at(X(t.x), Z(t.z), t.r, TOP[t.name] ?? '')).join('') + B.map(b => at(X(b.x), Z(b.z), b.r, R(-.075, -.105, b.open ? .3 : .15, .21, .01))).join(''); } }
-    const a = Math.max(.8, X(s.x0)), b = Math.min(99.2, X(s.x1)), t = Math.max(.8, w ? Y(s.y1) : Z(s.z0)), u = Math.min(39.2, w ? Y(s.y0) : Z(s.z1)), k = [a, b, t, u].map(v => v.toFixed(1)).join() + s.pct + s.view + w; if (k === sB) return; sB = k;
+      g.innerHTML = w ? `<g transform="translate(50 35.6)">` + R(BOARD.x - MID - BOARD.w / 2, -BOARD.y - BOARD.h / 2, BOARD.w, BOARD.h) + '</g>' + T.map(t => at(X(t.x), Y(0), 0, FRONT[t.name] ?? '')).join('') : T.map(t => at(X(t.x), Z(t.z), t.r, TOP[t.name] ?? '')).join('') + B.map(b => at(X(b.x), Z(b.z), b.r, R(-.075, -.105, b.open ? .3 : .15, .21, .01))).join(''); } }
+    const a = Math.max(.3, X(s.x0)), b = Math.min(99.7, X(s.x1)), t = Math.max(6.7, w ? Y(s.y1) : Z(s.z0)), u = Math.min(33.3, w ? Y(s.y0) : Z(s.z1)), k = [a, b, t, u].map(v => v.toFixed(1)).join() + s.pct + s.view + w; if (k === sB) return; sB = k;
     box.setAttribute('x', n(a)); box.setAttribute('width', n(Math.max(4, b - a))); box.setAttribute('y', n(t)); box.setAttribute('height', n(Math.max(4, u - t))); out.textContent = s.pct + '%';
     bs.forEach((q, i) => q.setAttribute('aria-pressed', i ? !w && s.view === i - 1 : w)); }
-  svg.onpointerdown = e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); open(true); d = { x: e.clientX, m: 0 }; };
+  svg.onpointerdown = e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); d = { x: e.clientX, m: 0 }; };
   svg.onpointermove = e => { if (!d) return; const q = e.clientX - d.x; d.x = e.clientX; d.m += Math.abs(q); onX(q / svg.getBoundingClientRect().width * LEN, true); };
-  svg.onpointerup = svg.onpointercancel = e => { if (d && d.m < 3 && e.type === 'pointerup') { const r = svg.getBoundingClientRect(); onX((e.clientX - r.left) / r.width * LEN - LEN / 2 + MID); } d = null; if (e.pointerType !== 'mouse') { clearTimeout(shut); shut = setTimeout(() => el.classList.remove('big'), 2500); } };
-  // الأداة 20 بكسل وتكبر وقت الاستعمال فقط: أول لمسة على الأزرار تكبّرها، والثانية تختار
-  let ready = true; const col = el.lastElementChild; col.addEventListener('pointerdown', e => { ready = e.pointerType === 'mouse' || el.classList.contains('big'); open(true); clearTimeout(shut); if (e.pointerType !== 'mouse') shut = setTimeout(() => el.classList.remove('big'), 2500); }, true);
-  bs.forEach((q, i) => q.onclick = e => { if (!ready && e.detail) return; i ? onView(i - 1) : onWall(); });
-  el.onpointerenter = e => e.pointerType === 'mouse' && open(true); el.onpointerleave = e => e.pointerType === 'mouse' && !d && open(false); el.onfocusin = e => e.target.matches(':focus-visible') && open(true); el.onfocusout = () => open(false);
+  svg.onpointerup = svg.onpointercancel = e => { if (d && d.m < 3 && e.type === 'pointerup') { const r = svg.getBoundingClientRect(); onX((e.clientX - r.left) / r.width * LEN - LEN / 2 + MID); } d = null; };
+  bs.forEach((q, i) => q.onclick = () => i ? onView(i - 1) : onWall());
   return { tick, el };
 }
