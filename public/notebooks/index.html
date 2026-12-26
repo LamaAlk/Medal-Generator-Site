@@ -54,6 +54,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=9';
 import {makeRack} from './lama_rack.js?v=9';
@@ -133,6 +134,20 @@ const beyond=(()=>{ const m=std({map:wood,normalMap:woodN,roughness:.75}), was=m
       .replace('#include <normal_fragment_maps>','vec3 fn=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,fn,smoothstep(0.,.07,fd)));').replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,fd),1.6);'); }; m.customProgramCacheKey=()=>key+'beyond';
   const add=(x0,x1,z0,z1)=>{ const g=new THREE.PlaneGeometry(x1-x0,z1-z0), P=g.attributes.position, U=g.attributes.uv, cx=(x0+x1)/2, cz=(z0+z1)/2; for(let i=0;i<P.count;i++)U.setXY(i,(P.getX(i)+cx-MID+LEN/2)/LEN,(P.getY(i)-cz+.3)/.6); const q=new THREE.Mesh(g,m); q.rotation.x=-Math.PI/2; q.position.set(cx,M.table,cz); q.receiveShadow=true; q.raycast=()=>{}; o.add(q) }, L=MID-LEN/2, Q=MID+LEN/2;
   add(L-W,L,-.31,F); add(Q,Q+W,-.31,F); add(L,Q,.3,F); add(L,Q,-.31,-.3); S.add(o); return o })();
+// انعكاس مراية على الخشب: طبقة فوق سطح الطاولة وامتدادها تعكس كل اللي فوقها. تعرق الخشب يبان من تحتها
+const mirror=(()=>{ const x0=MID-LEN/2-.34, x1=MID+LEN/2+.34, z0=-.3, z1=.64, px=()=>[Math.round(innerWidth*res), Math.round(innerHeight*res)];
+  const o=new Reflector(new THREE.PlaneGeometry(x1-x0,z1-z0),{textureWidth:px()[0],textureHeight:px()[1],multisample:4,clipBias:.0005,shader:{name:'lamaMirror',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},
+    vertexShader:'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader:`uniform sampler2D tDiffuse; varying vec4 vUv; varying vec3 vW;
+void main(){ float c=clamp(normalize(cameraPosition-vW).y,0.,1.), k=mix(.38,.9,pow(1.-c,3.));
+  float fd=length(max(vec2(abs(vW.x-${MID.toFixed(4)})-${(LEN/2).toFixed(4)},vW.z-.3),0.)); k*=pow(1.-smoothstep(0.,.34,fd),1.6);
+  gl_FragColor=vec4(texture2DProj(tDiffuse,vUv).rgb,k);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}});
+  o.material.uniforms.lamaLut=SHARED.lamaLut; o.material.transparent=true; o.material.depthWrite=false; o.rotation.x=-Math.PI/2; o.position.set((x0+x1)/2,M.table+.00015,(z0+z1)/2); o.raycast=()=>{};
+  const draw=o.onBeforeRender; o.hold=false; o.onBeforeRender=function(...a){ if(!o.hold)draw.apply(this,a) };      // شرايح التلميع تشارك نفس الانعكاس
+  o.fit=()=>o.getRenderTarget().setSize(...px()); S.add(o); return o })();
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
 { const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-${(LEN/2).toFixed(4)}),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
@@ -345,7 +360,7 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
-const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
+const fit=()=>{ R.setSize(innerWidth,innerHeight,false);mirror.fit();Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
@@ -361,28 +376,25 @@ function step(dt){ mini.tick(); document.body.classList.toggle('editing',level==
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
 }
-// يرسم فقط لما يتغير شي. وقت الحركة: ظل خفيف ودقة على قد الجهاز. وأول ما تثبت: الصورة الكاملة تنرسم شريحة شريحة من ورا، وتطلع مرة وحدة، وأي لمسة توقفها
-const clock=new THREE.Clock(); let run=false, heavy=false, STRIPS=12, motion=.8, slow=0, light=false, sigS='', sigV='', quiet=99;
+// يرسم فقط لما يتغير شي. الجودة كاملة دايم، وقت الحركة وبعدها. ولما تثبت الصورة تنرسم بظل أنعم شريحة شريحة من ورا
+const clock=new THREE.Clock(); let run=false, STRIPS=12, sigS='', sigV='', quiet=99;
 const f4=v=>v.toFixed(4), shadowSig=()=>books.map(b=>{const p=b.group.position;return f4(p.x)+f4(p.y)+f4(p.z)+f4(b.open)+b.group.visible+b.spread+b.wagSig+(b.flips?.map(q=>f4(q.k)).join()??'')}).join('|')+(cam.y>.12)+studio.rev+'m'+maker.rev+'b'+board.srev+'c'+curtain.srev+'l'+(lamp?.rev??0)+'t'+desk.rev, viewSig=()=>board.rev+'c'+curtain.rev+'b'+C.position.toArray().map(f4).join()+C.quaternion.toArray().map(f4).join()+wallOn()+mapOn+VP.w+VP.h+innerWidth+innerHeight;
-function setRes(v){ light=v; SHARED.lamaFast.value=v?1:0; R.setPixelRatio(v?motion*Math.max(1,devicePixelRatio):res); R.setSize(innerWidth,innerHeight,false) }
-// يقيس كرت الشاشة مرة عند الفتح: الضعيف يتحرك بالخفيف من أول لمسة، والقوي بالجودة الكاملة دايم
-function gauge(){ const gl=R.getContext(), px=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); setRes(true); studio.render(true); done(); const t=performance.now(); studio.render(false); done(); const ms=performance.now()-t; heavy=ms>3; STRIPS=cl(Math.ceil(ms*18/12),12,40); motion=cl(.8*Math.sqrt(22/Math.max(ms,1)),.55,.8); if(!heavy)setRes(false) }
+function setRes(){ SHARED.lamaFast.value=0; R.setPixelRatio(res); R.setSize(innerWidth,innerHeight,false) }
+// يقيس كرت الشاشة مرة عند الفتح عشان يقسم التلميع لشرايح على قده. ما ينزل الجودة أبداً
+function gauge(){ const gl=R.getContext(), px=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); setRes(); studio.render(true); done(); const t=performance.now(); studio.render(false); done(); STRIPS=cl(Math.ceil((performance.now()-t)*18/12),12,40) }
 const hold=document.createElement('canvas'); hold.id='hold'; hold.hidden=true; cv.after(hold);      // آخر صورة تبقى ثابتة قدامك لين تجهز الكاملة
-function polish(k){ if(k===0){ if(light){ hold.width=cv.width; hold.height=cv.height; hold.getContext('2d').drawImage(cv,0,0); hold.hidden=false; setRes(false) } flat.on() }
-  const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); studio.render(false); R.setScissorTest(false); SHARED.lamaFast.value=0; if(k===STRIPS-1)hold.hidden=true }
+function polish(k){ if(k===0)flat.on()
+  const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); mirror.hold=k>0; studio.render(false); mirror.hold=false; R.setScissorTest(false); SHARED.lamaFast.value=0; if(k===STRIPS-1)hold.hidden=true }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
   const now=performance.now();
-  if(mv){ if(!heavy&&quiet===0){ slow=dt>.045&&dt<1?slow+1:Math.max(0,slow-.25); if(slow>5)heavy=true }
-    // الحركة تلحق اليد: لو الجهاز تأخر تنزل دقة الحركة شوي، ولو ارتاح ترجع. الصورة الثابتة دايم بكامل الجودة
-    if(heavy&&light&&quiet===0&&dt<.5){ pace+=(dt-pace)*.15; if(++beats>14&&(pace>.036&&motion>.42||pace<.019&&motion<.8)){ motion=cl(motion*(pace>.03?.88:1.07),.42,.8); beats=0; setRes(true) } }
-    quiet=0; strip=0; flat.off(); if(heavy&&!light)setRes(true); studio.render(sh); hold.hidden=true }
-  else { quiet++; if(strip<STRIPS&&quiet>10&&now-touched>260&&now>=cool){ polish(strip++); cool=performance.now()+(heavy?22:0) } } });
-let pace=.03, beats=0, strip=0, cool=0, touched=0; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
+  if(mv){ quiet=0; strip=0; flat.off(); studio.render(sh); hold.hidden=true }
+  else { quiet++; if(strip<STRIPS&&quiet>10&&now-touched>260&&now>=cool){ polish(strip++); cool=performance.now() } } });
+let strip=0, cool=0, touched=0; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
 rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
-window.lama={desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get heavy(){return heavy},get light(){return light},get quiet(){return strip>=STRIPS?999:quiet},get motion(){return motion},get pace(){return pace},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={mirror,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
