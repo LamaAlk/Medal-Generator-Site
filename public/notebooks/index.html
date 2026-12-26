@@ -146,7 +146,9 @@ void main(){ float c=clamp(normalize(cameraPosition-vW).y,0.,1.), k=mix(.72,.95,
 #include <colorspace_fragment>
 }`}});
   o.material.uniforms.lamaLut=SHARED.lamaLut; o.material.transparent=true; o.material.depthWrite=false; o.rotation.x=-Math.PI/2; o.position.set((x0+x1)/2,M.table+.00015,(z0+z1)/2); o.raycast=()=>{};
-  const draw=o.onBeforeRender; o.hold=false; o.onBeforeRender=function(...a){ if(o.hold)return; const bg=S.background, was=R.getClearAlpha(); S.background=null; R.setClearAlpha(0); draw.apply(this,a); S.background=bg; R.setClearAlpha(was) };      // شرايح التلميع تشارك نفس الانعكاس
+  const draw=o.onBeforeRender; o.hold=false; o.onBeforeRender=function(...a){ if(o.hold)return; const bg=S.background, was=R.getClearAlpha(); S.background=null; R.setClearAlpha(0);
+    const walls=S.children.filter(q=>q.visible&&(q.material===plaster||q===floor)); for(const q of walls)q.visible=false;      // الجدران الرمادية ما تنعكس: تبهّت لون الخشب
+    draw.apply(this,a); for(const q of walls)q.visible=true; S.background=bg; R.setClearAlpha(was) };      // شرايح التلميع تشارك نفس الانعكاس
   o.fit=()=>o.getRenderTarget().setSize(...px()); S.add(o); return o })();
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
