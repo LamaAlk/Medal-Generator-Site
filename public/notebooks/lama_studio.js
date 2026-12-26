@@ -52,13 +52,10 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   const old = el => { if (!el) return el; const { decor, ...q } = el; if (decor) for (const k of ['typewriter', 'phone', 'lamp']) q[k] ??= { ...decor }; if (q.book0) q.kit ??= { ...q.book0 }; return q; };      // أسماء العناصر قبل ما تنفصل
   const merge = o => { if (!o) return; if (o.el) o.el = old(o.el); if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'master', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
-  // حفظ لمى على جهازها يغلب دائماً، وما يلغيه أي نشر جديد. من النشر تجي الأماكن وألوان العرض فقط
+  // الإضاءة المعتمدة من النشر دايم. ما فيه استديو يعدّلها، فاللي محفوظ على الجهاز ما ينلبس، بس ينحفظ منه نسخة
   const published = structuredClone(state), glow = s => (s.master ?? 100) * (s.exposure ?? 100) * s.lights.reduce((a, l) => a + (l.on ? l.power : 0), 0), clean = o => { const { place, lut, stamp, bounce, ...q } = o; if (q.sky) { q.sky = { ...q.sky }; delete q.sky.src; } return q; };
-  let mine = false, stash = null, draft = null; try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || (o.stamp ?? 0) >= 1798105678100 && glow(o) < glow(state))) { merge(clean(o)); mine = true; for (const L of published.lights) if (L.key && !(o.had ?? []).includes(L.key) && state.lights.length < 6) { const k = state.lights.find(l => l.id === 1), k0 = published.lights.find(l => l.id === 1); state.lights.push({ ...structuredClone(L), id: Math.max(0, ...state.lights.map(l => l.id)) + 1, power: +(L.power * (k && k0 ? k.power / k0.power : 1)).toFixed(2) }); } } } catch {}
-  // استرجاع لمرة وحدة طلبته لمى (25 ديسمبر): الإضاءة مثل صورتها، واللي قبلها ينحفظ في «المحفوظة»
-  try { if (!localStorage.getItem(KEY + '-r1')) { localStorage.setItem(KEY + '-r1', '1'); if (mine) { stash = structuredClone(clean(state)); for (const k of ['lights', 'ambient', 'exposure']) state[k] = structuredClone(published[k]); Object.assign(state.sky, published.sky); state.master = 100; localStorage.setItem(KEY, JSON.stringify({ ...state, had: published.lights.map(l => l.key).filter(Boolean), v: 2 })); } } } catch {}
-  try { draft = JSON.parse(localStorage.getItem(KEY + '-draft')); if (draft) merge(clean(draft)); } catch {}      // تعديل ما انحفظ قبل ما تطلعين: يرجع معك
-  let rev = 0, on = false, dirty = !!draft, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
+  let stash = null; try { if (!localStorage.getItem(KEY + '-r3')) { const a = JSON.parse(localStorage.getItem(KEY)), b = JSON.parse(localStorage.getItem(KEY + '-draft')); if (a || b) stash = { ...clean(structuredClone(published)), ...clean(a ?? {}), ...clean(b ?? {}) }; } } catch {}
+  let rev = 0, sel = null;
 
   // ---------- اللمبات ----------
   const live = new Map();
@@ -109,10 +106,8 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   const pure = () => { const q = structuredClone(clean(state)); q.bounce = structuredClone(state.bounce); return q; }, sigOf = q => JSON.stringify([q.lights.map(({ key, ...l }) => l), q.sky?.type, q.sky?.power, q.ambient, q.exposure, q.master ?? 100, q.el ?? {}]), GONE = KEY + '-gone';
   let saves = [], gone = new Set(), back = null, chosen = null, trash = null; try { gone = new Set(JSON.parse(localStorage.getItem(GONE)) ?? []); } catch {}
   const list = () => [...saves, ...PAST.filter(p => !gone.has(p.id))], day = t => new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-  const ready = (async () => { try { saves = (await db('readonly', s => s.getAll())).sort((a, b) => b.at - a.at); if (stash) await add('إضاءتي قبل الاسترجاع', stash, false); await rewind(); } catch (e) { console.warn(e); } })();
-  // طلب لمى (25 ديسمبر، 11:46): الرجوع لإضاءة قبل ساعة ووضعها في المحفوظة. مرة وحدة على كل جهاز، واللي كان قبلها ينحفظ
-  async function rewind() { if (localStorage.getItem(KEY + '-r2')) return; localStorage.setItem(KEY + '-r2', '1'); const q = saves.find(q => q.name === 'إضاءتي قبل الاسترجاع'), s = q?.s ?? PAST.find(p => p.id === 'p5').s, now = pure(), g = sigOf(now); if (!list().some(o => sigOf(o.s) === g)) await add('قبل الرجوع ' + day(Date.now()), now, false); if (q) { q.name = 'إضاءتي قبل ساعة'; await db('readwrite', o => o.put(q)); } wear(s, false); back = null; localStorage.setItem(KEY, JSON.stringify({ ...state, had: published.lights.map(l => l.key).filter(Boolean), v: 2 })); undraft(); mine = true; dirty = false; if (on) panel(); }
-  async function add(name, s, pic = true) { const q = { id: 's' + Date.now(), name, at: Date.now(), s, pic: pic ? snap().toDataURL('image/png') : null }; saves.unshift(q); try { await db('readwrite', o => o.put(q)); } catch (e) { console.warn(e); } return q; }
+  (async () => { try { saves = (await db('readonly', s => s.getAll())).sort((a, b) => b.at - a.at); if (stash) await add('قبل حذف الاستديو ' + day(Date.now()), stash, false); localStorage.setItem(KEY + '-r3', '1'); localStorage.removeItem(KEY + '-draft'); } catch (e) { console.warn(e); } })();
+  async function add(name, s, pic = true) { const q = { id: 's' + Date.now(), name, at: Date.now(), s, pic: pic ? snap().toDataURL('image/png') : null }; saves.unshift(q); await db('readwrite', o => o.put(q)); return q; }
   // يلبس الاستديو المختار. اللي قبله محفوظ في «تراجع»، واستجابة العناصر ما تتغير إلا إذا كانت محفوظة معه
   function wear(q, el = true) { const s = structuredClone(q); state.lights = s.lights; Object.assign(state.sky, { type: 'blender', power: 11, sun: 35, dir: 210 }, s.sky); if (!state.sky.src && state.sky.type === 'blender') state.sky.type = 'room'; for (const k of ['ambient', 'exposure']) state[k] = s[k] ?? published[k]; state.master = s.master ?? 100; state.bounce = s.bounce ?? structuredClone(published.bounce);
     if (el) { for (const k in state.el) if (els[k]) plainEl(k); state.el = old(s.el) ?? {}; for (const k in state.el) syncEl(k, true); } sel = state.lights[0]?.id; syncLights(); syncSky(); tick(); rev++; }
@@ -120,7 +115,6 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   function snap(W = 480, H = 300) { const c = document.createElement('canvas'), k = R.getPixelRatio(), w = Math.min(W, innerWidth), h = w * H / W; c.width = W; c.height = H; R.setScissorTest(false); R.setViewport(0, 0, w, h); const v = sky.visible, f = SHARED.lamaFast.value; SHARED.lamaFast.value = -1; R.shadowMap.needsUpdate = true; R.render(S, eyeC); SHARED.lamaFast.value = f; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, R.domElement.height - h * k, w * k, h * k, 0, 0, W, H); sky.visible = v; R.setViewport(VP.x, innerHeight - VP.y - VP.h, VP.w, VP.h); render(true); rev++; return c; }
 
   const render = (shadows = true) => { if (shadows) R.shadowMap.needsUpdate = true; R.render(S, C); };
-  const undraft = () => { try { localStorage.removeItem(KEY + '-draft'); } catch {} }, panel = () => {};
   R.shadowMap.autoUpdate = false; apply(); if (first) await Promise.race([first, new Promise(r => setTimeout(r, 6000))]);
   return { state, wear, snap, STUDIOS, PAST, get rev() { return rev; }, tick, render, apply, live };
 }

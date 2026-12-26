@@ -55,11 +55,11 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=11';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=8';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=9';
 import {makeRack} from './lama_rack.js?v=9';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=26';
+import {makeMaker,loadMine} from './lama_make.js?v=27';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeMap} from './lama_map.js?v=3';
@@ -78,14 +78,14 @@ try{
         const float N=.06, F=9.; float zr=N*F/(F-(F-N)*min(shadowCoord.z,.9999)), k=-shadowRadius; vec3 sq=vec3(shadowCoord.xy,1./shadowCoord.w), ax=dFdx(sq), ay=dFdy(sq);      // ميل السطح من بُعده الحقيقي عن المصدر: يبقى دقيق مهما قربت الكاميرا
         float dt=ax.x*ay.y-ax.y*ay.x;
         vec2 g=abs(dt)>1e-12?vec2(ay.y*ax.z-ax.y*ay.z,ax.x*ay.z-ay.x*ax.z)/dt*(-F*N/(F-N)):vec2(0.); g*=min(1.,.25/max(length(g),1e-6)); float sl=(3.7e-9+3e-7*length(g))/max(min(length(ax.xy),length(ay.xy)),1e-9);
-        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?6.:lamaFast<-.5?128.:44., np=lamaFast>.5?6.:lamaFast<-.5?160.:56.;
+        float s=min(k*(1./max(N,zr-1.)-1./zr),.1), zb=0., c=0., nb=lamaFast>.5?8.:lamaFast<-.5?128.:44., np=lamaFast>.5?10.:lamaFast<-.5?160.:56.;
         for(int i=0;i<128;i++){ float q=float(i); if(q>=nb)break; float rr=exp2(-7.*(1.-(q+.5)/nb)), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*s; float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o)); if(d<shadowCoord.z+dot(g,o)-sl*length(o)){float zd=N*F/(F-(F-N)*d); if(rr*s<=1.15*k*(1./zd-1./zr)+1./shadowMapSize.x){zb+=zd;c+=1.;}} }
         vec2 qd=mod(floor(gl_FragCoord.xy),2.)-.5; c-=dFdx(c)*qd.x; zb-=dFdx(zb)*qd.x; c-=dFdy(c)*qd.y; zb-=dFdy(zb)*qd.y;      // تنعيم مجاني بين كل أربع بكسلات
         shadow=1.; if(c*44./nb>.6){ zb=clamp(zb/c,zr-.8,zr-.001); float r=max(k*(zr-zb)/(zb*zr),1.5/shadowMapSize.x);
           for(int i=0;i<160;i++){ float q=float(i); if(q>=np)break; float rr=sqrt((q+.5)/np), an=q*2.3999632+ph; vec2 o=vec2(cos(an),sin(an))*rr*r; sm+=texture2DCompare(shadowMap,shadowCoord.xy+o,shadowCoord.z+dot(g,o)-sl*length(o)); } shadow=mix(1.,sm/np,smoothstep(.6,4.,c*44./nb)); }
         shadow-=dFdx(shadow)*qd.x; shadow-=dFdy(shadow)*qd.y; shadow=clamp(shadow,0.,1.);
       } else { vec2 px=shadowRadius/shadowMapSize;
-      float nk=lamaFast>.5?8.:40.; for(int i=0;i<40;i++){ float q=float(i); if(q>=nk)break; float rr=sqrt((q+.5)/nk), an=q*2.3999632+ph; sm+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*rr*px,shadowCoord.z); }
+      float nk=lamaFast>.5?12.:40.; for(int i=0;i<40;i++){ float q=float(i); if(q>=nk)break; float rr=sqrt((q+.5)/nk), an=q*2.3999632+ph; sm+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*rr*px,shadowCoord.z); }
       shadow=sm/nk; }
     `+c.slice(b) }
 patchLight();
