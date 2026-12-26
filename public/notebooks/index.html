@@ -256,7 +256,7 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
     if(b.open<1&&!act.f||act.scrub){ act.scrub=true; act.x0??=x; b.hold=cl((act.x0-x)/.30,0,1); return }
     if(first)act.f=b.turn(act.k==='next'?1:-1,true); if(act.f){ const s=inv(Math.acos(cl((x+.004)/.146,-1,1))/Math.PI); act.f.hold=cl(act.k==='next'?s:1-s,.02,.98) } return } });
 const gaze=a=>{ const o=over(0,1.2), r=rot[0]; for(let k=0;k<6;k++,a/=2){ rot[0]=cl(r+a,...LIM()[0]); aimQ(); if(over(0,1.2)<=Math.max(o,.001))return } rot[0]=r; aimQ() };      // النظر يوقف عند طرف الطاولة
-const DG=Math.PI/180, LIM=()=>wallOn()?[[60*DG,90*DG],[-30*DG,30*DG],[-12*DG,12*DG]]:[[0,90*DG],[-30*DG,30*DG],[-12*DG,12*DG]], REST=[[0,.27,.62,60*DG,90*DG],[-30*DG,-15*DG,0,15*DG,30*DG],[-12*DG,0,12*DG]];      // حدود التدوير ومحطاته
+const DG=Math.PI/180, LIM=()=>wallOn()?[[75*DG,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]]:[[0,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]], REST=[[0,.27,.62,60*DG,90*DG],[-15*DG,-8*DG,0,8*DG,15*DG],[-5*DG,0,5*DG]];      // حدود التدوير ومحطاته
 const swingAt=(b,s,p)=>Math.atan2(p.x-b.group.position.x-s.A[0],p.z-b.group.position.z-s.A[2]);      // زاوية الميدالية حول نقطة تعليقها
 function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(!a.moved&&!cancel){a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); else if(!cancel&&a.o.name==='ipad')openPad(); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
@@ -285,7 +285,12 @@ let gizS=''; function gizmos(){ const k=GQ.toArray().map(v=>v.toFixed(4)).join()
 const local=(s,e)=>{const b=s.getBoundingClientRect();return[(e.clientX-b.left)/b.width*108-54,(e.clientY-b.top)/b.height*108-54]};
 const pick={ m(x,y){ let best=null,bd=13; AX.forEach(([,v],i)=>{const p=inView(v),ax=p.x*RM,ay=-p.y*RM,l=Math.hypot(ax,ay),d=l<9?Math.hypot(x,y)-4:(t=>Math.hypot(x-ax*t,y-ay*t)+(Math.hypot(x,y)<9?l*.2:0))(cl((x*ax+y*ay)/(l*l),-1,1)); if(d<bd){bd=d;best={i,s:x*ax+y*ay<0?-1:1}}}); return best },
   r(x,y){ let best=null,bd=13; for(let i=0;i<3;i++)for(let k=0;k<STEPS;k++){const p=ringAt(i,k*DEG),d=Math.hypot(x-p.x*RR,y+p.y*RR)+(p.z<-.05?4:0); if(d<bd){bd=d;best={i,a:k*DEG}}} return best } };
-const shift=(i,q)=>step1(()=>{want['xyz'[i]]+=q}), free=()=>{level=0;paged=false;rail.on=false;say()};
+// حدود دائرة التحريك: اللي برا الحد أصلاً ما ينط، بس ما يبعد زيادة
+const within=(v,was,lo,hi)=>cl(v,Math.min(lo,was),Math.max(hi,was));
+function fence(s){ const c=Math.cos(want.pt), n=Math.sin(want.pt), y=was=>was.y+Math.cos(was.pt)*was.d, z=was=>was.z+Math.sin(was.pt)*was.d;
+  if(wallOn()){ want.x=within(want.x,s.x,BOARD.x-BOARD.w/2,BOARD.x+BOARD.w/2); want.y=within(want.y,s.y,BOARD.y-BOARD.h/2,BOARD.y+BOARD.h/2); want.z=within(want.z+n*want.d,z(s),WZ+.4,WZ+boardD()*1.15)-n*want.d }
+  else { want.y=within(want.y+c*want.d,y(s),.3,1.45)-c*want.d; want.z=within(want.z,s.z,-.33,.3) } }
+const shift=(i,q)=>{const s=save();step1(()=>{want['xyz'[i]]+=q;fence(s)})}, free=()=>{level=0;paged=false;rail.on=false;say()};
 for(const [id,g] of [['gmove','m'],['gturn','r']]){ const s=$(id);
   s.addEventListener('pointerdown',e=>{ e.preventDefault(); const[x,y]=local(s,e),h=pick[g](x,y); if(!h)return; try{s.setPointerCapture(e.pointerId)}catch{} free(); grab={g,...h,x,y,moved:0,s:save(),r0:rot[h.i]} });
   s.addEventListener('pointermove',e=>{ if(grab?.g!==g)return; const[x,y]=local(s,e),dx=x-grab.x,dy=y-grab.y; grab.x=x;grab.y=y;grab.moved+=Math.hypot(dx,dy); if(grab.moved<2)return; const i=grab.i;
