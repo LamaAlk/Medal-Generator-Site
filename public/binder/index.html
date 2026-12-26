@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>سستة لمى</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#170604;color:#f6ead6;font:14px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;touch-action:none;display:block}
+aside{position:fixed;top:0;bottom:0;right:0;width:270px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:9px;background:#24100bd9}
+h1{margin:0 0 4px;font-size:21px;font-weight:600}
+label{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:13px}label output{font-variant-numeric:tabular-nums;color:#ffcf99;direction:rtl}
+input[type=range]{grid-column:1/-1;width:100%;height:22px;margin:0;accent-color:#ffb668;cursor:pointer}
+.row{display:flex;gap:6px}button{flex:1;font:inherit;color:inherit;border:0;background:#ffffff17;min-height:36px;border-radius:18px;cursor:pointer;padding:0 6px}button:hover{background:#ffffff2b}button[aria-pressed=true]{background:#f6ead6;color:#2a1a10}button:focus-visible{outline:2px solid #ffcf99}
+#pos{font-size:12px;color:#d9c3a5;min-height:36px;overflow:hidden}#pos b{color:#f6ead6;font-weight:600}
+@media(max-width:700px){aside{top:auto;left:0;width:auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px}h1,#pos{display:none}.row{grid-column:1/-1}button{min-height:32px}}
+</style></head><body>
+<canvas id="c" aria-label="سستة ثلاثية الأبعاد"></canvas>
+<aside>
+<h1>سستة لمى</h1>
+<div class="row" role="group" aria-label="التوزيع"><button id="m2" aria-pressed="true">مجموعتين</button><button id="m1" aria-pressed="false">متساوية</button></div>
+<label>عدد الحلقات<output id="o-n"></output><input id="n" type="range" min="2" max="16" step="1" value="6"></label>
+<label>البعد بين الحلقات<output id="o-gap"></output><input id="gap" type="range" min="6" max="70" step="0.5" value="22"></label>
+<label id="l-mid">البعد بين المجموعتين<output id="o-mid"></output><input id="mid" type="range" min="8" max="150" step="0.5" value="54"></label>
+<label>قطر الحلقة<output id="o-dia"></output><input id="dia" type="range" min="14" max="40" step="1" value="24"></label>
+<label>سماكة السلك<output id="o-wire"></output><input id="wire" type="range" min="1" max="4.5" step="0.1" value="2.4"></label>
+<label>ارتفاع الورق<output id="o-h"></output><input id="h" type="range" min="120" max="300" step="1" value="210"></label>
+<div class="row"><button id="prev">صفحة قبل</button><button id="next">صفحة بعد</button></div>
+<div class="row"><button id="rings" aria-pressed="false">فتح الحلقات</button><button id="cover" aria-pressed="false">إغلاق الغلاف</button></div>
+<div class="row"><button id="fan" aria-pressed="false">مروحة</button><button id="front">من قدّام</button></div>
+<div id="pos"></div>
+</aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+const $=i=>document.getElementById(i), PI=Math.PI, cl=(x,a,b)=>Math.min(b,Math.max(a,x)), KEY='lama-binder';
+const cv=$('c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; R.toneMapping=THREE.NeutralToneMapping;
+const S=new THREE.Scene(); S.background=new THREE.Color('#170604'); S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environmentIntensity=.55;
+const C=new THREE.PerspectiveCamera(24,1,1,600);
+const sun=new THREE.DirectionalLight('#fff0dc',2.1); sun.position.set(-14,18,34); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:5,far:90}); sun.shadow.normalBias=.05; sun.shadow.radius=4; S.add(sun, new THREE.HemisphereLight('#ffe6c8','#2a120a',.45));
+const book=new THREE.Group(); S.add(book);
+const st={two:true,n:6,gap:22,mid:54,dia:24,wire:2.4,h:210,rings:false,cover:false,fan:false,flip:2};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch{}
+st.rings=false;
+const LEAVES=6, TINT=['#f3e3c2','#f6c9c4','#f7e3a1','#d8b878','#f3e3c2','#efd9b4'], TAB=['#ffe2a8','#ffd34d','#ff9d3c','#f4603c','#ffeccb','#c9d99a'];
+const rnd=(seed=>()=>(seed=(seed*16807)%2147483647)/2147483647)(7);
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const speck=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=rnd()<.5?`rgba(0,0,0,${a*rnd()})`:`rgba(255,235,210,${a*rnd()*.6})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
+const leather=tex(512,720,(g,w,h)=>{g.fillStyle='#7a2f17';g.fillRect(0,0,w,h);speck(g,w,h,26000,.22);g.strokeStyle='#e8c49a';for(let i=0;i<700;i++){const e=rnd()*4|0,x=e<2?rnd()*w:(e==2?rnd()*9:w-rnd()*9),y=e<2?(e==0?rnd()*9:h-rnd()*9):rnd()*h;g.globalAlpha=.15+rnd()*.5;g.lineWidth=1+rnd()*3;g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*14-7,y+rnd()*14-7);g.stroke()}g.globalAlpha=1});
+const steel=new THREE.MeshStandardMaterial({color:'#cfcac2',metalness:1,roughness:.24}), dark=new THREE.MeshStandardMaterial({color:'#6d6258',metalness:.9,roughness:.45}), hide=new THREE.MeshStandardMaterial({map:leather,roughness:.42,metalness:.05});
+const add=(p,m)=>{m.castShadow=true;m.receiveShadow=true;p.add(m);return m};
+
+// ---------- مواضع الحلقات بالملليمتر من منتصف الورقة ----------
+function layout(){
+  const room=st.h-16, n=st.n, two=st.two&&n>=4; let gap=st.gap, mid=st.mid, ys=[];
+  if(!two){ gap=Math.min(gap,room/(n-1)); ys=[...Array(n)].map((_,i)=>(i-(n-1)/2)*gap); return {ys,gap,mid:0,two} }
+  const a=Math.ceil(n/2), b=n-a, inside=a-1+b-1;
+  mid=Math.min(mid,room-inside*6); gap=Math.min(gap,(room-mid)/inside); mid=Math.max(mid,gap);
+  let y=0; for(let i=0;i<n;i++){ ys.push(y); y+=i===a-1?mid:gap } const off=(ys[0]+ys[n-1])/2; return {ys:ys.map(v=>v-off),gap,mid,two};
+}
+const W=15.6; let H, RR, L, parts={}, leaves=[], coverL, coverR;
+const dispose=o=>o.traverse(m=>{ if(m.geometry)m.geometry.dispose(); if(m.userData.own){m.material.map?.dispose();m.material.dispose()} });
+
+function pageTex(i,back){ const wpx=640, hpx=Math.round(wpx*H/(W-.6)); return tex(wpx,hpx,(g,w,h)=>{
+  g.fillStyle=TINT[(i*2+(back?1:0))%TINT.length];g.fillRect(0,0,w,h);speck(g,w,h,5000,.08);
+  const u=w/(W-.6), inner=x=>back?w-x:x;
+  g.strokeStyle='rgba(120,80,50,.28)';g.lineWidth=1.5;for(let y=h*.12;y<h*.94;y+=u*.8){g.beginPath();g.moveTo(Math.min(inner(u*2),inner(w-u*.8)),y);g.lineTo(Math.max(inner(u*2),inner(w-u*.8)),y);g.stroke()}
+  const shade=g.createLinearGradient(inner(0),0,inner(u*1.8),0);shade.addColorStop(0,'rgba(60,30,10,.28)');shade.addColorStop(1,'rgba(60,30,10,0)');g.fillStyle=shade;g.fillRect(Math.min(inner(0),inner(u*1.8)),0,u*1.8,h);
+  // الثقوب على نفس مواضع الحلقات
+  for(const y of L.ys){const cy=h/2+y/10*u, cx=inner(u*.75); g.fillStyle='rgba(90,55,30,.55)';g.beginPath();g.arc(cx,cy,u*.34,0,7);g.fill();g.fillStyle='#1c0b06';g.beginPath();g.arc(cx,cy,u*.24,0,7);g.fill()}
+})}
+function leaf(i){
+  const g=new THREE.Group(), w=W-.6, x0=RR-.75, geo=new THREE.PlaneGeometry(w,H,40,1); geo.translate(x0+w/2,0,0);
+  const mk=(back)=>{ const m=new THREE.MeshStandardMaterial({map:pageTex(i,back),roughness:.92,side:back?THREE.BackSide:THREE.FrontSide}); if(back){m.map.wrapS=THREE.RepeatWrapping;m.map.repeat.x=-1;m.map.offset.x=1} const q=add(g,new THREE.Mesh(geo,m)); q.userData.own=true; q.userData.leaf=i; return q };
+  mk(false); mk(true);
+  const tab=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1),new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,map:tex(190,100,(c,a,b)=>{c.fillStyle=TAB[i%TAB.length];c.beginPath();c.roundRect(0,0,a,b+30,26);c.fill();c.fillStyle='#4a2414';c.font='600 46px Georgia';c.textAlign='center';c.fillText('0'+(i+1),a/2,66)}),transparent:true}));
+  tab.userData={own:true,leaf:i}; tab.position.set(x0+2+i*2.1,H/2+.48,0); g.add(tab);
+  return {g,geo,tab,base:geo.attributes.position.array.slice(),a:0,x:x0};
+}
+function ringHalf(side){ // نصف حلقة، محوره عند قاعدته على السستة
+  const pts=[...Array(25)].map((_,i)=>{const t=i/24*PI/2; return new THREE.Vector3(side*(RR*Math.cos(t)-RR),0,RR*Math.sin(t))});
+  const g=new THREE.Group(); g.position.x=side*RR;
+  add(g,new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,st.wire/20,12),steel));
+  for(const p of [pts[0],pts[24]]){const s=add(g,new THREE.Mesh(new THREE.SphereGeometry(st.wire/20,12,8),steel)); s.position.copy(p)}
+  return g;
+}
+function cover(side){
+  const g=new THREE.Group(), w=W+RR+.5, h=H+1;
+  const m=add(g,new THREE.Mesh(new RoundedBoxGeometry(w,h,.45,4,.22),hide)); m.position.set(side*(w/2+.2),0,0); m.userData.cover=side;
+  for(const [x,y] of [[.9,1],[w-.8,1],[.9,-1],[w-.8,-1]]) for(const z of [.24,-.24]){ const r=add(g,new THREE.Mesh(new THREE.SphereGeometry(.2,14,8,0,PI*2,0,PI/2),steel)); r.scale.z=.6; r.rotation.x=z>0?PI/2:-PI/2; r.position.set(side*(x+.2),y*(h/2-.7),z) }
+  return g;
+}
+function build(){
+  L=layout(); H=st.h/10; RR=st.dia/20;
+  dispose(book); book.clear();
+  coverR=cover(1); coverR.position.z=-.75; book.add(coverR);
+  coverL=cover(-1); book.add(coverL);
+  // مسطرة السستة والعمود
+  const base=add(book,new THREE.Mesh(new RoundedBoxGeometry(RR*2+.5,H-.2,.3,3,.14),dark)); base.position.z=-.36;
+  const rod=add(book,new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,H-.3,24),steel)); rod.position.z=-.1;
+  for(const e of [-1,1]){const c=add(book,new THREE.Mesh(new THREE.SphereGeometry(.42,20,14),steel)); c.position.set(0,e*(H/2-.15),-.1)}
+  parts.rings=L.ys.map(mm=>{const g=new THREE.Group(); g.position.y=-mm/10; const a=ringHalf(-1), b=ringHalf(1); g.add(a,b); book.add(g); return {a,b}});
+  leaves=[...Array(LEAVES)].map((_,i)=>{const l=leaf(i); l.a=i<st.flip?1:0; book.add(l.g); return l});
+  // غلاف من برا: مفصلتين ولوحة اسم وخيط
+  const w=W+RR+.5;
+  for(const y of [.36,-.36]){ const hg=add(coverL,new THREE.Mesh(new RoundedBoxGeometry(1.1,2.2,.22,2,.08),steel)); hg.position.set(-.55,y*H,-.33) }
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(6,1.7),new THREE.MeshStandardMaterial({roughness:.6,map:tex(600,170,(c,a,b)=>{c.fillStyle='#f4e2bd';c.fillRect(0,0,a,b);speck(c,a,b,900,.12);c.strokeStyle='#7a2f17';c.lineWidth=5;c.strokeRect(12,12,a-24,b-24);c.fillStyle='#5a2210';c.font='600 84px "Lama Hand",Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('لمى',a/2,b/2+4)})}));
+  plate.userData.own=true; plate.rotation.y=PI; plate.position.set(-(w*.55),-H*.34,-.24); coverL.add(plate);
+  const stripes=tex(64,64,(c,a,b)=>{c.fillStyle='#f4e2bd';c.fillRect(0,0,a,b);c.fillStyle='#b4321f';c.beginPath();c.moveTo(0,0);c.lineTo(32,0);c.lineTo(64,64);c.lineTo(32,64);c.fill()}); stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping; stripes.repeat.set(36,1);
+  const A=new THREE.Vector3(-1.2,H*.34,-.5), B=new THREE.Vector3(-(w-.9),H*.02,-.5);
+  parts.cord=add(coverL,new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(A,B),64,.13,10),new THREE.MeshStandardMaterial({map:stripes,roughness:.8}))); parts.cord.userData.own=true;
+  for(const p of [A,B]){const e=add(coverL,new THREE.Mesh(new THREE.TorusGeometry(.34,.11,10,24),steel)); e.position.set(p.x,p.y,-.34)}
+  $('pos').innerHTML='مواضع الحلقات من أعلى الورقة (ملم):<br><b dir="ltr">'+L.ys.map(y=>+(st.h/2+y).toFixed(1)).join(' · ')+'</b>';
+  place(1);
+}
+let ringK=0, coverK=st.cover?1:0, fanK=st.fan?1:0;
+function place(){
+  for(const r of parts.rings){ r.a.rotation.y=-ringK*.75; r.b.rotation.y=ringK*.75 }
+  const n=leaves.length;
+  leaves.forEach((l,i)=>{
+    const k=l.a, e=k*k*(3-2*k);
+    // a=0 يمين، a=1 يسار. الزاوية حول العمود تخلي الثقوب راكبة على الحلقة
+    const rest=THREE.MathUtils.lerp(.012+(n-1-i)*.011, PI-.012-i*.011, e);
+    const fan=fanK*(PI*(.16+.68*(i+.5)/n)-rest), th=(rest+fan)*(1-coverK)+(.01+(n-1-i)*.008)*coverK;
+    l.g.rotation.y=-th;
+    const p=l.geo.attributes.position, bend=Math.sin(PI*k)*(1-coverK)*.16*(l.dir||1);
+    for(let j=0;j<p.count;j++){ const x=l.base[j*3], d=(x-l.x)/(W-.6), a=bend*d*d; const r=x-RR; p.setXYZ(j, RR+r*Math.cos(a), l.base[j*3+1], r*Math.sin(a)) }
+    p.needsUpdate=true; l.geo.computeVertexNormals(); l.geo.computeBoundingSphere();
+    l.tab.visible=coverK<.98;
+  });
+  coverL.position.z=THREE.MathUtils.lerp(-.75,0,coverK)+coverK*(RR*.55);
+  coverL.rotation.y=coverK*PI; // يلف فوق الورق
+  coverL.position.z=-.75+coverK*(RR+1.05);
+  book.position.x=-coverK*(W+RR)/2;
+}
+// ---------- الكاميرا ----------
+let yaw=0, pitch=0, zoom=1, VW=1, VH=1;
+function fit(){ const narrow=innerWidth<=700, aside=document.querySelector('aside'); VW=innerWidth-(narrow?0:270); VH=innerHeight-(narrow?aside.offsetHeight:0); R.setSize(innerWidth,innerHeight); C.aspect=VW/VH; C.setViewOffset(VW,VH,0,0,innerWidth,innerHeight); C.updateProjectionMatrix(); dirty=true }
+function aim(){ const t=Math.tan(C.fov*PI/360), wide=(W+RR+1.5)*(2-coverK), tall=st.h/10+4, d=Math.max(tall/2/t, wide/2/(t*C.aspect))*1.04/zoom; C.position.set(Math.sin(yaw)*Math.cos(pitch)*d, Math.sin(pitch)*d, Math.cos(yaw)*Math.cos(pitch)*d); C.lookAt(0,.4,0) }
+// ---------- اللمس ----------
+const ray=new THREE.Raycaster(), P=new THREE.Vector2(); let drag=null;
+cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); P.set(e.clientX/VW*2-1,1-e.clientY/VH*2); ray.setFromCamera(P,C); const h=ray.intersectObject(book,true).find(h=>h.object.userData.leaf!==undefined||h.object.userData.cover); let k='orbit';
+  if(h&&h.object.userData.cover===-1)k='cover'; else if(h&&h.object.userData.leaf!==undefined&&!st.fan&&!st.cover)k=h.object.userData.leaf<st.flip?'prev':'next';
+  drag={k,x:e.clientX,y:e.clientY,x0:e.clientX,c:coverK} });
+cv.addEventListener('pointermove',e=>{ if(!drag)return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+  if(drag.k==='orbit'){ yaw=cl(yaw-dx*.006,-1.3,1.3); pitch=cl(pitch+dy*.005,-.5,1.1) }
+  else if(drag.k==='cover'){ coverK=cl(drag.c+(e.clientX-drag.x0)/(VW*.4),0,1) }
+  else { const i=drag.k==='next'?st.flip:st.flip-1, l=leaves[i]; if(l){ const q=(e.clientX-drag.x0)/(VW*.4); l.drag=true; l.dir=drag.k==='next'?1:-1; l.a=cl(drag.k==='next'?-q:1-q,0,1); drag.i=i } }
+  dirty=true });
+const release=e=>{ if(!drag)return; const moved=Math.abs(e.clientX-drag.x0);
+  if(drag.k==='cover'){ st.cover=moved<5?!st.cover:coverK>.5; sync() }
+  else if(drag.k==='next'||drag.k==='prev'){ const l=leaves[drag.i]; if(l){ l.drag=false; st.flip=cl(l.a>.5?drag.i+1:drag.i,0,LEAVES) } else turn(drag.k==='next'?1:-1) }
+  drag=null; save(); dirty=true };
+cv.addEventListener('pointerup',release); cv.addEventListener('pointercancel',release);
+cv.addEventListener('wheel',e=>{e.preventDefault(); zoom=cl(zoom*Math.exp(-e.deltaY*.001),.6,3); dirty=true},{passive:false});
+function turn(d){ if(st.cover||st.fan){st.cover=st.fan=false} else st.flip=cl(st.flip+d,0,LEAVES); const l=leaves[d>0?st.flip-1:st.flip]; if(l)l.dir=d; sync() }
+// ---------- اللوحة ----------
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(st))}catch{} }
+function sync(){
+  for(const k of ['n','gap','mid','dia','wire','h'])$(k).value=st[k];
+  $('o-n').value=st.n; $('o-gap').value=+L.gap.toFixed(1)+' ملم'; $('o-mid').value=+L.mid.toFixed(1)+' ملم'; $('o-dia').value=st.dia+' ملم'; $('o-wire').value=st.wire+' ملم'; $('o-h').value=st.h+' ملم';
+  $('l-mid').style.opacity=L.two?1:.4; $('mid').disabled=!L.two;
+  $('m2').setAttribute('aria-pressed',st.two); $('m1').setAttribute('aria-pressed',!st.two);
+  $('rings').setAttribute('aria-pressed',st.rings); $('rings').textContent=st.rings?'قفل الحلقات':'فتح الحلقات';
+  $('cover').setAttribute('aria-pressed',st.cover); $('cover').textContent=st.cover?'فتح الغلاف':'إغلاق الغلاف';
+  $('fan').setAttribute('aria-pressed',st.fan); save(); dirty=true;
+}
+for(const k of ['n','gap','mid','dia','wire','h'])$(k).addEventListener('input',e=>{ st[k]=+e.target.value; build(); sync() });
+$('m2').onclick=()=>{st.two=true;build();sync()}; $('m1').onclick=()=>{st.two=false;build();sync()};
+$('next').onclick=()=>turn(1); $('prev').onclick=()=>turn(-1);
+$('rings').onclick=()=>{st.rings=!st.rings; if(st.rings)st.cover=false; sync()};
+$('cover').onclick=()=>{st.cover=!st.cover; st.rings=false; st.fan=false; sync()};
+$('fan').onclick=()=>{st.fan=!st.fan; st.cover=false; sync()};
+$('front').onclick=()=>{yaw=pitch=0;zoom=1;dirty=true};
+let dirty=true, last=performance.now();
+build(); sync(); fit(); addEventListener('resize',fit);
+R.setAnimationLoop(now=>{ const dt=Math.min((now-last)/1000,.05); last=now; let moving=false;
+  const go=(v,t,s)=>{ if(v===t)return v; moving=true; return v<t?Math.min(t,v+dt*s):Math.max(t,v-dt*s) };
+  ringK=go(ringK,st.rings?1:0,2.5); fanK=go(fanK,st.fan?1:0,1.8); if(!(drag&&drag.k==='cover'))coverK=go(coverK,st.cover?1:0,1.3);
+  leaves.forEach((l,i)=>{ if(!l.drag)l.a=go(l.a,i<st.flip?1:0,1.6) });
+  if(!moving&&!dirty)return; dirty=false; place(); aim(); R.render(S,C) });
+window.binder={st,layout,set(o){Object.assign(st,o);build();sync()}};
+</script></body></html>
