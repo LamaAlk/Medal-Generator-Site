@@ -163,7 +163,7 @@ export class Notebook {
     const { nx, ny } = this.M.pages, half = nx * ny * 3, G = this.G, k = clamp((this.t - .8) / .2); this.V = G.slice();
     const left = clamp(this.page / ((this.total ?? SHEETS) / 2), .04, 1.96), right = clamp(2 - this.page / ((this.total ?? SHEETS) / 2), .04, 1.96);
     for (const [h, base, face, r] of [[0, 0, 1, right], [1, 1, 0, left]]) for (let i = 1; i < half; i += 3) { const B = (h * 2 + base) * half + i, S = (h * 2 + face) * half + i; this.V[S] = G[B] + (G[S] - G[B]) * (1 + (r - 1) * k); }
-    for (const b of this.blocks) { const p = b.g.attributes.position; b.src.forEach((v, i) => { p.array[i * 3] = this.V[v * 3]; p.array[i * 3 + 1] = this.V[v * 3 + 1]; p.array[i * 3 + 2] = this.V[v * 3 + 2]; }); p.needsUpdate = true; b.g.computeVertexNormals(); b.g.computeBoundingSphere(); } this.show?.(this); this.mark?.(this);
+    for (const b of this.blocks) { const p = b.g.attributes.position; b.src.forEach((v, i) => { p.array[i * 3] = this.V[v * 3]; p.array[i * 3 + 1] = this.V[v * 3 + 1]; p.array[i * 3 + 2] = this.V[v * 3 + 2]; }); p.needsUpdate = true; b.g.computeVertexNormals(); b.g.computeBoundingSphere(); } this.show?.(this); this.mark?.(this); this.rings?.();
   }
   line(h, face, z) { const { nx, ny } = this.M.pages, r = []; for (let i = 0; i < nx; i++) { const v = (((h * 2 + face) * nx + i) * ny + z) * 3; r.push([this.V[v], this.V[v + 1], this.V[v + 2]]); } return r; }
   even(L) { // نقاط متساوية البعد على طول الصفحة
