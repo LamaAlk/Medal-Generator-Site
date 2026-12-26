@@ -23,6 +23,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 @media(max-width:560px){#giz svg{width:106px;height:106px}}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #where{align-items:center;gap:0;height:64px;padding:0;border-radius:0;background:none}#acts{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px;background:#1d130cb3}#acts button{flex:none;width:48px;height:48px;border-radius:50%}
+#stats{position:fixed;inset:auto 0 0;z-index:8;height:12px;display:flex;justify-content:center;gap:14px;overflow:hidden;background:#6a6865f2;color:#fff;font:6px/12px Tahoma,"IBM Plex Sans Arabic",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}@media(max-width:480px){#stats{gap:7px}}
 #busy{position:fixed;left:50%;bottom:96px;z-index:9;transform:translateX(-50%);padding:10px 20px;border-radius:22px;background:#1d130cf2;font-size:15px;pointer-events:none}#busy[hidden]{display:none}.busy #where{pointer-events:none}.busy #acts button{opacity:.45}
 @media(max-width:680px){#where{bottom:172px}.studio #where{bottom:calc(var(--vb) + 8px)}#busy{bottom:250px}}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
@@ -76,14 +77,15 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js?v=12';
+import {loadBooks,Notebook} from './lama_books.js?v=13';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=10';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=30';
+import {makeMaker,loadMine} from './lama_make.js?v=31';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
+import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=3';
 import {loadDecor,makeLamp} from './lama_decor.js?v=4';
 import {makeScreen} from './lama_screen.js?v=10';
@@ -404,7 +406,7 @@ R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.mi
 let strip=0, cool=0, touched=0; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; comeBack();
+rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
 window.lama={desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};

@@ -9,7 +9,7 @@ const ease = t => t * t * (3 - 2 * t);
 const SHEETS = 240, SEG = 16;
 
 export async function loadBooks(folder) {
-  const [M, bin] = await Promise.all([fetch(folder + 'books.json?v=2').then(r => r.json()), fetch(folder + 'books.bin').then(r => r.arrayBuffer())]);
+  const [M, bin] = await Promise.all([fetch(folder + 'books.json?v=3').then(r => r.json()), fetch(folder + 'books.bin?v=3').then(r => r.arrayBuffer())]);
   M.f = ([o, n]) => new Float32Array(bin, o, n); M.u = ([o, n]) => new Uint16Array(bin, o, n);
   M.pos = M.cover.pos.map(M.f); M.nor = M.cover.nor.map(M.f); M.uv = M.f(M.cover.uv); M.pg = M.pages.pos.map(M.f);
   return M;

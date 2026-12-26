@@ -6,7 +6,7 @@ export const PEN = .1315, STEP = .0028;
 const lay = new THREE.Matrix4().makeRotationX(-Math.PI / 2);      // نايم: وجهه فوق وراسه جهة راس الدفتر
 let ready = null;
 export const pens = (react = m => m, env = null) => ready ??= (async () => {
-  const src = await loadGLB('charms/pens.glb', { split: true }), body = [], link = []; let gold = null;
+  const src = await loadGLB('charms/pens.glb?v=2', { split: true }), body = [], link = []; let gold = null;
   for (const o of src.children) { const n = o.userData.node, g = o.geometry; if (env) { o.material.envMap = env; o.material.envMapIntensity = o.material.metalness > .5 ? .8 : .5; } react(o.material);
     if (/chain/i.test(n)) { gold = o.material; const P = g.attributes.position.array, N = g.attributes.normal.array, I = [...g.index.array]; for (const k of [0, 1]) { const a = k * 84, y = 134.2 + k * 2.8, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P.slice(a * 3, a * 3 + 252), 3)); q.setAttribute('normal', new THREE.BufferAttribute(N.slice(a * 3, a * 3 + 252), 3)); q.setIndex(I.filter(v => v >= a && v < a + 84).map(v => v - a)); q.translate(0, -y / 1000, -.0135); link.push(q); } continue; }
     if (/^Inside/i.test(n)) continue; let q = g; if (/eyes/i.test(n)) { q = g.clone(); const P = q.attributes.position; q.setIndex([...q.index.array].filter((_, i, L) => { const t = i - i % 3; return P.getZ(L[t]) > 0; })); }

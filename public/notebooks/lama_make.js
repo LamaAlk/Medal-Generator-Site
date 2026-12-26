@@ -1,13 +1,13 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
-import { pens, pen, chain } from './lama_pens.js?v=1';
+import { pens, pen, chain } from './lama_pens.js?v=2';
 import { join } from './lama_studio.js?v=10';
 import { makeClips } from './lama_clips.js?v=2';
-import { Notebook } from './lama_books.js?v=12';
+import { Notebook } from './lama_books.js?v=13';
 import { holed } from './lama_flat.js?v=3';
 import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=2';
 import { threadsOf } from '../mastoor-full-view/out.js?v=10';
-import { makeCharms } from './lama_charms.js?v=5';
+import { makeCharms } from './lama_charms.js?v=6';
 import { setRing } from './lama_ring.js?v=1';
 import { ringOf, punch, fitBoxes, squeeze } from '../mastoor-full-view/ring.js?v=1';
 import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, wheels, PW, PH } from '../mastoor-full-view/sheet.js?v=10';

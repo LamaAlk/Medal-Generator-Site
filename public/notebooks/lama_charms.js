@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { loadGLB } from './lama_glb.js?v=2';
 import { medals, CHARMS, RING } from '../mastoor-full-view/out.js?v=10';
-import { pens, pen, chain } from './lama_pens.js?v=1';
+import { pens, pen, chain } from './lama_pens.js?v=2';
 import { body, settle } from '../mastoor-full-view/bump.js?v=2';
 const files = new Map(), lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 export function makeCharms({ react, env, ani = 8 }) {
