@@ -71,8 +71,10 @@ function leaf(i){
   const g=new THREE.Group(), w=W-.6, x0=RR-.75, geo=new THREE.PlaneGeometry(w,H,40,1); geo.translate(x0+w/2,0,0);
   const mk=(back)=>{ const m=new THREE.MeshStandardMaterial({map:pageTex(i,back),roughness:.92,side:back?THREE.BackSide:THREE.FrontSide}); if(back){m.map.wrapS=THREE.RepeatWrapping;m.map.repeat.x=-1;m.map.offset.x=1} const q=add(g,new THREE.Mesh(geo,m)); q.userData.own=true; q.userData.leaf=i; return q };
   mk(false); mk(true);
-  const tab=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1),new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,map:tex(190,100,(c,a,b)=>{c.fillStyle=TAB[i%TAB.length];c.beginPath();c.roundRect(0,0,a,b+30,26);c.fill();c.fillStyle='#4a2414';c.font='600 46px Georgia';c.textAlign='center';c.fillText('0'+(i+1),a/2,66)}),transparent:true}));
+  const tab=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1),new THREE.MeshStandardMaterial({roughness:.8,map:tex(190,100,(c,a,b)=>{c.fillStyle=TAB[i%TAB.length];c.beginPath();c.roundRect(0,0,a,b+30,26);c.fill();c.fillStyle='#4a2414';c.font='600 46px Georgia';c.textAlign='center';c.fillText('0'+(i+1),a/2,66)}),transparent:true}));
   tab.userData={own:true,leaf:i}; tab.position.set(x0+2+i*2.1,H/2+.48,0); g.add(tab);
+  // ظهر التبويب نسخة غير معكوسة، عشان الرقم ينقرا بعد قلب الورقة
+  const tg=tab.geometry.clone(), tm=tab.material.clone(); tm.map=tm.map.clone(); const back=new THREE.Mesh(tg,tm); back.rotation.y=PI; back.userData={own:true,leaf:i}; tab.add(back);
   return {g,geo,tab,base:geo.attributes.position.array.slice(),a:0,x:x0};
 }
 function ringHalf(side){ // نصف حلقة، محوره عند قاعدته على السستة
