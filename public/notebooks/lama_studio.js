@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RESPONSE, STUDIOS, PAST } from './lama_lights.js?v=2';
 
-const KEY = 'lama-notebooks-studio', MINE = KEY + '-v3', RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const KEY = 'lama-notebooks-studio', MINE = KEY + '-v4', RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const REACT = { on: 0, a: 15, b: 105, lo: 4, hi: 100, gloss: 100, cast: 1, recv: 1 };
 const DEF = {
   lights: [
@@ -52,9 +52,12 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   const old = el => { if (!el) return el; const { decor, ...q } = el; if (decor) for (const k of ['typewriter', 'phone', 'lamp']) q[k] ??= { ...decor }; if (q.book0) q.kit ??= { ...q.book0 }; return q; };      // أسماء العناصر قبل ما تنفصل
   const merge = o => { if (!o) return; if (o.el) o.el = old(o.el); if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'master', 'el', 'lut', 'bounce', 'place', 'stamp']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
+  const published = structuredClone(state), clean = o => { const { place, lut, stamp, bounce, ...q } = o; if (q.sky) { q.sky = { ...q.sky }; delete q.sky.src; } return q; };
   // حفظ لمى على جهازها يغلب دائماً، وما يلغيه أي نشر جديد. من النشر تجي الأماكن وألوان العرض فقط
   // الغرفة تفتح على الإضاءة المعتمدة. اللي تحفظينه من الاستديو ينحفظ بمفتاح جديد، فالحفظ القديم ما يرجع يحرق الإضاءة، ونسخته في «المحفوظة»
   let mine = false, stash = null, draft = null; try { if (!localStorage.getItem(KEY + '-r3')) { const a = JSON.parse(localStorage.getItem(KEY)), b = JSON.parse(localStorage.getItem(KEY + '-draft')); if (a || b) stash = { ...clean(structuredClone(published)), ...clean(a ?? {}), ...clean(b ?? {}) }; } } catch {}
+  // طلب لمى (28 ديسمبر): توزيع الإضاءة مثل نسخة 24 ديسمبر. حفظ الجهاز اللي قبل ما ينلبس، وتنحفظ نسخته في «المحفوظة»
+  try { if (!localStorage.getItem(KEY + '-r4')) { const a = JSON.parse(localStorage.getItem(KEY + '-v3-draft')) ?? JSON.parse(localStorage.getItem(KEY + '-v3')); if (a) stash = { ...clean(structuredClone(published)), ...clean(a) }; } } catch {}
   try { const o = JSON.parse(localStorage.getItem(MINE)); if (o) { merge(clean(o)); mine = true; } } catch {}
   try { draft = JSON.parse(localStorage.getItem(MINE + '-draft')); if (draft) merge(clean(draft)); } catch {}      // تعديل ما انحفظ قبل ما تطلعين: يرجع معك
   let rev = 0, on = false, dirty = !!draft, tab = 'lights', sel = state.lights[0]?.id, elSel = null, note = '';
@@ -116,7 +119,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   const pure = () => { const q = structuredClone(clean(state)); q.bounce = structuredClone(state.bounce); return q; }, sigOf = q => JSON.stringify([q.lights.map(({ key, ...l }) => l), q.sky?.type, q.sky?.power, q.ambient, q.exposure, q.master ?? 100, q.el ?? {}]), GONE = KEY + '-gone';
   let saves = [], gone = new Set(), back = null, chosen = null, trash = null; try { gone = new Set(JSON.parse(localStorage.getItem(GONE)) ?? []); } catch {}
   const list = () => [...saves, ...PAST.filter(p => !gone.has(p.id))], day = t => new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-  const ready = (async () => { try { saves = (await db('readonly', s => s.getAll())).sort((a, b) => b.at - a.at); if (stash) await add('قبل حذف الاستديو ' + day(Date.now()), stash, false); localStorage.setItem(KEY + '-r3', '1'); localStorage.removeItem(KEY + '-draft'); } catch (e) { console.warn(e); } })();
+  const ready = (async () => { try { saves = (await db('readonly', s => s.getAll())).sort((a, b) => b.at - a.at); if (stash) await add('قبل الرجوع لإضاءة ٢٤ ديسمبر', stash, false); localStorage.setItem(KEY + '-r4', '1'); localStorage.setItem(KEY + '-r3', '1'); localStorage.removeItem(KEY + '-draft'); } catch (e) { console.warn(e); } })();
   async function add(name, s, pic = true) { const q = { id: 's' + Date.now(), name, at: Date.now(), s, pic: pic ? snap().toDataURL('image/png') : null }; saves.unshift(q); try { await db('readwrite', o => o.put(q)); } catch (e) { console.warn(e); } if (tab === 'saved' && on) panel(); return q; }
   // يلبس الاستديو المختار. اللي قبله محفوظ في «تراجع»، واستجابة العناصر ما تتغير إلا إذا كانت محفوظة معه
   function wear(q, el = true) { const s = structuredClone(q); state.lights = s.lights; Object.assign(state.sky, { type: 'blender', power: 11, sun: 35, dir: 210 }, s.sky); if (!state.sky.src && state.sky.type === 'blender') state.sky.type = 'room'; for (const k of ['ambient', 'exposure']) state[k] = s[k] ?? published[k]; state.master = s.master ?? 100; state.bounce = s.bounce ?? structuredClone(published.bounce);
