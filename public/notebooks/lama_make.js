@@ -5,9 +5,9 @@ import { join } from './lama_studio.js?v=20';
 import { makeClips } from './lama_clips.js?v=2';
 import { Notebook } from './lama_books.js?v=13';
 import { holed } from './lama_flat.js?v=3';
-import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=2';
+import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=3';
 import { threadsOf } from '../mastoor-full-view/out.js?v=10';
-import { makeCharms } from './lama_charms.js?v=6';
+import { makeCharms } from './lama_charms.js?v=7';
 import { setRing } from './lama_ring.js?v=1';
 import { ringOf, punch, fitBoxes, squeeze } from '../mastoor-full-view/ring.js?v=1';
 import { onTexture, drawSheet, drawPhoto, drawNum, insideOf, sheetKey, wheels, PW, PH } from '../mastoor-full-view/sheet.js?v=10';
@@ -326,5 +326,8 @@ export function makeMaker(o) {
   cv.addEventListener('wheel', e => { if (on) { eat(e); e.preventDefault(); if (sel) edit(q => { q.w = cl(q.w * (e.deltaY < 0 ? 1.05 : .95), .15, .95); }); } }, { capture: true, passive: false });
   addEventListener('keydown', e => { if (!start.hidden) { e.stopImmediatePropagation(); if (e.key === 'Escape') start.hidden = true; return; } if (!on) return; e.stopImmediatePropagation(); if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') sel ? pickPhoto(null) : leave(); if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); $('#mk-undo').click(); } if (sel && e.key === 'Delete') body.querySelector('[title="احذفي الصورة"]')?.click(); }, true);
 
-  return { wear, hang, charms: trinkets, passes, paint, pageText: b => cfgOf(b).plan ? whereText(b.spread) : null, photo, shots, photos, syncPages, keyOf, create, begin, enter, leave, snap, crop, refresh, goStep, put: (k, f, im) => { pickFor = k; put(f, im); }, inside, tick() { for (const b of books) { if (b.charmG) trinkets.follow(b); for (const q of b.clipG?.children ?? []) trinkets.ride(b, q); if (b.clipE || b.t === 1) pageClips(b); } const f = o.focus(); bar.hidden = !!on || !document.body.classList.contains('editing') || !f?.rec; }, get on() { return on; }, get rev() { return rev; }, get step() { return step; }, get sel() { return sel; }, BLANK, PRESETS, draw, $ };
+  async function saveCharms(b) { const key = keyOf(b) + ':0', d = await pagesDB('readonly', s => s.get(key)); if (d?.out) { d.out.charms = b.chOut.charms; await pagesDB('readwrite', s => s.put(d, key)); } }
+  async function charmBack(b, id) { const L = [...(b.chOut?.charms?.L ?? [])], n = L.findIndex(q => q.id === id); if (n < 0 || L.length < 2) return; const [q] = L.splice(n, 1); n ? L.unshift(q) : L.push(q); b.chOut = { ...b.chOut, charms: { on: true, L } }; b.chK = null; await saveCharms(b); await hang(b); o.wake(b); }
+  async function charmMove(b, id, p) { const L = (b.chOut?.charms?.L ?? []).map(q => q.id === id ? { ...q, p } : q); b.chOut = { ...b.chOut, charms: { on: true, L } }; b.chK = null; await saveCharms(b); await hang(b); o.wake(b); }
+  return { charmMove, charmP: (b, id) => (b.chOut?.charms?.L ?? []).find(q => q.id === id)?.p, charmBack, wear, hang, charms: trinkets, passes, paint, pageText: b => cfgOf(b).plan ? whereText(b.spread) : null, photo, shots, photos, syncPages, keyOf, create, begin, enter, leave, snap, crop, refresh, goStep, put: (k, f, im) => { pickFor = k; put(f, im); }, inside, tick() { for (const b of books) { if (b.charmG) trinkets.follow(b); for (const q of b.clipG?.children ?? []) trinkets.ride(b, q); if (b.clipE || b.t === 1) pageClips(b); } const f = o.focus(); bar.hidden = !!on || !document.body.classList.contains('editing') || !f?.rec; }, get on() { return on; }, get rev() { return rev; }, get step() { return step; }, get sel() { return sel; }, BLANK, PRESETS, draw, $ };
 }
