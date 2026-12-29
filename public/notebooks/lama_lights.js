@@ -30,9 +30,9 @@ export const STUDIOS = [
   S('moon', 'ضوء القمر', [lamp(1, 'القمر', [-2.1, 2.1, .4], [.1, 0, 0], 3.7, '#a9c4ff', .3), lamp(2, 'دفا بعيد', [2.3, .9, 1.4], [.5, .1, 0], .3, '#ffb27a', 1.6, { shadow: 0 })], 4, 3, 100, COOL),
   S('rose', 'وردي حالم', [lamp(1, 'وردي', [-1.7, 1.9, 1.2], [.1, 0, 0], 2.9, '#ffd3dd', 1.7), lamp(2, 'ليلكي', [2.1, 1.7, 1.2], [.2, 0, 0], 1.1, '#d9c9ff', 1.9)], 13, 10, 100, { color: '#ffdbe6', ground: '#d8a8b4' }),
   S('cinema', 'سينما', [lamp(1, 'برتقالي', [2, 1.25, .9], [.1, 0, 0], 4.8, '#ffc08e', .5), lamp(2, 'أزرق', [-2.1, 1.7, 1.1], [0, 0, 0], 2.6, '#5cbce0', 1.1)], 4, 4, 100, { color: '#ffd1a6', ground: '#4d7080' }),
-  S('lfwatch', 'ساعة فاخرة', forge(LUXURY, [8, 6, 2.5, 2], ['#e4eaff', '#a9c4ff', '#d9e2ff', '#ffd6ae'], 3.2), 9, 7, 100, { color: '#cdd8f5', ground: '#6f7894' }),
-  S('lfad', 'إعلان تجاري أنيق', forge(CLEAN, [15, 6, 2, 2], ['#fff8f1', '#eef2ff', '#ffffff', '#fdf0ff'], 3.4), 15, 11, 100, { color: '#fff6ee', ground: '#d9cabb' }),
-  S('lfsun', 'شمس الساعة الذهبية', forge(SUN, [19, 3.5, 6, 1.5], ['#ffc58f', '#cbd6ff', '#ffb58a', '#ffd9b5'], 2.6), 9, 8, 100, { color: '#ffd9c0', ground: '#b88566' })];
+  S('lfwatch', 'ليل حالم', forge(LUXURY, [8, 6, 2.5, 2], ['#e4eaff', '#a9c4ff', '#d9e2ff', '#ffd6ae'], 3.2), 9, 7, 100, { color: '#cdd8f5', ground: '#6f7894' }),
+  S('lfad', 'صباح حالم', forge(CLEAN, [15, 6, 2, 2], ['#fff8f1', '#eef2ff', '#ffffff', '#fdf0ff'], 3.4), 15, 11, 100, { color: '#fff6ee', ground: '#d9cabb' }),
+  S('lfsun', 'غروب حالم', forge(SUN, [19, 3.5, 6, 1.5], ['#ffc58f', '#cbd6ff', '#ffb58a', '#ffd9b5'], 2.6), 9, 8, 100, { color: '#ffd9c0', ground: '#b88566' })];
 
 // اللي انحفظ من قبل ونُشر، بأرقامه نفسها
 const key = p => ({ id: 1, name: 'ضوء الظل الطويل', on: 1, color: '#fff5e6', pos: [-3.2, 1.15, 1.6], shadow: 1, where: 'all', full: 1, type: 'spot', power: p, aim: [-1.0712, .385, .5356], angle: 39, soft: 100, panel: 1, src: 1.65, blur: 30 }), fill = p => ({ id: 2, name: 'ضوء التعبئة', on: 1, color: '#e5efff', pos: [2.8, 2.2, 1.8], shadow: 0, where: 'all', full: 1, type: 'spot', power: p, aim: [1.0456, .8215, .6722], angle: 80, soft: 100, panel: 1, src: 2.8, blur: 16.2 }), right = p => ({ id: 3, name: 'لمبة اليمين', on: 1, color: '#ffe9cf', pos: [2.4, 1.5, 1.5], shadow: 0, where: 'all', type: 'spot', power: p, aim: [.5, .1, 0], angle: 45, soft: 100, panel: 1, blur: 8, key: 'right' });
