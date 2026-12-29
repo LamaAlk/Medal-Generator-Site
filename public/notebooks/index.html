@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1d130c;color:#f6ead6;
 button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 @media(max-width:560px){#giz svg{width:106px;height:106px}}
 #wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
-#where{align-items:center;gap:0;height:64px;padding:0;border-radius:0;background:none}#acts{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px;background:#1d130cb3}#acts button{flex:none;width:48px;height:48px;border-radius:50%}
+#where{align-items:center;gap:0;height:64px;padding:0;border-radius:0;background:none}#acts{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px;background:#1d130cb3}#acts button{flex:none;width:48px;height:48px;border-radius:50%}#acts #bk-tilt[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 #stats{position:fixed;inset:auto 0 0;z-index:8;height:12px;display:flex;justify-content:center;gap:14px;overflow:hidden;background:#6a6865f2;color:#fff;font:6px/12px Tahoma,"IBM Plex Sans Arabic",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}@media(max-width:480px){#stats{gap:7px}}
 #busy{position:fixed;left:50%;bottom:96px;z-index:9;transform:translateX(-50%);padding:10px 20px;border-radius:22px;background:#1d130cf2;font-size:15px;pointer-events:none}#busy[hidden]{display:none}.busy #where{pointer-events:none}.busy #acts button{opacity:.45}
 @media(max-width:680px){#where{bottom:172px}.studio #where{bottom:calc(var(--vb) + 8px)}#busy{bottom:250px}}
@@ -79,16 +79,16 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=14';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=15';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=32';
+import {makeMaker,loadMine} from './lama_make.js?v=33';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=3';
-import {loadDecor,makeLamp} from './lama_decor.js?v=4';
+import {loadDecor,makeLamp} from './lama_decor.js?v=5';
 import {makeScreen} from './lama_screen.js?v=10';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -173,8 +173,20 @@ let skinOn=false, skinSeen=0; const sight=new THREE.Frustum(), PV=new THREE.Matr
 function boardSkin(){ const now=performance.now(); sight.setFromProjectionMatrix(PV.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));
   if(boardMesh.some(o=>o.material===BM.pressed&&o.visible&&sight.intersectsBox(BX.setFromObject(o)))){ skinSeen=now; if(skinOn)return; skinOn=true;
     Promise.all([bc,bn].map(async t=>{const r=await fetch(t.userData.src);if(!r.ok)throw new Error('ما تحمّلت الصورة '+t.userData.src);return createImageBitmap(await r.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})}))
-      .then(L=>{[bc,bn].forEach((t,i)=>{swap(t,L[i]);R.initTexture(t)});sigS=''}).catch(e=>{console.warn(e);setTimeout(()=>{skinOn=false},3000)}); }
+      .then(L=>{[bc,bn].forEach((t,i)=>{swap(t,L[i]);upload.push(t)})}).catch(e=>{console.warn(e);setTimeout(()=>{skinOn=false},3000)}); }
   else if(skinOn&&now-skinSeen>15000&&bc.image!==bc.userData.blank&&bn.image!==bn.userData.blank){ skinOn=false; for(const t of [bc,bn]){const old=t.image;swap(t,t.userData.blank);old.close?.()} sigS='' } }
+// خامات الغرفة الكبيرة (مو خامات الدفاتر): إذا غابت كل مجسماتها عن الكاميرا ١٥ ثانية تتفرّغ نسخة كرت الشاشة بس.
+// الصورة نفسها وإعداداتها تبقى، وترجع وحدة كل إطار قبل ما تدخل المنظور (نطاق أوسع من الكاميرا)
+const WIDE=new THREE.PerspectiveCamera(), upload=[], lost=new Map(), freed=new Set(); let swept=0;
+function residency(){ const t=upload.shift(); if(t?.image){ R.initTexture(t); if(!upload.length)sigS='' }
+  const now=performance.now(); if(now-swept<250)return; swept=now;
+  WIDE.copy(C); WIDE.fov=Math.min(120,C.fov*1.6); WIDE.updateProjectionMatrix(); sight.setFromProjectionMatrix(PV.multiplyMatrices(WIDE.projectionMatrix,C.matrixWorldInverse));
+  const mine=new Set(books.map(b=>b.group)), seen=new Map();
+  const walk=o=>{ if(!o.visible||mine.has(o))return; if(o.isMesh)for(const m of [o.material].flat()){ if(!m)continue; for(const k of ['map','normalMap','roughnessMap']){ const x=m[k], i=x?.image; if(!i||x===bc||x===bn||i.width*i.height*16/3<8388608)continue;      // أقل من ٨ ميقا ما تستاهل
+          seen.set(x, seen.get(x)||m.alphaTest>0||m.alphaToCoverage||o.frustumCulled===false||sight.intersectsBox(BX.setFromObject(o))) } } o.children.forEach(walk) };
+  walk(S);
+  for(const [x,near] of seen){ if(near){ lost.delete(x); if(freed.delete(x))upload.push(x) }
+    else if(!lost.has(x))lost.set(x,now); else if(now-lost.get(x)>15000&&R.properties.get(x).__webglTexture){ x.dispose(); freed.add(x) } } }
 const [bc,bn,wc,wn,parts]=await Promise.all([soon('board/pressed_c.webp',[208,178,137]),soon('board/pressed_n.webp',[128,128,255],{c:0}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
 for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
@@ -338,6 +350,18 @@ const editB=document.createElement('button'); editB.id='bk-edit'; editB.title='�
 const busy=document.createElement('div'); busy.id='busy'; busy.hidden=true; busy.setAttribute('role','status'); document.body.append(busy); let going=false;
 async function goEdit(q,fresh){ if(going)return; going=true; rack.peek(false); busy.textContent=fresh?'أجهّز دفترك الجديد…':'أفتح صفحة التحرير…'; busy.hidden=false; document.body.classList.add('busy'); await new Promise(r=>setTimeout(r,60)); try{ const b=typeof q==='function'?await q():q; await openFull(b,false,fresh) }catch(e){ console.warn(e); busy.textContent='ما انفتحت صفحة التحرير، جربي مرة ثانية'; setTimeout(ready,2600); return } setTimeout(ready,6000) }
 const ready=()=>{ going=false; busy.hidden=true; document.body.classList.remove('busy') };
+// ---------- وضع التفاعل: ميلان الآيباد من 45° لين 90° يقود المشهد من الطاولة للسبورة (كل درجة = درجتين) ----------
+let tiltA=null, tiltAt=null, tiltOn=false, tiltWait=0, noteT=0;
+const tiltB=document.createElement('button'); tiltB.id='bk-tilt'; tiltB.title='وضع التفاعل'; tiltB.setAttribute('aria-label','وضع التفاعل: المشهد يتبع ميلان الآيباد'); tiltB.setAttribute('aria-pressed','false'); tiltB.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5l9 3.2-4.6 12.6-9-3.3zM3 9.5A10 10 0 0 1 6 4M3 4.2l3-.4.5 3"/></svg>';
+if(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)>=700&&window.DeviceOrientationEvent)$('acts').append(tiltB);
+const note=t=>{ busy.textContent=t; busy.hidden=false; clearTimeout(noteT); noteT=setTimeout(()=>{if(!going)busy.hidden=true},2600) };
+const onTilt=e=>{ if(e.beta===null||e.gamma===null)return; const D=Math.PI/180; tiltA=Math.acos(cl(Math.cos(e.beta*D)*Math.cos(e.gamma*D),-1,1))/D };      // زاوية الشاشة عن وضع النوم، بالطول وبالعرض
+function setTilt(on){ tiltOn=on; tiltA=tiltAt=null; clearTimeout(tiltWait); tiltB.setAttribute('aria-pressed',on); window[on?'addEventListener':'removeEventListener']('deviceorientation',onTilt); if(on)tiltWait=setTimeout(()=>{ if(tiltA===null){ setTilt(false); note('الجهاز ما يعطي قراءة الميلان') } },2000) }
+tiltB.addEventListener('click',async()=>{ if(tiltOn)return setTilt(false); try{ if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return note('ما انعطى إذن الحركة') }catch(e){ console.warn(e); return note('ما انعطى إذن الحركة') } setTilt(true); note('ارفعي الآيباد للسبورة، ونزّليه للدفاتر') });
+function tiltStep(){ if(!tiltOn||tiltA===null||act||ptr.size||going||studio.on||document.body.classList.contains('making'))return;
+  const s=cl((tiltA-45)/45); if(tiltAt!==null&&(Math.abs(s-tiltAt)<.02&&!((s===0||s===1)&&s!==tiltAt)))return; tiltAt=s;      // رجّة اليد ما تحرّك شي
+  focus=null; level=0; paged=false; spin(null); toRail(); const wall=s>.5;
+  if(wall!==wallOn()){ if(wall){ rail.x=want.x; want.x=BOARD.x } else want.x=rail.x??PANEL[panel] } rail.g=s }
 editB.onclick=()=>{ if(wallOn())return goEdit(null); const L=books.filter(b=>!b.dead&&!rack.has(b.i)&&b.group.visible), b=L.find(b=>b.want)??L.find(b=>b===focus)??(L.length===1?L[0]:null); b?goEdit(b):rack.peek($('rk-pop').hidden,'pick') };
 // ---------- رف الدفاتر: خارج المشهد ----------
 function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('table')}} desk?.away(b); b.want=0; b.open=0; b.hold=null; b.carry=0; b.hop=0; b.pose(0); b.tick(0); b.pos.copy(b.home); if(last===b)last=null; if(shown===b)shown=null }
@@ -392,8 +416,9 @@ const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
 function step(dt){ mini.tick(); beyond.visible=!studio.on; document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
+  tiltStep();
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
-  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
+  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); residency(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
   for(const b of books){ if(!b.group.visible)continue; const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);

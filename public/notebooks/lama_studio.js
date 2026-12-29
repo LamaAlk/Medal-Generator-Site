@@ -76,7 +76,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
     }
   }
   let beat = 0, stageS = ''; function tick() { if (on && tab === 'els' && beat % 20 === 10 && !document.querySelector('#st-body:active') && onStage().join('|') !== stageS) panel(); // كشاف الطاولة يهدأ عند الحائط وكشاف الحائط يشتغل هناك
-    if (++beat % 24 === 0) for (const k in els) if (els[k].live && state.el[k] && els[k].mats.size) { const n = els[k].meshes.length; syncEl(k); if (els[k].meshes.length !== n) rev++; } const f = clamp(cam.y / wallY), M = state.master / 100; for (const d of state.lights) { const l = live.get(d.id)?.l; if (!l) continue; const p = d.on ? M * d.power * (d.where === 'table' ? 1 - .62 * f : d.where === 'wall' ? f : 1) : 0; l.intensity = p; l.visible = d.on > 0; }
+    if (++beat % 24 === 0) for (const k in els) if (els[k].live && state.el[k] && els[k].mats.size) { const n = els[k].meshes.length; syncEl(k); if (els[k].meshes.length !== n) rev++; } const f = clamp(cam.y / wallY), M = state.master / 100; for (const d of state.lights) { const l = live.get(d.id)?.l; if (!l) continue; const p = d.on ? M * d.power * (d.where === 'table' ? 1 - .62 * f : d.where === 'wall' ? f : 1) : 0; l.intensity = p; l.visible = d.on > 0; if (!l.visible && l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }
   }
   // ---------- السماء ----------
   const sky = new Sky(), skyScene = new THREE.Scene(), sun = new THREE.Vector3(), pm = new THREE.PMREMGenerator(R); sky.scale.setScalar(5.5); sky.visible = false; S.add(sky); Object.assign(sky.material.uniforms, SHARED);

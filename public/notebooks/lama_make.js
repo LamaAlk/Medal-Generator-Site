@@ -1,7 +1,7 @@
 // مخصّص الدفتر: يركّب دفتر جديد من قطع لمى الموجودة (قالب، جلد، حزام وزينته، مشبك، ميدالية، ورق، صور) ويحفظه على الجهاز
 import * as THREE from 'three';
 import { pens, pen, chain } from './lama_pens.js?v=2';
-import { join } from './lama_studio.js?v=14';
+import { join } from './lama_studio.js?v=15';
 import { makeClips } from './lama_clips.js?v=2';
 import { Notebook } from './lama_books.js?v=13';
 import { holed } from './lama_flat.js?v=3';
@@ -214,14 +214,14 @@ export function makeMaker(o) {
     const stub = { rec, tx: new Map(), page: 2, flips: [] }; const mt = matsOf(stub), q = specOf(rec.cfg, null); mt.show = null; const b = new Notebook(q.M, q.spec, mt); Object.assign(b, { rec, id: rec.id, tx: stub.tx, pm: stub.pm, mt, own: {}, page: 2, num0: 3, flapped: !!rec.cfg.flap }); b.show = show; b.paper(); tag(b);
     const n = books.length, used = new Set(books.filter(x => x.rec && !x.dead).map(x => x.slot)), slot = [0, 1, 2].find(i => !used.has(i)) ?? 0; b.slot = slot; b.i = n; b.home = V(HOMES[slot][0], 0, HOMES[slot][1]); b.pos = b.home.clone(); b.to = b.home.clone(); b.group.position.copy(b.home); b.open = 0; b.want = 0; b.hold = null; b.carry = 0; S.add(b.group); books.push(b); NAMES[n] = rec.name; b.thumb = rec.thumb ? URL.createObjectURL(rec.thumb) : 'books/start_4.png'; if (rec.cfg.cover) pic(b, rec.cfg.cover); return b;
   }
-  function refresh(b) { const mt = matsOf(b), q = specOf(b.rec.cfg, coverMat(b)); b.flapped = !!b.rec.cfg.flap; b.mt = mt; b.rebuild(q.M, q.spec, mt); if (b.kitM) wearing(b); if (b.skinM) b.setShell(b.skinM, COVER, b.beltO); if (b.chOut) { b.chK = null; b.charmG = null; hang(b); } tag(b); show(b); o.wake(b); rev++; }
+  function refresh(b) { const mt = matsOf(b), q = specOf(b.rec.cfg, coverMat(b)); b.flapped = !!b.rec.cfg.flap; b.mt = mt; b.rebuild(q.M, q.spec, mt); if (b.kitM) wearing(b); if (b.skinM) b.setShell(b.skinM, COVER, b.beltO); if (b.chOut) { b.chK = null; hang(b); } tag(b); show(b); o.wake(b); rev++; }
   const save = async b => { b.rec.at ??= Date.now(); try { await req('readwrite', s => s.put({ ...b.rec, cfg: JSON.parse(JSON.stringify(b.rec.cfg)) })); } catch (e) { console.warn('ما انحفظ', e); say('ما قدرت أحفظ على هذا الجهاز'); } };
 
   // ---------- صورة الدفتر بخلفية شفافة ----------
   function snap(b, box = [.0995, -.0065, .2, .25], H = 900, only) {
     const [x, z, w, h] = box, W = Math.round(H * w / h), hid = [], g = b.group.position, cam = new THREE.PerspectiveCamera(2 * Math.atan(h / 2 / 1.7) * 180 / Math.PI, w / h, .1, 6), bg = S.background, hemi = o.hemi, envI = S.environmentIntensity, dim = o.shared.lamp?.mute(true), old = [hemi.intensity, hemi.color.clone(), hemi.groundColor.clone()], pr = R.getPixelRatio(), y = g.y; g.y = 0;
     for (const q of S.children) if (q !== b.group && q.visible && !q.isLight) { let l = false; q.traverse(k => l ||= k.isLight); if (!l) { q.visible = false; hid.push(q); } } if (only) for (const m of b.made) if (m.visible && !only(m)) { m.visible = false; hid.push(m); }
-    cam.position.set(g.x + x, 1.72, g.z + z); cam.up.set(0, 0, -1); cam.lookAt(g.x + x, 0, g.z + z); cam.updateMatrixWorld(); b.group.updateMatrixWorld(true); S.background = null; R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(W, H, false); R.setViewport(0, 0, W, H); S.environmentIntensity = Math.max(envI, .7); hemi.intensity = 2.6; hemi.color.set(0xffffff); hemi.groundColor.set(0xbfb0a0); R.shadowMap.autoUpdate = true; R.shadowMap.needsUpdate = true; R.render(S, cam);
+    cam.position.set(g.x + x, 1.72, g.z + z); cam.up.set(0, 0, -1); cam.lookAt(g.x + x, 0, g.z + z); cam.updateMatrixWorld(); b.group.updateMatrixWorld(true); S.background = null; R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(W, H, false); R.setViewport(0, 0, W, H); S.environmentIntensity = Math.max(envI, .7); hemi.intensity = 2.6; hemi.color.set(0xffffff); hemi.groundColor.set(0xbfb0a0); R.shadowMap.needsUpdate = true; R.render(S, cam);
     const cn = canvas(W, H); cn.getContext('2d').drawImage(R.domElement, 0, 0); o.shared.lamp?.mute(false); S.environmentIntensity = envI; hemi.intensity = old[0]; hemi.color.copy(old[1]); hemi.groundColor.copy(old[2]); S.background = bg; for (const q of hid) q.visible = true; g.y = y; R.setPixelRatio(pr); o.refit(); rev++; return cn;
   }
   // صورة الدفتر مفتوح من فوق بنفس إضاءة الغرفة وطاولتها: خلفية «مسطور فل فيو». kind: ‏'table' للطاولة لحالها
