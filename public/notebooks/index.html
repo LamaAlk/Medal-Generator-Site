@@ -188,7 +188,7 @@ function residency(){ const t=upload.shift(); if(t?.image){ R.initTexture(t); if
   walk(S);
   for(const [x,near] of seen){ if(near){ lost.delete(x); if(freed.delete(x))upload.push(x) }
     else if(!lost.has(x))lost.set(x,now); else if(now-lost.get(x)>15000&&R.properties.get(x).__webglTexture){ x.dispose(); freed.add(x) } } }
-const [bc,bn,wc,wn,parts]=await Promise.all([soon('board/pressed_c.webp',[208,178,137]),soon('board/pressed_n.webp',[128,128,255],{c:0}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
+const [bc,bn,wc,wn,parts]=await Promise.all([soon('board/soft_c.webp',[208,178,137]),soon('board/soft_n.webp',[128,128,255],{c:0}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
 for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
 // ---------- الكاميرا: نقطة نظر + دوران حول Y + ميلان حول X + بُعد ----------
