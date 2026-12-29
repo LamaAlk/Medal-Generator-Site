@@ -49,7 +49,7 @@ export function join(k, m) { const g = group(k); Object.assign(m.userData, g.u);
 
 export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wallY, MID, PX = MID, books = [], names: titles = [], onPlace, wall, wallSize = [8, 3] }) {
   const $ = i => document.getElementById(i), state = structuredClone(DEF);
-  const old = el => { if (!el) return el; const { decor, ...q } = el; if (decor) for (const k of ['typewriter', 'phone', 'lamp']) q[k] ??= { ...decor }; if (q.book0) q.kit ??= { ...q.book0 }; return q; };      // أسماء العناصر قبل ما تنفصل
+  const old = el => { if (!el) return el; const { decor, ...q } = el; if (decor) for (const k of ['phone', 'lamp']) q[k] ??= { ...decor }; if (q.book0) q.kit ??= { ...q.book0 }; return q; };      // أسماء العناصر قبل ما تنفصل
   const merge = o => { if (!o) return; if (o.el) o.el = old(o.el); if (o.lights) state.lights = o.lights; Object.assign(state.sky, o.sky); for (const k of ['ambient', 'exposure', 'master', 'el', 'lut', 'bounce', 'place', 'stamp', 'wall']) if (o[k] !== undefined) state[k] = o[k]; };
   try { merge(await fetch('studio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)); } catch {}
   const published = structuredClone(state), clean = o => { const { place, lut, stamp, bounce, ...q } = o; if (q.sky) { q.sky = { ...q.sky }; delete q.sky.src; } return q; };
@@ -103,7 +103,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
   // العناصر الظاهرة في المشهد الحين بس: اللي بالرف أو منشال ما يطلع بالقائمة. والجلد يتسمى باسم الدفتر اللي لابسه
   function onStage() { const has = new Set(), wear = new Map(), of = new Map(); for (const k in els) for (const m of els[k].mats) of.set(m, k); S.traverseVisible(o => { if (!o.isMesh || !o.geometry?.attributes.position?.count) return; for (const m of [].concat(o.material)) { const k = of.get(m); if (k) has.add(k); } });
     for (const b of books) if (b.group.visible && !b.dead) b.group.traverseVisible(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const k = of.get(m); if (k === 'kit' || /^book\d/.test(k ?? '')) (wear.get(k) ?? wear.set(k, new Set()).get(k)).add(titles[b.i]); } });
-    const first = k => /^(book|kit)/.test(k) ? 0 : /^(medal|charms|clips|gold|strap|rope|pages|lining|papers)/.test(k) ? 1 : ['ipad', 'typewriter', 'phone', 'lamp', 'table'].includes(k) ? 2 : 3; return Object.keys(els).filter(k => has.has(k)).sort((a, b) => first(a) - first(b)).map(k => [k, wear.has(k) ? 'جلد ' + [...wear.get(k)].join(' و') : els[k].name]); }
+    const first = k => /^(book|kit)/.test(k) ? 0 : /^(medal|charms|clips|gold|strap|rope|pages|lining|papers)/.test(k) ? 1 : ['ipad', 'phone', 'lamp', 'table'].includes(k) ? 2 : 3; return Object.keys(els).filter(k => has.has(k)).sort((a, b) => first(a) - first(b)).map(k => [k, wear.has(k) ? 'جلد ' + [...wear.get(k)].join(' و') : els[k].name]); }
   // يرجع العنصر لأصله تماماً
   function plainEl(k) { delete state.el[k]; syncEl(k); for (const o of els[k].meshes) { o.castShadow = o.userData.cast1 ?? o.userData.cast0; o.receiveShadow = o.userData.recv0 ?? true; } }
   S.traverse(o => { if (!o.isMesh) return; const ms = [].concat(o.material); for (const k in els) if (ms.some(m => els[k].mats.has(m))) { els[k].meshes.push(o); o.userData.cast1 ??= o.castShadow; o.userData.recv0 ??= o.receiveShadow; o.userData.cast0 ??= o.castShadow || k.startsWith('board'); } });

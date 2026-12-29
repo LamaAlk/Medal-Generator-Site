@@ -80,16 +80,16 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=18';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=19';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=36';
+import {makeMaker,loadMine} from './lama_make.js?v=37';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
-import {makeMap} from './lama_map.js?v=3';
-import {loadDecor,makeLamp} from './lama_decor.js?v=5';
+import {makeMap} from './lama_map.js?v=4';
+import {loadDecor,makeLamp} from './lama_decor.js?v=6';
 import {makeScreen} from './lama_screen.js?v=10';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -389,7 +389,7 @@ const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}),
 const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i],b.mt.leather)])), ...Object.fromEntries([['falcon','الصقر'],['knight','الفارس'],['horse','الخيل'],['palm','النخلة'],['swords','السيفين']].map(([k,n])=>['medal_'+k,mk('ميدالية '+n,own('medal:'+k),own('side:'+k),own('edge:'+k))])),
   pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
-const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.19,.0005,.145); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['typewriter','الآلة الكاتبة'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
+const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.19,.0005,.145); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
 for(const k in els)if(!els[k].mats.size)delete els[k];
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,

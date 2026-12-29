@@ -1,10 +1,10 @@
-// زينة المكتب: آلة كاتبة وهاتف وأباجورة. ملفات لمى الأصلية كما هي، والأباجورة تشتغل بلمسة وقوتها بضغطة مطوّلة
+// زينة المكتب: هاتف وأباجورة. ملفات لمى الأصلية كما هي، والأباجورة تشتغل بلمسة وقوتها بضغطة مطوّلة
 import * as THREE from 'three';
 import { loadGLB, gloss } from './lama_glb.js?v=2';
 
 const KEY = 'lama-lamp', FULL = 1.35, WARM = 0xffbf82;
 //            الملف          x      z      دوران
-const SPOTS = [['typewriter', -.262, -.14, .1], ['phone', .5, .04, -.24], ['lamp', .425, -.185, -.42]];
+const SPOTS = [['phone', .5, .04, -.24], ['lamp', .425, -.185, -.42]];
 const CSS = `#lamp{position:fixed;z-index:6;width:236px;padding:12px 18px 14px;border-radius:26px;background:#1d130cf2;color:#f6ead6;direction:rtl;transform:translate(-50%,-100%);animation:lampin .22s cubic-bezier(.22,1,.36,1);touch-action:none}#lamp[hidden]{display:none}@keyframes lampin{from{opacity:0;translate:0 10px}}
 #lamp b{display:flex;justify-content:space-between;align-items:baseline;font-weight:400;font-size:15px}#lamp output{font:600 28px/36px "IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums;color:#ffb668}#lamp output small{font-size:14px;font-weight:400;color:#cdb898}
 #lamp input{appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;direction:rtl}#lamp input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to left,#ffb668 var(--p),#f6ead62e var(--p))}#lamp input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff3dc;box-shadow:0 0 14px #ffb668aa}#lamp input::-moz-range-track{height:6px;border-radius:3px;background:#f6ead62e}#lamp input::-moz-range-progress{height:6px;border-radius:3px;background:#ffb668}#lamp input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff3dc}
