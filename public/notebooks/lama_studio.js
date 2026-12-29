@@ -2,7 +2,7 @@
 // الإعدادات كلها في كائن واحد: state. يُقرأ من studio.json ثم من الحفظ المحلي في جهازك.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { RESPONSE, STUDIOS, PAST } from './lama_lights.js?v=3';
+import { RESPONSE, STUDIOS, PAST } from './lama_lights.js?v=4';
 
 const KEY = 'lama-notebooks-studio', MINE = KEY + '-v4', RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const REACT = { on: 0, a: 15, b: 105, lo: 4, hi: 100, gloss: 100, cast: 1, recv: 1 };
