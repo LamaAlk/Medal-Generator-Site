@@ -25,13 +25,10 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #where{align-items:center;gap:0;height:64px;padding:0;border-radius:0;background:none}#acts{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:64px;padding:0 10px;border-radius:32px;background:#1d130cb3}#acts button{flex:none;width:48px;height:48px;border-radius:50%}#acts #bk-tilt[aria-pressed=true]{background:#f6ead6;color:#2a1a10}
 #stats{position:fixed;inset:auto 0 0;z-index:8;height:12px;display:flex;justify-content:center;gap:14px;overflow:hidden;background:#6a6865f2;color:#fff;font:6px/12px Tahoma,"IBM Plex Sans Arabic",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}@media(max-width:480px){#stats{gap:7px}}
 #busy{position:fixed;left:50%;bottom:96px;z-index:9;transform:translateX(-50%);padding:10px 20px;border-radius:22px;background:#1d130cf2;font-size:15px;pointer-events:none}#busy[hidden]{display:none}.busy #where{pointer-events:none}.busy #acts button{opacity:.45}
-@media(max-width:680px){#where{bottom:172px}.studio #where{bottom:calc(var(--vb) + 8px)}#busy{bottom:250px}}
+@media(max-width:680px){#where{bottom:172px}#busy{bottom:250px}}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
-#live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}.studio #live{display:none}#studio,#over,.heat{display:none}#over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font-family:inherit;direction:ltr}
-.studio #mk-new{display:none}.studio #studio{display:flex}.studio #over{display:block}.studio .heat{display:block}.studio #open-studio,.studio #pad,.studio #map,.studio #read,.studio #where button:not([id]){display:none}.studio #shelf{display:none}
-.studio #giz{top:calc(var(--vy) + 8px);left:calc(var(--vx) + 8px)}.studio #giz svg{width:92px;height:92px}.studio #where{left:calc(var(--vx) + var(--vw)/2);bottom:calc(var(--vb) + 8px);transform:translateX(-50%)}
-.heat{position:fixed;min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#1d130cb8;color:inherit;font:inherit;font-size:14px;cursor:pointer}.heat.on{background:#f6ead6;color:#2a1a10}
+#live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}#studio{display:none}#studio.open{display:flex;inset:0}#studio.open.drawer{left:auto;width:min(440px,92vw);z-index:20}#studio.drawer .react{grid-template-columns:1fr}#studio.drawer .grid{grid-template-columns:minmax(0,1fr)!important}
 #studio{position:fixed;flex-direction:column;gap:10px;padding:12px 16px;background:#241910;font-size:14px;overflow:hidden}
 #studio button{font:inherit;color:inherit;border:0;background:#3a2a1d;min-height:38px;padding:0 13px;border-radius:19px;cursor:pointer;white-space:nowrap}#studio button:hover{background:#4c3828}#studio button.on{background:#f6ead6;color:#2a1a10}
 #studio header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#studio nav{display:flex;border-radius:19px;background:#3a2a1d}#studio nav button{background:none}#studio nav button:hover{background:#4c3828}#studio nav button.on{background:#f6ead6}#studio header i{flex:1}#st-save.on{background:#8fd18a!important;color:#10240f!important}
@@ -56,7 +53,6 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #mini output{position:absolute;left:46px;width:var(--w);bottom:100%;text-align:center;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 #mini div{position:relative;width:40px;height:64px;padding:3px 0;display:flex;flex-direction:column;background:linear-gradient(90deg,#120b07eb 21px,#1d130cd9 21px);border-radius:0 32px 32px 0}#where #mini button{flex:1;width:40px;height:auto;min-height:0;padding:0 19px 0 0;border:0;border-radius:0;background:none;color:#ffffff85;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}#where #mini button:hover{color:#ffd9ab}#where #mini button[aria-pressed=true]{color:#fff;background:none}#mini button:focus-visible{outline-offset:-2px}
 #where #mini button svg{width:12px;height:9px;margin:0;stroke-width:4}#mini i{width:6px;height:6px;border-radius:50%;background:currentColor}
-.studio #acts{display:none}.studio #mini{margin-left:0;padding-left:0}.studio #mini::before{-webkit-mask:none;mask:none}.studio #mini output{left:0}
 @media(max-width:900px){#mini{--w:150px}}@media(max-width:680px){#acts{gap:0;padding:0 6px}#mini{--w:calc(100vw - 292px);padding-left:40px}#mini output{left:40px}}
 #hold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style></head><body>
@@ -68,7 +64,6 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <div id="where" role="group" aria-label="الشريط"><div id="acts"></div>
 </div>
 <button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="open-studio">استديو الإضاءة</button>
-<svg id="over"></svg><button id="heat-top" class="heat">توزيع الإضاءة</button><button id="heat-front" class="heat">توزيع الإضاءة</button>
 <section id="studio" aria-label="إعدادات الإضاءة"><header><nav role="tablist"><button id="t-lights" role="tab">الإضاءة</button><button id="t-sky" role="tab">السماء</button><button id="t-els" role="tab">العناصر</button><button id="t-saved" role="tab">المحفوظة</button><button id="t-ready" role="tab">الجاهزة</button></nav><i></i><button id="st-undo" hidden>تراجع</button><button id="st-pub" hidden>رجوع للمنشور</button><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
 <div id="pad" role="group" aria-label="تحريك الكاميرا">
 <i></i><button data-k="fwd" aria-label="قدّام"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><i></i>
@@ -80,11 +75,11 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=19';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=20';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=37';
+import {makeMaker,loadMine} from './lama_make.js?v=38';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
@@ -408,7 +403,7 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
-const fit=()=>{ R.setSize(innerWidth,innerHeight,false);if(studio.on)studio.layout();else Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
+const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
