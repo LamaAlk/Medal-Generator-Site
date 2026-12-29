@@ -2,7 +2,7 @@
 // الإعدادات كلها في كائن واحد: state. يُقرأ من studio.json ثم من الحفظ المحلي في جهازك.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { RESPONSE, STUDIOS, PAST } from './lama_lights.js?v=2';
+import { RESPONSE, STUDIOS, PAST } from './lama_lights.js?v=3';
 
 const KEY = 'lama-notebooks-studio', MINE = KEY + '-v4', RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const REACT = { on: 0, a: 15, b: 105, lo: 4, hi: 100, gloss: 100, cast: 1, recv: 1 };
@@ -211,7 +211,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
       for (const b of B.querySelectorAll('[data-s]')) b.onclick = () => { const q = L.find(q => q.id === b.dataset.s); take(q.id, q.s, !q.past); };
       for (const b of B.querySelectorAll('[data-d]')) b.onclick = () => { const q = L.find(q => q.id === b.dataset.d); trash = q; if (q.past) { gone.add(q.id); try { localStorage.setItem(GONE, JSON.stringify([...gone])); } catch {} } else { saves = saves.filter(o => o !== q); db('readwrite', o => o.delete(q.id)).catch(() => {}); } panel(); };
       for (const b of B.querySelectorAll('[data-n]')) { const q = saves.find(q => q.id === b.dataset.n); if (!q) continue; b.onchange = () => { q.name = b.value.trim() || q.name; b.value = q.name; db('readwrite', o => o.put(q)).catch(() => {}); }; b.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') b.blur(); }; } }
-    if (tab === 'ready') { const now = sigOf(pure()); B.innerHTML = `<div class="tiles ten">${STUDIOS.map(q => `<div class="tile ${chosen === q.id || !chosen && sigOf({ ...q.s, el: state.el }) === now ? 'on' : ''}"><button data-s="${q.id}"><img src="studios/${q.id}.png" alt=""><span>${q.name}</span></button></div>`).join('')}</div>`;
+    if (tab === 'ready') { const now = sigOf(pure()); B.innerHTML = `<div class="tiles ten many">${STUDIOS.map(q => `<div class="tile ${chosen === q.id || !chosen && sigOf({ ...q.s, el: state.el }) === now ? 'on' : ''}"><button data-s="${q.id}"><img src="studios/${q.id}.png" alt=""><span>${q.name}</span></button></div>`).join('')}</div>`;
       for (const b of B.querySelectorAll('[data-s]')) b.onclick = () => { const q = STUDIOS.find(q => q.id === b.dataset.s); take(q.id, q.s, false); }; }
     if (tab === 'els') { const stage = onStage(), names = stage.map(q => q[0]), every = Object.keys(els).filter(k => els[k].mats.size); stageS = stage.join('|'); if (elSel !== '*' && !names.includes(elSel)) elSel = '*'; const k = elSel, many = k === '*' ? every : [k], one = k === '*' ? names[0] : k, conf = () => ({ ...REACT, ...state.el[one] }), put = c => { for (const q of many) { state.el[q] = { ...c }; syncEl(q); } }, c = conf(), top0 = B.querySelector('.els ul')?.scrollTop ?? 0, now = JSON.stringify(c), same = many.every(q => JSON.stringify({ ...REACT, ...state.el[q] }) === now);
       const set = (n, v) => { put({ ...conf(), [n]: v }); mark(); draw(); };
