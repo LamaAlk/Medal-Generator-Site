@@ -166,7 +166,16 @@ const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blo
 const legs=std({color:0xb98d60,roughness:.75}), block=(w,hh,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),legs);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o)};
 block(LEN,.03,.6,MID,M.table-.0155,0); for(const x of [-(LEN/2-.04),LEN/2-.04])for(const z of [-.26,.26])block(.05,.87,.05,MID+x,M.table-.465,z);
 const boardMesh=[];
-const [bc,bn,wc,wn,parts]=await Promise.all([tex('board/pressed_c.png',{wrap:1}),tex('board/pressed_n.png',{c:0,wrap:1}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
+// خامة خشب السبورة كبيرة: ما تنزل لكرت الشاشة إلا والسبورة قدام الكاميرا، وتتحرر إذا غابت عنها ١٥ ثانية. مكانها لون الخشب نفسه
+const soon=(f,rgb,o={})=>{const blank=new ImageData(new Uint8ClampedArray([...rgb,255]),1,1), t=new THREE.Texture(blank); if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=ANI; t.flipY=false; t.needsUpdate=true; t.userData={src:f,blank}; return t};
+const swap=(t,img)=>{t.dispose();t.image=img;t.needsUpdate=true};
+let skinOn=false, skinSeen=0; const sight=new THREE.Frustum(), PV=new THREE.Matrix4(), BX=new THREE.Box3();
+function boardSkin(){ const now=performance.now(); sight.setFromProjectionMatrix(PV.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));
+  if(boardMesh.some(o=>o.material===BM.pressed&&o.visible&&sight.intersectsBox(BX.setFromObject(o)))){ skinSeen=now; if(skinOn)return; skinOn=true;
+    Promise.all([bc,bn].map(async t=>{const r=await fetch(t.userData.src);if(!r.ok)throw new Error('ما تحمّلت الصورة '+t.userData.src);return createImageBitmap(await r.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})}))
+      .then(L=>{[bc,bn].forEach((t,i)=>{swap(t,L[i]);R.initTexture(t)});sigS=''}).catch(e=>{console.warn(e);setTimeout(()=>{skinOn=false},3000)}); }
+  else if(skinOn&&now-skinSeen>15000&&bc.image!==bc.userData.blank&&bn.image!==bn.userData.blank){ skinOn=false; for(const t of [bc,bn]){const old=t.image;swap(t,t.userData.blank);old.close?.()} sigS='' } }
+const [bc,bn,wc,wn,parts]=await Promise.all([soon('board/pressed_c.webp',[208,178,137]),soon('board/pressed_n.webp',[128,128,255],{c:0}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
 for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
 // ---------- الكاميرا: نقطة نظر + دوران حول Y + ميلان حول X + بُعد ----------
@@ -384,7 +393,7 @@ function step(dt){ mini.tick(); beyond.visible=!studio.on; document.body.classLi
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
-  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
+  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); gizmos(); studio.tick(); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
   for(const b of books){ if(!b.group.visible)continue; const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);
@@ -406,7 +415,7 @@ R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.mi
 let strip=0, cool=0, touched=0; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; makeStats({S,books}); comeBack();
+rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
 window.lama={desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
