@@ -47,7 +47,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #studio .tile .del{position:absolute;top:4px;inset-inline-end:4px;width:32px;min-height:32px;padding:0;background:none;display:grid;place-items:center}.del svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 2px #000)}#studio .hint{color:#cdb898;font-size:13px}@media(prefers-reduced-motion:reduce){.tile img{transition:none}}
 #studio .ck{background:none;padding:0 6px;color:inherit}#studio .ck.on{background:none;color:inherit}.ck i{display:inline-block;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 50%,#f6ead6 7px,#55432f 7.5px);margin-inline-end:8px;vertical-align:-5px}.ck.on i{background:radial-gradient(circle at 24px 50%,#10283f 7px,#9cc9ff 7.5px)}
 .react{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(210px,1.4fr);gap:14px;align-items:center}.react .grid{grid-template-columns:1fr!important;gap:0!important}#curve{width:100%;max-height:170px;border-radius:12px;background:#170f09;touch-action:none;cursor:grab;direction:ltr}
-#st-body.lights .grid:not(#all){grid-template-columns:repeat(2,minmax(0,1fr))}.sl input[type=range]{min-width:0}@media(max-width:560px){#st-body.lights .grid:not(#all){grid-template-columns:minmax(0,1fr)}}
+#st-body.lights .grid:not(#all){grid-template-columns:repeat(2,minmax(0,1fr))}.sl input[type=range]{min-width:0;outline:none}.sl input[type=range]:focus-visible::-webkit-slider-thumb{background:#f6ead6}@media(max-width:560px){#st-body.lights .grid:not(#all){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1300px){#st-copy{display:none}#studio header button{padding:0 8px}.tile input{font-size:12px}}@media(max-width:1500px){#studio{font-size:13px}#studio button{min-height:34px;padding:0 10px}.looks canvas{width:32px;height:32px}.sl{grid-template-columns:74px 1fr 46px;min-height:29px}.side{gap:6px}}@media(max-width:1000px){.react{grid-template-columns:1fr}#curve{max-height:90px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))} .tiles.many{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(80px,calc((100% - 20px)/3))}}@media(max-width:560px){#open-studio{top:128px}}
 /* الخريطة امتداد للشريط بكامل ارتفاعه: يبدأ من ورا نصف دائرة الأزرار، وينتهي بطرف دائري فيه الزوايا */
 #mini{--w:206px;position:relative;flex:none;display:flex;align-items:center;direction:ltr;height:64px;margin-left:-32px;padding-left:46px;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -80,11 +80,11 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=15';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=16';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable} from './lama_table.js?v=3';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=33';
+import {makeMaker,loadMine} from './lama_make.js?v=34';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
