@@ -87,6 +87,7 @@ import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=4';
 import {loadDecor,makeLamp} from './lama_decor.js?v=6';
 import {makeScreen} from './lama_screen.js?v=10';
+import {makeProps} from './lama_props.js?v=1';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
@@ -401,6 +402,7 @@ const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:
 const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o),wall:plaster,wallSize:[LEN+6.4,3]});
+const props=makeProps({studio});      // إضاءات Prop Light Studio
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
@@ -442,6 +444,6 @@ cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.la
 rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
-window.lama={desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
