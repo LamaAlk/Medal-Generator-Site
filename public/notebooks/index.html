@@ -78,20 +78,20 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=20';
 import {makeRack} from './lama_rack.js?v=10';
-import {makeTable} from './lama_table.js?v=3';
+import {makeTable} from './lama_table.js?v=4';
 import {makePad} from './lama_pad.js?v=2';
 import {makeMaker,loadMine} from './lama_make.js?v=39';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
-import {makeMap} from './lama_map.js?v=4';
+import {makeMap} from './lama_map.js?v=5';
 import {loadDecor,makeLamp} from './lama_decor.js?v=6';
 import {makeScreen} from './lama_screen.js?v=10';
-import {makeProps} from './lama_props.js?v=1';
+import {makeProps} from './lama_props.js?v=3';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
-// المقاس: 30 سم + آيباد 80 + آيباد 80 + 30 سم = 220 سم للطاولة والجدار، واللوحة في نص الآيباد اليمين
-LEN=2.2, PANEL=[MID-2,MID,MID+2], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
+// المقاس: شاشتين آيباد 12 إنش (1366×1024) جنب بعض بالضبط: 79.7 + 79.7 سم. واللوحة في الشاشة اليمين
+LEN=1.594, PANEL=[MID-LEN/4,MID,MID+LEN/4], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
 try{
 // ظل ناعم خفيف (PCF على قرص): 12 عينة وقت الحركة و32 لما تثبت الصورة
 { const k='shadowmap_pars_fragment', c=THREE.ShaderChunk[k], a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',a);
@@ -130,8 +130,8 @@ const wake=b=>{ maker.wear(b).catch(e=>{b.kitKey=null;console.warn(e)}); maker.h
 const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), phys=o=>react(new THREE.MeshPhysicalMaterial({specularIntensity:.55,...o}));
 const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.webp'),normalMap=lazy(d+n+'_n.webp',{c:0}),r=noR?null:lazy(d+n+'_r.webp',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
-const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN]=await Promise.all([
-  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/paper.png':B+f+'.webp'),{wrap:f==='edge'})), tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('wood.png',{mir:LEN/.6}),tex('wood_n.png',{c:0,mir:LEN/.6})]);
+const [page,edge,paper,polaroid,phototape,rc,rn,wood]=await Promise.all([
+  ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/paper.png':B+f+'.webp'),{wrap:f==='edge'})), tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),tex('decor/desk_c.webp?v=1')]);
 const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.webp',{wrap:1}), stoneN=lazy(B+'stone_n.webp',{c:0,wrap:1}), crocoIn=lazy(B+'croco_in.webp'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.webp',{wrap:1,c:k==='c'?1:0}));
 stoneIn.repeat.set(10,10); stoneN.repeat.set(10,10); crocoIn.wrapS=crocoIn.wrapT=THREE.MirroredRepeatWrapping; crocoIn.repeat.set(4,1.35);
 const col=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
@@ -145,24 +145,17 @@ const books=M.books.map((spec,i)=>{
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
-const table=new THREE.Mesh(new THREE.PlaneGeometry(LEN,.6),std({map:wood,normalMap:woodN,roughness:.75})); table.rotation.x=-Math.PI/2; table.position.set(MID,M.table,0); table.receiveShadow=true; S.add(table);
-// امتداد الطاولة خارج المشهد: خشب ضبابي للنظر فقط، ما ينمسك ولا ينحط عليه شي. الخامة تكمل من حافة الطاولة وتضيع تفاصيلها كل ما ابتعدت
-const beyond=(()=>{ const m=std({map:wood,normalMap:woodN,roughness:.75}), was=m.onBeforeCompile, key=m.customProgramCacheKey(), W=3.2, F=2.6, o=new THREE.Group(); for(const k of ['lrA','lrOn','lrGl'])m.userData[k]=table.material.userData[k];      // نفس استجابة الطاولة للضوء
-  m.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying vec2 vFar;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvec4 lw=modelMatrix*vec4(position,1.); vFar=lw.xz;');
-    s.fragmentShader='varying vec2 vFar;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec2 fq=max(vec2(abs(vFar.x-${MID.toFixed(4)})-${(LEN/2).toFixed(4)},vFar.y-.3),0.); float fd=length(fq), fz=smoothstep(0.,.16,fd), fr=mix(.0004,.035,fz), fl=log2(max(fr*2000.*.55,1.)); vec3 fc=vec3(0.);
-      for(int i=0;i<24;i++){ float q=float(i), rr=sqrt((q+.5)/24.)*fr, an=q*2.3999632; fc+=textureLod(map,vMapUv+vec2(cos(an),sin(an))*rr*vec2(1.6667,3.3333),fl).rgb; }
-      diffuseColor.rgb*=mix(texture2D(map,vMapUv).rgb,fc/24.,smoothstep(0.,.02,fd));`)
-      .replace('#include <normal_fragment_maps>','vec3 fn=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,fn,smoothstep(0.,.07,fd)));').replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,fd),1.6);'); }; m.customProgramCacheKey=()=>key+'beyond';
-  const add=(x0,x1,z0,z1)=>{ const g=new THREE.PlaneGeometry(x1-x0,z1-z0), P=g.attributes.position, U=g.attributes.uv, cx=(x0+x1)/2, cz=(z0+z1)/2; for(let i=0;i<P.count;i++)U.setXY(i,(P.getX(i)+cx-MID+LEN/2)/LEN,(P.getY(i)-cz+.3)/.6); const q=new THREE.Mesh(g,m); q.rotation.x=-Math.PI/2; q.position.set(cx,M.table,cz); q.receiveShadow=true; q.raycast=()=>{}; o.add(q) }, L=MID-LEN/2, Q=MID+LEN/2;
-  add(L-W,L,-.31,F); add(Q,Q+W,-.31,F); add(L,Q,.3,F); add(L,Q,-.31,-.3); S.add(o); return o })();
-// الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 90 سم من الأرض. الوجوه للداخل فقط
-const RX=[MID-1.5,MID+1.5], RY=[M.table-.9,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
+// الطاولة: Lommarp من BlenderKit (Cynicalitz G، Royalty Free). مطوّلة من النص إلى 1.594م، والأرجل والأطراف بنسبتها الأصلية
+const [deskGeo,knobGeo]=await fetch('decor/desk.bin?v=2').then(r=>{if(!r.ok)throw new Error('ما تحمّلت الطاولة');return r.arrayBuffer()}).then(b=>{ const v=new DataView(b), out=[]; let o=0; while(o<b.byteLength){ const n=v.getUint32(o,true), m=v.getUint32(o+4,true), g=new THREE.BufferGeometry(); o+=8;
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b,o,n*3),3)); o+=n*12; g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b,o,n*2),2)); o+=n*8; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1)); o+=m*2+(m%2)*2; const q=new THREE.InterleavedBuffer(new Int8Array(b,o,n*4),4); g.setAttribute('normal',new THREE.InterleavedBufferAttribute(q,3,0,true)); o+=n*4; out.push(g) } return out });
+wood.wrapS=wood.wrapT=THREE.MirroredRepeatWrapping;
+const table=new THREE.Mesh(deskGeo,std({map:wood,roughness:.45})), knobs=new THREE.Mesh(knobGeo,std({color:new THREE.Color().setRGB(.121,.0744,.0302,THREE.LinearSRGBColorSpace),metalness:1,roughness:.241})); table.position.set(MID,M.table,0); table.add(knobs); for(const o of [table,knobs])o.castShadow=o.receiveShadow=true; S.add(table);
+// الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 81 سم من الأرض. الوجوه للداخل فقط
+const RX=[MID-1.5,MID+1.5], RY=[M.table-.807,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
 { const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-${(LEN/2).toFixed(4)}),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
 side(LEN+6.4,3,MID,YM,RZ[0],0,0,plaster); const floor=side(3,2,MID,RY[0],ZM,-Math.PI/2,0,std({color:0x8d8780,roughness:.8}));      // بدون سقف
 // الأرض تحجب اللي تحتها، والجدار ما يحجب الضوء، مثل بلندر
 const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blockers=[[3,.05,2.05,MID,RY[0]-.045,ZM]].map(([w,h,d,x,y,z])=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),veil);o.position.set(x,y,z);o.castShadow=true;o.visible=false;o.raycast=()=>{};S.add(o);return o});
-const legs=std({color:0xb98d60,roughness:.75}), block=(w,hh,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),legs);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o)};
-block(LEN,.03,.6,MID,M.table-.0155,0); for(const x of [-(LEN/2-.04),LEN/2-.04])for(const z of [-.26,.26])block(.05,.87,.05,MID+x,M.table-.465,z);
 const boardMesh=[];
 // خامة خشب السبورة كبيرة: ما تنزل لكرت الشاشة إلا والسبورة قدام الكاميرا، وتتحرر إذا غابت عنها ١٥ ثانية. مكانها لون الخشب نفسه
 const soon=(f,rgb,o={})=>{const blank=new ImageData(new Uint8ClampedArray([...rgb,255]),1,1), t=new THREE.Texture(blank); if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=ANI; t.flipY=false; t.needsUpdate=true; t.userData={src:f,blank}; return t};
@@ -386,7 +379,7 @@ for(const b of books){ b.pos=b.home.clone(); b.want=0; b.hold=null; b.carry=0 }
 // ---------- الاستديو ----------
 const mk=(name,...m)=>({name,mats:new Set(m.flat().filter(Boolean)),meshes:[]}), own=k=>base.map(b=>b.own[k]).filter(Boolean);
 const els={ ...Object.fromEntries(base.map((b,i)=>['book'+i,mk('جلد '+NAMES[i],b.mt.leather)])), ...Object.fromEntries([['falcon','الصقر'],['knight','الفارس'],['horse','الخيل'],['palm','النخلة'],['swords','السيفين']].map(([k,n])=>['medal_'+k,mk('ميدالية '+n,own('medal:'+k),own('side:'+k),own('edge:'+k))])),
-  pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,legs), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
+  pages:mk('الصفحات',base.flatMap(b=>[b.mt.page,b.mt.sheet,b.mt.edge])), lining:mk('بطانة الدفاتر',base.flatMap(b=>[b.mt.lining,b.mt.rim])), papers:mk('الأوراق والصور',Object.values(PAP)), gold:mk('المشابك الذهبية',gold,brass), strap:mk('الشريط الجلدي',strap), rope:mk('الخيط',own('rope')), table:mk('الطاولة',table.material,knobs.material), board:mk('السبورة',BM.pressed,BM.burnt), walls:mk('الجدران',plaster), floor:mk('الأرضية',floor.material) };
 const seen=new Set(Object.values(els).flatMap(e=>[...e.mats])), rest=base.flatMap(b=>Object.values(b.own)).filter(m=>!seen.has(m)); if(rest.length)els.medalEdge=mk('حواف الميداليات',rest);
 const decor=await decorP, pad=makePad({react,env}); pad.group.position.set(-.19,.0005,.145); pad.group.rotation.y=.07; S.add(pad.group); decor.parts.ipad=pad.group; decor.of.ipad=pad.mats; pad.draw().then(()=>window.lama?.refresh()); for(const g of Object.values(decor.parts)){g.position.y+=M.table;g.updateMatrixWorld(true)} for(const [k,n] of [['ipad','الآيباد'],['phone','الهاتف'],['lamp','الأباجورة']])els[k]=mk(n,...(decor.of[k]??[]));
 for(const k in els)if(!els[k].mats.size)delete els[k];
@@ -414,7 +407,7 @@ const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
   onX:(x,rel)=>{ level=0; paged=false; want.x=rel?want.x+x:x; rail.on?ride():keep(0); say() },
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
-function step(dt){ mini.tick(); beyond.visible=!studio.on; document.body.classList.toggle('editing',level===4&&!wallOn());
+function step(dt){ mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   tiltStep();
