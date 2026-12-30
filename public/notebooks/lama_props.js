@@ -1,10 +1,9 @@
-// إضاءات الغرفة: ستة عشر استديو من إضافة بلندر Pro Lighting Studio 1.2.2 (رخصة GPL-3.0-or-later)
+// إضاءات الغرفة: خمسة عشر استديو من إضافة بلندر Pro Lighting Studio 1.2.2 (رخصة GPL-3.0-or-later)
 // أماكن الأنوار وقوتها وألوانها وأحجامها من الإضافة نفسها، وتتقاس على الطاولة بقاعدتها: عرض الطاولة × 0.65
 // اللي مختلف عن الإضافة: سطوع الصورة مضبوط لكل إضاءة، والشمس أهدأ (قوتها الأصلية تطمس باقي الأنوار)، والنور الأول وحده يرمي ظل عشان السرعة
 // الصف: [المعرّف، الاسم، الأنوار [النوع، المكان، القوة، اللون، الحجم]، إضاءة عامة، السطوع]
 const ROWS = [
   ["studio","استديو",[["a",[2.8,3.0,3.5],9.85,"#ffead7",1.4],["a",[-3.0,1.0,2.0],8.59,"#cee2ff",1.75],["a",[0.0,2.8,-3.0],14.46,"#ffffff",1.0],["a",[0,4.5,0],3.54,"#fff8ec",1.5]],127,40.1],
-  ["neon","نيون",[["a",[2.5,1.5,2],16.04,"#ff27a0",0.55],["a",[-2.5,0.5,1.5],22.92,"#2789ff",0.55],["a",[0,2,-2.5],27.95,"#a03fff",0.45],["p",[0.0,2.5,1.0],1.48,"#ff27aa",0.4]],177,19.2],
   ["outdoor","خارجي",[["s",[4.0,7.0,5.0],40.0,"#ffddad",1.994],["a",[-4,2,2],2.98,"#b8d7ff",2.5],["a",[-2,3,-4],5.43,"#ffa661",1.0]],203,25.2],
   ["product","تصوير منتج",[["a",[2,2.5,3],14.88,"#fff9ef",0.9],["a",[-2.5,0.8,2],9.21,"#e5efff",1.25],["a",[0,2,-2.5],25.15,"#ffffff",0.65],["a",[3,0.2,-1],9.99,"#daedff",0.301]],162,31.4],
   ["portrait","بورتريه",[["a",[1.8,2.2,3.2],15.64,"#ffe5d4",1.5],["a",[-2.4,0.8,2.5],7.25,"#ddeaff",2.0],["a",[0.5,2.4,-2.8],16.55,"#fff3e5",1.0],["a",[-2.0,2.8,-1.8],7.98,"#ffc8a2",0.65]],157,32.5],
@@ -65,7 +64,7 @@ export function makeProps({ studio }) {
     for (const el of tune.querySelectorAll('input')) { const [k, , a, b, , f] = SL.find(q => q[0] === el.dataset.k), from = ids.map(i => val(i)[k]), v0 = +el.value;      // «كل الأنوار»: كلهم يتحركون بنفس المقدار، والفرق بينهم يبقى
       el.oninput = () => { const v = +el.value; el.parentElement.querySelector('output').textContent = f(v); for (const i of sel) ((own[now] ??= {})[i] ??= {})[k] = +Math.min(b, Math.max(a, pick === '*' ? from[i] + v - v0 : v)).toFixed(2); tune.querySelector('#pl-r').hidden = false; put(); keep(); };
       el.onkeydown = e => e.stopPropagation(); } }
-  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="pro/${q.id}.webp?v=4" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); tools(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
+  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="pro/${q.id}.webp?v=5" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); tools(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
   btn.onclick = () => show(box.hidden); box.querySelector('#pl-x').onclick = () => { show(false); btn.focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); show(false); } }, true);
   let s0 = null; try { s0 = localStorage.getItem(KEY); } catch {}
   wear(all.some(q => q.id === s0) ? s0 : FIRST);
