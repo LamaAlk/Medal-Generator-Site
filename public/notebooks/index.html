@@ -75,7 +75,7 @@ body.face :is(#read,#pad,#giz,#where,#acts,#map,#guide,#pl-btn,#pl,#pl-v,#whole,
 <i></i><button data-k="back" aria-label="ورا"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><i></i>
 </div>
 <script>/* لو فيه نسخة أحدث على الموقع والمتصفح ماسك القديمة: يحدّث نفسه مرة وحدة */
-fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified');if(!m)return;const n=Date.parse(m),k='lama-fresh';if(n-Date.parse(document.lastModified)>2000&&sessionStorage.getItem(k)!==m){sessionStorage.setItem(k,m);location.replace(location.pathname+'?v='+n)}}).catch(()=>{})</script>
+const fresh=()=>fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified');if(!m)return;const n=Date.parse(m),k='lama-fresh';if(n-Date.parse(document.lastModified)>2000&&sessionStorage.getItem(k)!==m){sessionStorage.setItem(k,m);location.replace(location.pathname+'?v='+n)}}).catch(()=>{});fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()})</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -83,14 +83,14 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=21';
 import {makeRack} from './lama_rack.js?v=10';
-import {makeTable} from './lama_table.js?v=4';
+import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=40';
+import {makeMaker,loadMine} from './lama_make.js?v=41';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
-import {makeMap} from './lama_map.js?v=5';
-import {makeFace} from './lama_face.js?v=4';
+import {makeMap} from './lama_map.js?v=6';
+import {makeFace} from './lama_face.js?v=5';
 import {loadDecor,makeLamp} from './lama_decor.js?v=7';
 import {makeScreen} from './lama_screen.js?v=10';
 import {makeProps} from './lama_props.js?v=24';
@@ -197,7 +197,7 @@ const cam={x:0,y:0,z:0,d:1.3,pt:0}, want={...cam,tilt:0}, E=new THREE.Euler(0,0,
 const GQ=new THREE.Quaternion(), WQ=new THREE.Quaternion(), TQ=new THREE.Quaternion(), rot=[0,0,0], E2=new THREE.Euler(0,0,0,'ZYX'), aimQ=()=>WQ.setFromEuler(E2.set(rot[0]-Math.PI/2,rot[1],rot[2],'ZYX')), look=t=>{rot[0]=t;rot[1]=rot[2]=0;aimQ()};      // GQ اتجاه النظر الحالي، WQ المطلوب
 // الطاولة كاملة من قدّام: تفتح عليها الصفحة، وأول لمسة تنزل للسطح
 const full={k:1,g:1,p:V(0,0,0),q:new THREE.Quaternion(),m:new THREE.Matrix4(),
-  mix(){ const t=ez(this.k), f=Math.tan(THREE.MathUtils.degToRad(C.fov/2)), d=Math.max(1.78/2/f/C.aspect,1.5/2/f), a=V(MID+.03,-.2,0); this.p.set(-.36,.5,1).normalize().multiplyScalar(d).add(a); this.q.setFromRotationMatrix(this.m.lookAt(this.p,a,V(0,1,0))); C.position.lerp(this.p,t); C.quaternion.slerp(this.q,t) },
+  mix(){ const t=ez(this.k), f=Math.tan(THREE.MathUtils.degToRad(C.fov/2)), d=Math.max(1.78/2/f/C.aspect,1.5/2/f), a=V(MID-.13,-.2,0); this.p.set(-.36,.5,1).normalize().multiplyScalar(d).add(a); this.q.setFromRotationMatrix(this.m.lookAt(this.p,a,V(0,1,0))); C.position.lerp(this.p,t); C.quaternion.slerp(this.q,t) },
   step(dt){ if(this.k===this.g)return; this.k=still?this.g:cl(this.k+Math.sign(this.g-this.k)*dt/1.1); if(Math.abs(this.k-this.g)<1e-3)this.k=this.g; document.body.classList.toggle('whole',this.k>.5) },
   set(v){ this.g=v?1:0; $('whole').textContent=v?'سطح الطاولة':'الطاولة كاملة'; if(v)go('table') }};
 let ext=null;      // كاميرا بلندر، لما تكون الصفحة مربوطة فيه
@@ -232,12 +232,12 @@ function go(m,p=1){ const was=rail.on, s=rail.s; panel=p; level=0; if(m==='wall'
 // المستويات: 1 و2 تقريب، 3 رأسي تماماً بدون ملء، 4 رأسي مع ملء الشاشة، وبعدها رجوع
 let focus=null, level=0;
 const LV=[null,{tilt:.62,k:1.95},{tilt:.36,k:1.5},{tilt:0,k:1.32},{tilt:0,k:1}];
-function frame(){ if(!level){panel=1;mode='table';far();if(focus){paged=false;want.x=focus.to.x+.1;ride()}return} rail.on=false; mode='table'; const o=focus.want,nf=focus.flapped===false,w=o?(nf?.345:.441):.178,h=o?.206:.224,f=HALF(),L=LV[level];
-  Object.assign(want,{x:focus.to.x+(o?(nf?-.0045:.0465):.102),y:focus.lift??0,z:focus.to.z+(o?0:-.007),tilt:L.tilt,d:Math.max(h/2/f*L.k,w/2/f/C.aspect*(1+(L.k-1)*(C.aspect<1?.25:1)))+(o?.0:.026)}); want.pt=want.tilt; look(want.tilt); keep(.004) }
+function frame(){ if(!level){panel=1;mode='table';far();if(focus){paged=false;want.x=focus.to.x+.1;ride()}return} rail.on=false; mode='table'; const o=focus.want,nf=focus.flapped===false,w=(o?(nf?.345:.441):.178)*BK,h=(o?.206:.224)*BK,f=HALF(),L=LV[level];
+  Object.assign(want,{x:focus.to.x+(o?(nf?-.0045:.0465):.102)*BK,y:focus.lift??0,z:focus.to.z+(o?0:-.007)*BK,tilt:L.tilt,d:Math.max(h/2/f*L.k,w/2/f/C.aspect*(1+(L.k-1)*(C.aspect<1?.25:1)))+(o?.0:.026)}); want.pt=want.tilt; look(want.tilt); keep(.004) }
 function zoom(b){ paged=false; level=focus===b?(level+1)%5:1; focus=b; frame(); say() }
 // ---------- المناطق، بإحداثيات الدفتر نفسه (الرأس = z سالب) ----------
 const COR=.034, CO=.040;
-function zone(b,p){ const x=p.x-b.group.position.x, z=p.z-b.group.position.z, near=(a,c,r)=>Math.hypot(x-a,z-c)<r;
+function zone(b,p){ const x=(p.x-b.group.position.x)/b.group.scale.x, z=(p.z-b.group.position.z)/b.group.scale.x, near=(a,c,r)=>Math.hypot(x-a,z-c)<r;
   if(b.open<.5){ if(near(.022,-.096,.03))return 'shelf'; if(near(.183,-.096,COR))return 'edit'; if(near(.183,.096,COR)||near(.022,.096,COR))return 'next'; if(z<-.068)return 'green'; return 'blue' }
   if(near(-.150,-.097,CO))return 'shelf'; if(near(.141,-.097,CO)||b.flapped!==false&&near(.246,-.09,CO))return 'edit'; if(near(.141,.097,CO))return 'next'; if(near(-.150,.097,CO))return 'prev'; if(z<-.066)return 'green'; return 'blue' }
 let face=null, tapB=null;      // الكتاب اللي قدام وجهك
@@ -245,7 +245,7 @@ const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(
 const aim=e=>{ndc.set((e.clientX-VP.x)/VP.w*2-1,1-(e.clientY-VP.y)/VP.h*2);ray.setFromCamera(ndc,C);face?.ray(ray.ray)}, onPlane=(e,y=.01)=>{aim(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hitP)?hitP.clone():null};
 // الميدالية المسطّحة من صورة: الشفاف منها ما يلقط النقرة
 const seeMap=new WeakMap(), solid=h=>{ const m=h.object.material, im=m?.map?.image; if(!h.object.userData.swing||!m?.alphaTest||!im||!h.uv)return true; let a=seeMap.get(im); if(!a){ const s=Math.min(1,220/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s)); const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,c.width,c.height); a={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}; seeMap.set(im,a) } const u=Math.min(a.w-1,h.uv.x*a.w|0), v=Math.min(a.h-1,(1-h.uv.y)*a.h|0); return a.d[(v*a.w+u)*4+3]>110 };
-function hit(e){ aim(e); const L=face?.on?[face.book]:books, h=ray.intersectObjects(L.filter(b=>b.group.visible).map(b=>b.group),true).find(h=>h.object.visible&&h.object.userData.book&&solid(h)); if(!h){ const p=onPlane(e,.012); if(p)for(const b of L){ if(!b.group.visible)continue; const z=zone(b,p); const x=p.x-b.group.position.x; if(z!=='green'&&z!=='blue'||z==='green'&&p.z-b.group.position.z>-.13&&x>(b.open<.5?.03:-.14)&&x<(b.open<.5?.175:.13))return{b,p,z} } return null }      // لمسة قريبة من الزاوية من برا الدفتر
+function hit(e){ aim(e); const L=face?.on?[face.book]:books, h=ray.intersectObjects(L.filter(b=>b.group.visible).map(b=>b.group),true).find(h=>h.object.visible&&h.object.userData.book&&solid(h)); if(!h){ const p=onPlane(e,.012); if(p)for(const b of L){ if(!b.group.visible)continue; const z=zone(b,p); const x=(p.x-b.group.position.x)/BK; if(z!=='green'&&z!=='blue'||z==='green'&&p.z-b.group.position.z>-.13*BK&&x>(b.open<.5?.03:-.14)&&x<(b.open<.5?.175:.13))return{b,p,z} } return null }      // لمسة قريبة من الزاوية من برا الدفتر
   const b=h.object.userData.book, sw=h.object.userData.swing; if(sw&&b.open===0&&!b.want)return{b,p:h.point,z:'medal',sw}; return{b,p:h.point,z:zone(b,h.point)} }
 // ---------- الدفاتر: فتح، إغلاق، إفساح المكان ----------
 // الزاوية العلوية اليمين: وضع التحرير، الدفتر مفتوح والكاميرا فوقه عمودي · نفس الزاوية تطلع منه
@@ -286,14 +286,14 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
   if(face?.on&&(act.k==='empty'||act.k==='blue'||act.k==='green'||act.k==='shelf'))return;
   if(act.k==='empty'){ act.axis??=Math.abs(e.clientX-act.x)>Math.abs(e.clientY-act.y)?'x':'y'; level=0; paged=false;
     toRail(); if(act.axis==='x')want.x-=dx*2*cam.d*HALF()/VP.h; else { act.s0??=rail.s; rail.s=cl(rail.s-dy/VP.h*1.1); rail.g=rail.s; rail.v=0 } ride(); return }      // يمين/يسار تحريك فقط · فوق/تحت تدوير نظر فقط
-  if(act.k==='medal'){ const p=onPlane(e,act.y0); if(!p)return; const s=act.sw, p0=s.id&&maker.charmP(b,s.id); if(p0!==undefined&&p0!==null&&s.id){ act.slide??=Math.abs(e.clientX-act.x)>=Math.abs(e.clientY-act.y); if(act.slide){ act.p1=cl(p0+(p.x-act.p.x)/.1672,.04,.96); const g=s.parts[0].e.mesh.parent; g.position.x=(act.p1-p0)*.1672; g.updateMatrixWorld(true); s.hold=null; s.v+=cl(-dx*.02,-1.2,1.2); s.on=true; return } } let a=swingAt(b,act.sw,p)-act.g; a=Math.atan2(Math.sin(a),Math.cos(a)); act.sw.hold=cl(a,-act.sw.max,act.sw.max); act.sw.on=true; return }
-  if(act.k==='blue'){ const p=onPlane(e,act.y0); if(!p)return; act.up??=desk.above(b); const ox=b.pos.x,oz=b.pos.z; b.pos.set(cl(p.x+act.off.x,MID-LEN/2,MID+LEN/2-.2),0,cl(p.z+act.off.z,-.19,.19)); b.to.copy(b.pos); b.carry=1; b.air=desk.air(b,act.up); for(const q of act.up){ q.pos.x+=b.pos.x-ox; q.pos.z+=b.pos.z-oz; q.to.copy(q.pos); q.carry=1; q.air=b.air+q.lift-b.lift } last=b; rack.mark(act.shelf=rack.over(e.clientX,e.clientY)); return }
-  if(act.k==='next'||act.k==='prev'){ const p=onPlane(e,.02); if(!p)return; const x=p.x-b.group.position.x;
+  if(act.k==='medal'){ const p=onPlane(e,act.y0); if(!p)return; const s=act.sw, p0=s.id&&maker.charmP(b,s.id); if(p0!==undefined&&p0!==null&&s.id){ act.slide??=Math.abs(e.clientX-act.x)>=Math.abs(e.clientY-act.y); if(act.slide){ act.p1=cl(p0+(p.x-act.p.x)/BK/.1672,.04,.96); const g=s.parts[0].e.mesh.parent; g.position.x=(act.p1-p0)*.1672; g.updateMatrixWorld(true); s.hold=null; s.v+=cl(-dx*.02,-1.2,1.2); s.on=true; return } } let a=swingAt(b,act.sw,p)-act.g; a=Math.atan2(Math.sin(a),Math.cos(a)); act.sw.hold=cl(a,-act.sw.max,act.sw.max); act.sw.on=true; return }
+  if(act.k==='blue'){ const p=onPlane(e,act.y0); if(!p)return; act.up??=desk.above(b); const ox=b.pos.x,oz=b.pos.z; b.pos.set(cl(p.x+act.off.x,MID-LEN/2,MID+LEN/2-.2*BK),0,cl(p.z+act.off.z,-.19,.19)); b.to.copy(b.pos); b.carry=1; b.air=desk.air(b,act.up); for(const q of act.up){ q.pos.x+=b.pos.x-ox; q.pos.z+=b.pos.z-oz; q.to.copy(q.pos); q.carry=1; q.air=b.air+q.lift-b.lift } last=b; rack.mark(act.shelf=rack.over(e.clientX,e.clientY)); return }
+  if(act.k==='next'||act.k==='prev'){ const p=onPlane(e,.02); if(!p)return; const x=(p.x-b.group.position.x)/BK;
     if(b.open<1&&!act.f||act.scrub){ act.scrub=true; act.x0??=x; b.hold=cl((act.x0-x)/.30,0,1); return }
     if(first)act.f=b.turn(act.k==='next'?1:-1,true); if(act.f){ const s=inv(Math.acos(cl((x+.004)/.146,-1,1))/Math.PI); act.f.hold=cl(act.k==='next'?s:1-s,.02,.98) } return } });
 const gaze=a=>{ const o=over(0,1.2), r=rot[0]; for(let k=0;k<6;k++,a/=2){ rot[0]=cl(r+a,...LIM()[0]); aimQ(); if(over(0,1.2)<=Math.max(o,.001))return } rot[0]=r; aimQ() };      // النظر يوقف عند طرف الطاولة
 const DG=Math.PI/180, LIM=()=>wallOn()?[[75*DG,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]]:[[0,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]], REST=[[0,.27,.62,60*DG,90*DG],[-15*DG,-8*DG,0,8*DG,15*DG],[-5*DG,0,5*DG]];      // حدود التدوير ومحطاته
-const swingAt=(b,s,p)=>Math.atan2(p.x-b.group.position.x-s.A[0],p.z-b.group.position.z-s.A[2]);      // زاوية الميدالية حول نقطة تعليقها
+const swingAt=(b,s,p)=>Math.atan2((p.x-b.group.position.x)/BK-s.A[0],(p.z-b.group.position.z)/BK-s.A[2]);      // زاوية الميدالية حول نقطة تعليقها
 function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(a.p1!==undefined){maker.charmMove(b,a.sw.id,a.p1);return} if(!a.moved&&!cancel){const t=performance.now(); if(a.sw.id&&tapM&&tapM.id===a.sw.id&&t-tapM.t<420){tapM=null;maker.charmBack(b,a.sw.id);return} tapM={id:a.sw.id,t}; a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); else if(!cancel&&a.o.name==='ipad')openPad(); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
   if(!a.moved&&!cancel&&(a.k==='green'||a.k==='blue'||a.k==='shelf'&&face?.on)){ const t=performance.now(); if(tapB&&tapB.b===b&&t-tapB.t<420){ tapB=null; face.on?face.back():come(b) } else tapB={b,t}; return }
   if(face?.on&&a.k==='empty'){ if(!a.moved&&!cancel)face.back(); return }
@@ -345,7 +345,7 @@ function nudge(k,dt){ level=0; paged=false; if(k==='tiltL'||k==='tiltR'){ toRail
 // ---------- مكتبة الأغلفة: نقرة توجّه الكاميرا بدون تقريب، ثم كل نقرة تقرّب، والرابعة ملء الشاشة ----------
 const STEP=[0,2,3,3,4], sig=()=>[want.x,want.z,want.d,want.pt].map(v=>v.toFixed(4)).join(); let aimed=null, aimSig='';
 const stepOf=b=>focus!==b||wallOn()?0:level?STEP[level]:aimed===b&&aimSig===sig()?1:0;
-function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; Object.assign(want,{x:b.to.x+(b.want?.0465:.102),y:0,z:pose.z+b.to.z,d:pose.d,tilt:pose.tilt}); want.pt=want.tilt; look(want.tilt); keep(0); aimed=b; aimSig=sig(); if(!still)b.hop=1; say() }
+function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; Object.assign(want,{x:b.to.x+(b.want?.0465:.102)*BK,y:0,z:pose.z+b.to.z,d:pose.d,tilt:pose.tilt}); want.pt=want.tilt; look(want.tilt); keep(0); aimed=b; aimSig=sig(); if(!still)b.hop=1; say() }
 function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
 // ---------- مخصّص الدفتر ----------
 let hid=[], refit=()=>{};
@@ -440,7 +440,8 @@ function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('e
   tiltStep();
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); residency(); gizmos(); studio.tick(); props.step(dt); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
-  for(const b of books){ if(!b.group.visible)continue; const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
+  const big=document.body.classList.contains('making')?1:BK, YB=M.table*(1-big);      // الدفتر يكبر من قاعدته، فيبقى لاصق على الخشب
+  for(const b of books){ if(!b.group.visible)continue; if(b.group.scale.x!==big)b.group.scale.setScalar(big); const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+YB+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }

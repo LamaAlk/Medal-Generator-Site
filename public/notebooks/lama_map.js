@@ -12,7 +12,7 @@ export function makeMap({ host, MID, BOARD, views, state, things, books, onX, on
   let sA = '', sB = '', d = null, beat = 0;
   function tick() { const s = state(), w = s.wall;
     if (beat++ % 8 === 0) { const T = things(), B = books(), k = w + JSON.stringify([T, B]); if (k !== sA) { sA = k; const at = (x, y, r, q) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(-r * 57.29578)})">${q}</g>`;
-      g.innerHTML = w ? `<g transform="translate(50 35.6)">` + R(BOARD.x - MID - BOARD.w / 2, -BOARD.y - BOARD.h / 2, BOARD.w, BOARD.h) + '</g>' + T.map(t => at(X(t.x), Y(0), 0, FRONT[t.name] ?? '')).join('') : T.map(t => at(X(t.x), Z(t.z), t.r, TOP[t.name] ?? '')).join('') + B.map(b => at(X(b.x), Z(b.z), b.r, R(-.075, -.105, b.open ? .3 : .15, .21, .01))).join(''); } }
+      g.innerHTML = w ? `<g transform="translate(50 35.6)">` + R(BOARD.x - MID - BOARD.w / 2, -BOARD.y - BOARD.h / 2, BOARD.w, BOARD.h) + '</g>' + T.map(t => at(X(t.x), Y(0), 0, FRONT[t.name] ?? '')).join('') : T.map(t => at(X(t.x), Z(t.z), t.r, TOP[t.name] ?? '')).join('') + B.map(b => at(X(b.x), Z(b.z), b.r, R(-.075 * 1.15, -.105 * 1.15, (b.open ? .3 : .15) * 1.15, .21 * 1.15, .01))).join(''); } }
     const a = Math.max(W0 + .3, X(s.x0)), b = Math.min(W1 - .3, X(s.x1)), t = Math.max(6.7, w ? Y(s.y1) : Z(s.z0)), u = Math.min(33.3, w ? Y(s.y0) : Z(s.z1)), k = [a, b, t, u].map(v => v.toFixed(1)).join() + s.pct + s.view + w; if (k === sB) return; sB = k;
     box.setAttribute('x', n(a)); box.setAttribute('width', n(Math.max(4, b - a))); box.setAttribute('y', n(t)); box.setAttribute('height', n(Math.max(4, u - t))); out.textContent = s.pct + '%';
     bs.forEach((q, i) => q.setAttribute('aria-pressed', i ? !w && s.view === i - 1 : w)); }

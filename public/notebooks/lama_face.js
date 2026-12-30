@@ -19,13 +19,13 @@ export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () =>
     for (const q of [.78, .6, .16]) { const s = sigma / 4 * q; blur.uniforms.t.value = A.texture; blur.uniforms.d.value.set(s / A.width, 0); pass(blur, B); blur.uniforms.t.value = B.texture; blur.uniforms.d.value.set(0, s / A.height); pass(blur, A); } }
   function fit() { const q = R.getDrawingBufferSize(new THREE.Vector2()), id = q.x + 'x' + q.y; if (id === size) return; size = id; stale = true; shot?.dispose(); A?.dispose(); B?.dispose(); shot = new THREE.FramebufferTexture(q.x, q.y); shot.minFilter = shot.magFilter = THREE.LinearFilter; const w = Math.max(1, q.x >> 2), h = Math.max(1, q.y >> 2); A = rt(w, h); B = rt(w, h); }
   // ---- المكان: من الطاولة قوس لفوق ثم لقدام وجهك ----
-  const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), one = V(1, 1, 1), FLIP = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2), Q = new THREE.Quaternion(), RO = new THREE.Quaternion(), Z = V(0, 0, 1);
-  function pose() { const G = b.group, o = soft(cl(b.open)), nf = b.flapped === false, mix = (x, y) => x + (y - x) * o, f = Math.tan(C.fov * Math.PI / 360);
-    const c = V(mix(.102, nf ? -.0045 : .0465), .012, mix(-.007, 0)), w = mix(.178, nf ? .345 : .441), h = mix(.224, .206), d = Math.max(h / 2 / f, w / 2 / f / C.aspect) * FILL;
-    M0.compose(G.position, G.quaternion, one); const p0 = c.clone().applyMatrix4(M0), p1 = V(0, 0, -d).applyQuaternion(C.quaternion).add(C.position), t = ez(k), u = 1 - t;
+  const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), one = V(1, 1, 1), BIG = V(1, 1, 1), FLIP = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2), Q = new THREE.Quaternion(), RO = new THREE.Quaternion(), Z = V(0, 0, 1);
+  function pose() { const G = b.group, z = G.scale.x, o = soft(cl(b.open)), nf = b.flapped === false, mix = (x, y) => x + (y - x) * o, f = Math.tan(C.fov * Math.PI / 360);
+    const c = V(mix(.102, nf ? -.0045 : .0465), .012, mix(-.007, 0)), w = mix(.178, nf ? .345 : .441), h = mix(.224, .206), w1 = w * z, h1 = h * z, d = Math.max(h1 / 2 / f, w1 / 2 / f / C.aspect) * FILL; BIG.copy(G.scale);
+    M0.compose(G.position, G.quaternion, BIG); const p0 = c.clone().applyMatrix4(M0), p1 = V(0, 0, -d).applyQuaternion(C.quaternion).add(C.position), t = ez(k), u = 1 - t;
     const p = p0.clone().multiplyScalar(u * u).addScaledVector(p0.clone().lerp(p1, .3).add(V(0, .13, 0)), 2 * u * t).addScaledVector(p1, t * t);
     const r = soft(cl((k - .12) / .82)); Q.copy(C.quaternion).multiply(FLIP); Q.copy(G.quaternion.clone().slerp(Q, r)); const lean = Math.sin(Math.PI * r) * (1 - r * .4) * .16 * (p0.x > C.position.x ? 1 : -1); Q.premultiply(RO.setFromAxisAngle(Z.set(0, 0, 1).applyQuaternion(C.quaternion), lean));      // ميلة خفيفة بنص الطريق وتروح
-    M1.compose(p.sub(c.applyQuaternion(Q)), Q, one); return Math.max(0, .5 - p1.y) * t; }      // الكاميرا قريبة من الخشب؟ الكتاب ينضاء فوقه كأنه بالهواء
+    M1.compose(p.sub(c.multiplyScalar(z).applyQuaternion(Q)), Q, BIG); return Math.max(0, .5 - p1.y) * t; }      // الكاميرا قريبة من الخشب؟ الكتاب ينضاء فوقه كأنه بالهواء
   const at = f => { const G = b.group, p = G.position.clone(), q = G.quaternion.clone(); M1.decompose(G.position, G.quaternion, V(0, 0, 0)); try { return f(G); } finally { G.position.copy(p); G.quaternion.copy(q); G.updateMatrixWorld(true); } };
   const lit = o => { let y = false; o.traverse(q => { if (q.isLight) y = true; }); return y; };
   function draw(shadows) { if (!b) return; fit(); const up = pose(), e = soft(cl(k / .85)), H = shot.image.height, live = stale || k < LIVE && ++beat % 3 === 0;
