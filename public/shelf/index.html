@@ -130,7 +130,9 @@ function makeBook(o){const d=o.d,w=BASE_W,h=146,bt=Math.max(1.5,Math.min(3,d*.14
  parts.push({m:rbox(x0+c.R*.55,3,-d/2+bt-.1,w/2-3,h-3,d/2-bt+.1,1),col:[1,1,1],tex:pages,gloss:0,M:I4});
  if(o.title){const tw=96,th=o.title.length>1?56:36,cx=c.R*.4,cy=h*.67;
   parts.push({m:quad(cx-tw/2,cy-th/2,cx+tw/2,cy+th/2,d/2+1.7),M:I4,tex:textTex(o.title,'#eadcbc',o.fam?18:21,tw,th,true,o.fam),col:[1,1,1],gloss:.15,alpha:true})}
- return{...o,w,h,parts,x:0,y:0,z:0,yaw:0,pitch:0,lift:0,s:1,t:{},spin:0,tilt:0}}
+ if(o.n){const tw=110,th=d*.95,cy=h/2;
+  parts.push({m:quad(-tw/2,-th/2,tw/2,th/2,0),M:new Float32Array([0,-1,0,0,0,0,1,0,-1,0,0,0,x0-.45,cy,0,1]),tex:textTex([o.title.join(' ')],'#eadcbc',21,Math.round(tw*26/th),26,false,'Amiri'),col:[1,1,1],gloss:.15,alpha:true})}
+ return{...o,w,h,parts,x:0,y:0,z:0,yaw:0,pitch:0,lift:0,flat:0,s:1,t:{},spin:0,tilt:0}}
 /* ---------- layout ---------- */
 let holes=[],backMesh,books=[],shelves=[],W=700,H=702,focus=null,sel=8,shelfMesh=[],wallMesh,label=null;
 const NAMES='الأول,الثاني,الثالث,الرابع,الخامس,السادس,السابع,الثامن,التاسع,العاشر,الحادي عشر,الثاني عشر,الثالث عشر,الرابع عشر,الخامس عشر,السادس عشر,السابع عشر,الثامن عشر,التاسع عشر,العشرون'.split(',');
@@ -142,17 +144,19 @@ function layout(){const asp=cv.clientWidth/cv.clientHeight,narrow=asp<.85,BH=712
  shelves=Y;shelfMesh=Y.map(y=>rbox(-W,y-11,-92,W,y,6,.9));holes=[];backMesh=null;
  wallMesh=quad(-W,-H,W,H*2,-94);
  if(!built){built={top:['التحصين  ١','أذكار|المساء','أذكار|الصباح','أذكار|متنوعة'].map(t=>makeBook({d:34,title:t.split('|'),row:0})),
-  sur:['البقرة','الفاتحة','الفلق','الناس','الإخلاص'].map(n=>makeBook({d:11,fam:'Amiri',title:['سورة',n],row:1})),
-  juz:Array.from({length:30},(_,i)=>makeBook({d:8,fam:'Amiri',title:['الجزء',juzName(i+1)],row:2,n:i+1})),
+  sur:['البقرة','الفاتحة','الفلق','الناس','الإخلاص'].map(n=>makeBook({d:11,fam:'Amiri',title:['سورة',n],row:2})),
+  juz:Array.from({length:30},(_,i)=>makeBook({d:9.6,fam:'Amiri',title:['الجزء',juzName(i+1)],row:1,n:i+1})),
   head:null};
   const c={parts:[{m:quad(-130,-22,130,22,0),col:[1,1,1],tex:textTex(['إضافة من القرآن'],'#111',28,260,44),bump:0,gloss:0,alpha:true,flat:true,useFlat:true,M:T(0,0,0)}],x:0,y:0,z:0,yaw:0,pitch:0,lift:0,s:1,t:{},spin:0,tilt:0,label:true};built.head=c}
- const ks=narrow?.82:1,put=(b,x,y,yaw,s)=>{b.t={x,y,z:-45,yaw,s,pitch:0}};
+ const ks=narrow?.82:1,put=(b,x,y,yaw,s)=>{b.t={x,y,z:-45,yaw,s,pitch:0,flat:0}};
  const tg=narrow?inner/4.04:166,ts=narrow?(tg-9)/BASE_W:1.2,sg=narrow?inner/5.02:134,ss=narrow?(sg-6)/BASE_W:.98;
  built.top.forEach((b,i)=>put(b,(1.5-i)*tg,Y[0],.34,ts));
- built.sur.forEach((b,i)=>put(b,(2-i)*sg,Y[1],.34,ss));
- const a=narrow?Math.min(1,inner/535):1.18,step=10*a,open=132*a,side=60*a;let x=(open+2*side+27*step)/2;
- built.juz.forEach(b=>{const n=b.n,wdt=n===sel?open:(n===sel+1||n===sel+2)?side:step,yaw=n===sel?.24:(n===sel+1||n===sel+2)?1.1:PI/2;x-=wdt;put(b,x+wdt/2,Y[2],yaw,a)});
- label=built.head;label.t={x:narrow?-inner/2+120*ks:-inner/2+140,y:Y[1]+214,z:0,yaw:0,s:ks,pitch:0};
+ built.sur.forEach((b,i)=>put(b,(2-i)*sg,Y[2],.34,ss));
+  /* الأجزاء مرصوصة فوق بعض في قسمين على الرف الثاني: ١-١٥ يمين و١٦-٣٠ يسار */
+ const js=narrow?Math.min(1.18,(inner-24)/292):1.18,len=146*js;
+ built.juz.forEach((b,i)=>{const right=i<15,k=14-i%15,j=((i*37)%11-5)/5;
+  b.t={x:(right?1:-1)*(len/2+(narrow?8:30))+j*2.5,y:Y[1]+k*b.d*js,z:-62*js,yaw:j*.022,s:js,pitch:0,flat:1}});
+ label=built.head;label.t={x:narrow?-inner/2+120*ks:-inner/2+140,y:Y[1]+223,z:0,yaw:0,s:ks,pitch:0};
  books=[...built.top,...built.sur,...built.juz,label];
  for(const b of books)if(b.x===0&&b.y===0)Object.assign(b,b.t);dirty=true}
 /* ---------- camera: level view with lens shift so verticals stay vertical ---------- */
@@ -163,7 +167,9 @@ const SUN=norm([-.32,.56,.77]);
 function lightM(){const c=[0,H/2,-60],f=norm(SUN.map(v=>-v)),s=norm(cross(f,[0,1,0])),u=cross(s,f),R=Math.max(W,H)*.66,dist=1200,p=c.map((v,i)=>v+SUN[i]*dist),d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const view=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-d(s,p),-d(u,p),d(f,p),1]),n=200,fa=2400;
  return mul(new Float32Array([1/R,0,0,0,0,1/R,0,0,0,0,-2/(fa-n),0,0,0,-(fa+n)/(fa-n),1]),view)}
-const model=b=>{const lift=b.lift||0;const mid=b.label?0:73;return mul(T(b.x,b.y+lift+mid*b.s,b.z),mul(SC(b.s),mul(RX(b.pitch),mul(RY(b.yaw),T(0,-mid,0)))))};
+const RZ=a=>new Float32Array([Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,0,0,0,1,0,0,0,0,1]);
+const model=b=>{const lift=b.lift||0,f=b.flat||0,mid=b.label?0:73,half=b.label?0:mid+(b.d/2-mid)*f;
+ return mul(T(b.x,b.y+lift*(1-f)+half*b.s,b.z+lift*f*1.8),mul(SC(b.s),mul(RX(b.pitch),mul(RY(b.yaw),mul(mul(RX(-f*PI/2),RZ(f*PI/2)),T(0,-mid,0))))))};
 function draw(){const V=proj(),L=lightM(),I=T(0,0,0);
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u('V'),false,L);
  const geo=(m,M,p)=>{gl.uniformMatrix4fv(p.u('M'),false,M);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)};
@@ -175,7 +181,7 @@ function draw(){const V=proj(),L=lightM(),I=T(0,0,0);
  part({col:[.94,.938,.928],m:wallMesh},I,1);
  for(const m of shelfMesh)part({col:[.955,.95,.935],gloss:.3,wood:1,m},I,1);for(const m of holes)part({col:[.62,.61,.58],m},I,1);
  for(const pass of[false,true]){if(pass){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(main.u('blob'),1);
-   for(const b of books){if(b.label||Math.abs(b.y-shelves[b.row])>3)continue;const slim=Math.abs(b.yaw)>1.4;gl.uniform1f(main.u('blob'),slim?.2:.58);geo(ground,mul(T(b.x+2,b.y+.5,b.z+2),mul(RY(b.yaw),new Float32Array([(b.w+16)*b.s,0,0,0,0,1,0,0,0,0,(b.d+22)*b.s,0,0,0,0,1]))),main)}
+   for(const b of books){if(b.label||Math.abs(b.y-shelves[b.row])>3)continue;const flat=b.flat>.5,slim=Math.abs(b.yaw)>1.4;gl.uniform1f(main.u('blob'),slim?.2:.58);geo(ground,mul(T(b.x+2,b.y+.5,flat?-24:b.z+2),mul(RY(b.yaw),new Float32Array([((flat?b.h:b.w)+16)*b.s,0,0,0,0,1,0,0,0,0,((flat?40:b.d)+22)*b.s,0,0,0,0,1]))),main)}
    gl.uniform1f(main.u('blob'),0);gl.depthMask(true)}
   if(pass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
   for(const b of books){const M=model(b);for(const p of b.parts)if(!!p.alpha===pass){part(p,mul(M,p.M),1)}}}
@@ -195,10 +201,10 @@ cv.addEventListener('pointermove',ev=>{if(!down){const h=hit(ev);for(const b of 
  const b=focus||down.b;if(b&&down.moved){b.t.yaw+=dx*.012;b.t.pitch=Math.max(-.9,Math.min(.9,b.t.pitch+dy*.008));b.yaw=b.t.yaw;b.pitch=b.t.pitch;dirty=true}});
 function release(){if(!focus)return;focus=null;layout()}
 function open(b){focus=b;const k=Math.min(W*.62/(b.w+b.d),H*.5/b.h,2.6),z=520;
- /* place so it appears at screen centre */ const f=(D-z)/D;b.t={x:0,y:camY()+(H*.5-camY())*f-73*k*f,z,yaw:.3,s:k*f,pitch:0};dirty=true}
+ /* place so it appears at screen centre */ const f=(D-z)/D;b.t={x:0,y:camY()+(H*.5-camY())*f-73*k*f,z,yaw:.3,s:k*f,pitch:0,flat:0};dirty=true}
 cv.addEventListener('pointerup',ev=>{const d=down;down=null;if(!d||d.moved)return;const b=hit(ev);
  if(focus){if(b!==focus)release();else{focus.t.yaw+=PI;dirty=true}return}
- if(!b)return;if(b.row===2&&b.n!==sel){sel=b.n;layout();return}open(b)});
+ if(!b)return;open(b)});
 addEventListener('keydown',e=>{if(e.key==='Escape')release()});
 addEventListener('resize',fit);
 function frame(){let moving=false;for(const b of books){for(const k in b.t){const d=b.t[k]-b[k];if(Math.abs(d)>.002){b[k]+=d*.18;moving=true}else b[k]=b.t[k]}
