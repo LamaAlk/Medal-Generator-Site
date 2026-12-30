@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const ez = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, soft = t => t * t * (3 - 2 * t), cl = t => Math.min(1, Math.max(0, t)), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const GO = 1.9, BACK = 1.35, FILL = 1.09, LIVE = .45;      // ثواني المجي والرجوع، والهامش حول الكتاب، ولين أي حد يبقى ظله على الطاولة حي
 
-export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () => {} }) {
+export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () => {}, full = () => 2 }) {
   let b = null, k = 0, g = 0, stale = true, size = '', beat = 0;
   // ---- الضباب: صورة الغرفة تتصغّر للربع وتنعم أفقي وعمودي مرتين ----
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
@@ -16,7 +16,7 @@ export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () =>
   const pass = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(qs, qc); R.setRenderTarget(null); };
   function room(sigma) {      // sigma بالبكسل على الصورة الكاملة
     const w = shot.image.width, h = shot.image.height; small.uniforms.t.value = shot; small.uniforms.p.value.set(1 / w, 1 / h); pass(small, A);
-    const s = sigma / 4 / Math.SQRT2; for (let i = 0; i < 2; i++) { blur.uniforms.t.value = A.texture; blur.uniforms.d.value.set(s / A.width, 0); pass(blur, B); blur.uniforms.t.value = B.texture; blur.uniforms.d.value.set(0, s / A.height); pass(blur, A); } }
+    for (const q of [.78, .6, .16]) { const s = sigma / 4 * q; blur.uniforms.t.value = A.texture; blur.uniforms.d.value.set(s / A.width, 0); pass(blur, B); blur.uniforms.t.value = B.texture; blur.uniforms.d.value.set(0, s / A.height); pass(blur, A); } }
   function fit() { const q = R.getDrawingBufferSize(new THREE.Vector2()), id = q.x + 'x' + q.y; if (id === size) return; size = id; stale = true; shot?.dispose(); A?.dispose(); B?.dispose(); shot = new THREE.FramebufferTexture(q.x, q.y); shot.minFilter = shot.magFilter = THREE.LinearFilter; const w = Math.max(1, q.x >> 2), h = Math.max(1, q.y >> 2); A = rt(w, h); B = rt(w, h); }
   // ---- المكان: من الطاولة قوس لفوق ثم لقدام وجهك ----
   const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), one = V(1, 1, 1), FLIP = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2), Q = new THREE.Quaternion(), RO = new THREE.Quaternion(), Z = V(0, 0, 1);
@@ -28,7 +28,7 @@ export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () =>
     M1.compose(p.sub(c.applyQuaternion(Q)), Q, one); return Math.max(0, .5 - p1.y) * t; }      // الكاميرا قريبة من الخشب؟ الكتاب ينضاء فوقه كأنه بالهواء
   const at = f => { const G = b.group, p = G.position.clone(), q = G.quaternion.clone(); M1.decompose(G.position, G.quaternion, V(0, 0, 0)); try { return f(G); } finally { G.position.copy(p); G.quaternion.copy(q); G.updateMatrixWorld(true); } };
   const lit = o => { let y = false; o.traverse(q => { if (q.isLight) y = true; }); return y; };
-  function draw(shadows) { if (!b) return; fit(); const up = pose(), e = soft(cl(k / .85)), H = shot.image.height, live = stale || k < .16 || k < LIVE && ++beat % 3 === 0;
+  function draw(shadows) { if (!b) return; fit(); const up = pose(), e = soft(cl(k / .85)), H = shot.image.height, live = stale || k < LIVE && ++beat % 3 === 0;
     if (live) { if (shadows || k < LIVE) at(() => { R.setScissorTest(true); R.setScissor(0, 0, 1, 1); studio.render(true); R.setScissorTest(false); });      // ظل الكتاب وهو يرتفع
       const v = b.group.visible; b.group.visible = false; studio.render(false); b.group.visible = v; R.copyFramebufferToTexture(shot); stale = false; }
     room(Math.max(.01, e * H * .055)); back.uniforms.a.value = shot; back.uniforms.b.value = A.texture; back.uniforms.m.value = soft(cl(e * 6)); back.uniforms.z.value = 1 + .035 * ez(k); pass(back, null);
@@ -38,11 +38,13 @@ export function makeFace({ R, S, C, studio, still, begin = () => {}, end = () =>
     if (!live && (shadows || k < 1 || g < 1)) { back2(); at(G => { G.position.y += up; R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.autoClear = false; studio.render(true); R.autoClear = ac; R.setScissorTest(false); }); for (const o of off) o.visible = false; }
     S.background = null; R.autoClear = false; R.clearDepth(); at(G => { G.position.y += up; C.position.y += up; C.updateMatrixWorld(); studio.render(false); C.position.y -= up; C.updateMatrixWorld(); });
     R.autoClear = ac; S.background = bg; back2(); }
+  // وقت الطيران: دقة الشاشة الفعلية. واقف قدامك: الدقة الكاملة
+  const crisp = v => { const q = v ? full() : Math.min(full(), Math.max(1, devicePixelRatio)); if (Math.abs(R.getPixelRatio() - q) > .01) R.setPixelRatio(q); };
   const Mi = new THREE.Matrix4();
   return {
     warm() { fit(); R.copyFramebufferToTexture(shot); room(4); },      // تجهيز المظللات من بدري عشان أول مرة ما تقطّع
     get on() { return !!b; }, get book() { return b; }, get moving() { return !!b && k !== g; }, get k() { return k; }, draw,
-    take(q) { if (b) return false; b = q; k = 0; g = 1; stale = true; begin(q); return true; }, back() { if (b) g = 0; }, stop() { if (!b) return; const q = b; b = null; k = g = 0; end(q); },
-    step(dt) { if (!b) return; if (!b.group.visible) return this.stop(); k = still ? g : cl(k + (g ? dt / GO : -dt / BACK)); if (!g && k === 0) this.stop(); },
+    take(q) { if (b) return false; b = q; k = 0; g = 1; stale = true; begin(q); if (!still) crisp(false); return true; }, back() { if (b) { g = 0; if (!still) crisp(false); } }, stop() { if (!b) return; crisp(true); const q = b; b = null; k = g = 0; end(q); },
+    step(dt) { if (!b) return; if (!b.group.visible) return this.stop(); const w = k; k = still ? g : cl(k + (g ? dt / GO : -dt / BACK)); if (k === 1 && w < 1) crisp(true); if (!g && k === 0) this.stop(); },
     ray(r) { if (!b) return; pose(); r.applyMatrix4(Mi.copy(M0).multiply(M1.clone().invert())); } };      // لمسة على الكتاب قدامك = نفس اللمسة عليه وهو على الطاولة
 }

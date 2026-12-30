@@ -90,7 +90,7 @@ import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=5';
-import {makeFace} from './lama_face.js?v=2';
+import {makeFace} from './lama_face.js?v=4';
 import {loadDecor,makeLamp} from './lama_decor.js?v=7';
 import {makeScreen} from './lama_screen.js?v=10';
 import {makeProps} from './lama_props.js?v=15';
@@ -422,7 +422,7 @@ for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>ful
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
-face=makeFace({R,S,C,studio,still,begin(){ spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
+face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
 function come(b){ if(face.on||wallOn()||studio.on||ext)return; level=0; focus=null; last=b; face.take(b) }
 // زر الخشب داخل لوحة الإضاءة: يبدّل خامة الطاولة، والقديمة تتحرر من ذاكرة الكرت
 { const w=document.createElement('button'); w.id='pl-w1'; const say1=()=>w.textContent='الخشب: '+WOODS[WOOD].t; say1(); document.querySelector('#pl-m').after(w); w.onclick=async()=>{ if(w.disabled)return; w.disabled=true; const to=WOOD==='black'?'brown':'black', m=table.material; try{ const L=await Promise.all(woodMaps(to)), old=[m.map,m.normalMap,m.roughnessMap]; [m.map,m.normalMap,m.roughnessMap]=L; m.normalScale.set(WOODS[to].n,WOODS[to].n); for(const t of old)t.dispose(); WOOD=to; try{localStorage['lama-wood']=to}catch{} say1(); sigS=''; props.redraw() }catch(e){ console.warn(e) } w.disabled=false };
