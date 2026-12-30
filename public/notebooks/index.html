@@ -93,7 +93,7 @@ import {makeMap} from './lama_map.js?v=5';
 import {makeFace} from './lama_face.js?v=4';
 import {loadDecor,makeLamp} from './lama_decor.js?v=7';
 import {makeScreen} from './lama_screen.js?v=10';
-import {makeProps} from './lama_props.js?v=16';
+import {makeProps} from './lama_props.js?v=18';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
@@ -414,7 +414,8 @@ const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:
 const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o),wall:plaster,wallSize:[LEN+6.4,3]});
-const props=makeProps({studio,R,S,VP,hide:()=>S.children.filter(o=>o.isMesh&&(o.material===plaster||o===floor))});
+let docked=null, before=null;      // مكان المشهد ولوحة الإضاءة مفتوحة
+const props=makeProps({studio,R,S,VP,dock(r){ if(r&&!docked)before={...save(),level,rail:{...rail}}; const back=!r&&before; docked=r; refit(); if(back&&before){ if(!level&&before.level===level&&rail.on===before.rail.on){Object.assign(want,{x:before.x,y:before.y,z:before.z,d:before.d,pt:before.pt})} before=null } sigS='' },hide:()=>S.children.filter(o=>o.isMesh&&(o.material===plaster||o===floor))});
 $('whole').onclick=()=>full.set(!full.g); document.body.classList.toggle('whole',true); full.set(1);
 let downT=0, skip=null;
 for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(face?.on)return; if(full.g||full.k>.02){ e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(downT); const b=t==='pointerdown'&&hit(e)?.b, n=performance.now(); if(b){ if(tapB?.b===b&&n-tapB.t<420){ tapB=null; skip=e.pointerId; return come(b) } tapB={b,t:n}; downT=setTimeout(()=>{ if(!face.on)full.set(0) },430); return } full.set(0) } },{capture:true,passive:false});
@@ -423,14 +424,14 @@ for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>ful
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
-face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
+face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ props.show(false); spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
 function come(b){ if(face.on||wallOn()||studio.on||ext)return; level=0; focus=null; last=b; face.take(b) }
 // زر الخشب داخل لوحة الإضاءة: يبدّل خامة الطاولة، والقديمة تتحرر من ذاكرة الكرت
 { const w=document.createElement('button'); w.id='pl-w1'; const say1=()=>w.textContent='الخشب: '+WOODS[WOOD].t; say1(); document.querySelector('#pl-m').after(w); w.onclick=async()=>{ if(w.disabled)return; w.disabled=true; const K=Object.keys(WOODS), to=K[(K.indexOf(WOOD)+1)%K.length], m=table.material; try{ const L=await Promise.all(woodMaps(to)), old=[m.map,m.normalMap,m.roughnessMap]; [m.map,m.normalMap,m.roughnessMap]=L; m.normalScale.set(WOODS[to].n,WOODS[to].n); m.metalness=WOODS[to].m??0; m.specularIntensity=WOODS[to].s??1; for(const t of old)t.dispose(); WOOD=to; try{localStorage['lama-wood-3']=to}catch{} say1(); sigS=''; props.redraw() }catch(e){ console.warn(e) } w.disabled=false };
   const g=document.createElement('button'); g.id='pl-w2'; const say2=()=>g.textContent='الخطوط: '+(ACROSS?'بالعرض':'بالطول'); say2(); w.after(g); g.onclick=()=>{ ACROSS=!ACROSS; try{localStorage['lama-grain-2']=ACROSS?'across':'long'}catch{} const m=table.material; for(const t of [m.map,m.normalMap,m.roughnessMap])t.rotation=turnOf(WOOD); say2(); sigS=''; props.redraw() } }
 $('put').onclick=()=>face.back();
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
-const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
+const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,docked??{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(VP.x,innerHeight-VP.y-VP.h,VP.w,VP.h);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
