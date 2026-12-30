@@ -23,8 +23,9 @@ const ROWS = [
   ["youtube","يوتيوب",[["a",[2.2,2.4,3.0],14.62,"#ffefdd",1.3],["a",[-2.5,1.0,2.0],10.19,"#ddeaff",1.8],["a",[0,2.5,-2.8],18.3,"#b3d3ff",0.8],["a",[0,0.5,-1.8],28.73,"#ff7650",1.5],["a",[0,4.0,0],4.48,"#ffffff",1.2]],212,25.4]
 ];
 const KEY = 'lama-pro-light', FIRST = 'studio', R = 1.275 * .65, AIM = [.102, 0, 0];
-const light = ([t, p, E, color, size], i) => { const pos = p.map((v, k) => +(AIM[k] + v * R).toFixed(3)), d2 = p.reduce((a, v) => a + v * v, 0) * R * R;
-  return { id: i + 1, name: 'نور ' + (i + 1), on: 1, color, aim: AIM, pos, power: +(E * d2).toFixed(2), blur: 12, shadow: i ? 0 : 1, where: 'all', soft: 100, ...(t === 'p' ? { type: 'point' } : { type: 'spot', full: 1, panel: 1, angle: i ? 80 : 58, src: +(size * R).toFixed(3) }) }; };
+const FAR = 6;      // كل الأنوار على بُعد 6 متر من الطاولة، بنفس اتجاهها في الإضافة. القوة تتعوّض عشان ما تعتم الطاولة
+const light = ([t, p, E, color, size], i) => { const n = Math.hypot(...p), pos = p.map((v, k) => +(AIM[k] + v / n * FAR).toFixed(3));
+  return { id: i + 1, name: 'نور ' + (i + 1), on: 1, color, aim: AIM, pos, power: +(E * FAR * FAR).toFixed(2), blur: 12, shadow: i ? 0 : 1, where: 'all', soft: 100, ...(t === 'p' ? { type: 'point' } : i ? { type: 'spot', full: 1, panel: 1, angle: 80, src: +(size * R).toFixed(3) } : { type: 'spot', full: 1, panel: 0, soft: 25, angle: 27, src: +(size * R).toFixed(3) }) }; };
 export const PROPS = ROWS.map(([id, name, lights, ambient, exposure]) => ({ id, name, s: { lights: lights.map(light), sky: { type: 'blender', power: +Math.max(4, ambient * .16).toFixed(1) }, ambient, exposure, master: 100, bounce: { color: '#ffffff', ground: '#b9b2a8' } } }));
 
 const CSS = `#pl-btn{position:fixed;top:96px;inset-inline-start:22px;z-index:6;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
@@ -44,7 +45,7 @@ export function makeProps({ studio }) {
   box.innerHTML = `<header>الإضاءة<button id="pl-x" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="pl-g"></div>`; document.body.append(btn, box); const grid = box.querySelector('#pl-g');
   const mark = () => { for (const b of grid.children) { const v = b.dataset.p === now; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); } };
   function wear(id) { const q = all.find(q => q.id === id); if (!q) return; now = id; studio.wear(q.s, false); try { localStorage.setItem(KEY, id); } catch {} mark(); }
-  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="pro/${q.id}.webp?v=1" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
+  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="pro/${q.id}.webp?v=2" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
   btn.onclick = () => show(box.hidden); box.querySelector('#pl-x').onclick = () => { show(false); btn.focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); show(false); } }, true);
   let s0 = null; try { s0 = localStorage.getItem(KEY); } catch {}
   wear(all.some(q => q.id === s0) ? s0 : FIRST);
