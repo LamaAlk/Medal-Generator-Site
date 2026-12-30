@@ -14,7 +14,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webki
 <script>
 'use strict';
 const cv=document.getElementById('c'), gl=cv.getContext('webgl2',{antialias:true});
-if(!gl) document.body.textContent='المتصفح ما يدعم العرض ثلاثي الأبعاد';
+if(!gl) document.body.textContent='المتصفح أوقف العرض ثلاثي الأبعاد. اقفلي المتصفح كله وافتحيه من جديد.';
+/* لو انقطع كرت الشاشة (نوم الجهاز أو ضغط) ترجع الصفحة وحدها بدل ما تبقى بيضا */
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
 const PI=Math.PI, AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 /* ---------- math ---------- */
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
