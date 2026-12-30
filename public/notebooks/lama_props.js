@@ -150,7 +150,7 @@ export function makeProps({ studio, R: gl, S, VP, hide = () => [], dock = () => 
   // ---------- الظل ----------
   // كل نور له زر ظل. لو النور اللي يرمي الظل انطفى، الظل ينتقل لأقوى نور شغال. أكثر شي 4 مع بعض، حد كرت الشاشة
   // الوضوح: لين 100% يغمّق الظل نفسه، وفوقها يهدّي الأنوار اللي ما ترمي ظل ويعوّض السطوع، فتبقى الطاولة بنفس نورها. النعومة: حجم مصدر الظل
-  const SHD = { v: 100, f: 100 }, shd = () => ({ ...SHD, ...own[now]?.s }); let casts = [];
+  const SHD = { v: 150, f: 100 }, shd = () => ({ ...SHD, ...own[now]?.s }); let casts = [];
   function shade(s) { const o = own[now] ?? {}, { v, f } = shd(), far = l => Math.hypot(...l.pos.map((q, k) => q - l.aim[k])), hit = l => l.power / far(l) ** 2 * Math.max(.05, (l.pos[1] - l.aim[1]) / far(l)), L = s.lights, live = L.map(l => l.power > 0), by = L.map((_, i) => i).filter(i => live[i]).sort((a, b) => hit(L[b]) - hit(L[a]));
     casts = L.map((l, i) => live[i] && !!(o[i]?.sh ?? l.shadow)); if (!casts.some(Boolean) && !L.some((_, i) => o[i]?.sh === 0) && by.length) casts[by[0]] = true; { let n = 0; for (const i of by) if (casts[i] && ++n > 4) casts[i] = false; }
     const many = casts.filter(Boolean).length, key = L.reduce((a, l, i) => a + (casts[i] ? hit(l) : 0), 0), rest = L.reduce((a, l, i) => a + (live[i] && !casts[i] ? hit(l) : 0), 0) + s.ambient / 100, dim = v > 100 && key ? 1 - (v - 100) / 100 * .92 : 1;
