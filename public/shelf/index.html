@@ -177,7 +177,7 @@ function layout(){const asp=cv.clientWidth/cv.clientHeight,narrow=asp<.85,BH=712
  shelves=Y;shelfMesh=Y.map((y,i)=>rbox(i===1&&!narrow?-W:-inner/2-4,y-13,-146,inner/2+4,y,6,1.2));holes=[];backMesh=null;
  wallMesh=quad(-W,-H,W,H*2,-148);
  if(!built){built={top:['التحصين  ١','أذكار|المساء','أذكار|الصباح','أذكار|متنوعة'].map((t,i)=>modelBook({title:t.split('|'),row:0,white:i%2==0})),
-  sur:['البقرة','الفاتحة','الفلق','الناس','الإخلاص'].map(n=>makeBook({d:11,dv:1,fam:'Amiri',title:['سورة',n],row:1})),
+  sur:['البقرة','الفاتحة','الفلق','الناس','الإخلاص'].map(n=>makeBook({d:11,h:175,dv:1,fam:'Amiri',title:['سورة',n],row:1})),
   juz:Array.from({length:30},(_,i)=>makeBook({d:9.6,dv:1,fam:'Amiri',title:['الجزء',juzName(i+1)],row:1,n:i+1})),
   head:null};
   const c={parts:[{m:quad(-130,-22,130,22,0),col:[1,1,1],tex:textTex(['إضافة من القرآن'],'#111',28,260,44),bump:0,gloss:0,alpha:true,flat:true,useFlat:true,M:T(0,0,0)}],x:0,y:0,z:0,yaw:0,pitch:0,lift:0,s:1,t:{},spin:0,tilt:0,label:true};built.head=c}
