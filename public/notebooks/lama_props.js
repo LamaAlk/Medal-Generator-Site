@@ -26,7 +26,7 @@ const ROWS = [
   ["stage_spotlight","مسرح",[["s",-18.0,74.0,1.25,6.88,"#ffe0c7",0.24,18.0,0.38],["a",152.0,36.0,1.1,11.2,"#aad7ff",0.55,52,0],["a",35.0,18.0,1.25,2.44,"#fff6ed",0.9,52,0]],1.5,"#a5bcff","#596378",43],
   ["outdoor_overcast","يوم غيم",[["a",-36.0,58.0,1.25,14.26,"#fff9f2",1.65,57.5,0],["a",65.0,40.0,1.35,7.64,"#faf6ff",1.75,60,0]],131.2,"#ebf3ff","#87827e",69]
 ];
-const KEY = 'lama-prop-light', DIST = 2.41 /* قاعدة الإضافة: نصف قطر الطاولة × 2.45 */, AIM = [.102, 0, 0], RAD = Math.PI / 180;
+const KEY = 'lama-prop-light', DIST = 2.09 /* قاعدة الإضافة: نصف قطر الطاولة × 2.45 */, AIM = [.102, 0, 0], RAD = Math.PI / 180;
 const light = ([t, az, el, dist, E, color, size, angle, blend], i) => { const d = dist * DIST, a = az * RAD, h = el * RAD;
   return { id: i + 1, name: 'نور ' + (i + 1), on: 1, color, aim: AIM, pos: [AIM[0] + d * Math.sin(a) * Math.cos(h), d * Math.sin(h), d * Math.cos(a) * Math.cos(h)].map(v => +v.toFixed(3)),
     power: +(E * d * d).toFixed(2), angle, blur: 12, shadow: i ? 0 : 1, where: 'all',
@@ -49,9 +49,10 @@ export function makeProps({ studio }) {
   const btn = document.createElement('button'), box = document.createElement('section'); btn.id = 'pl-btn'; btn.textContent = 'الإضاءة'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'pl'); box.id = 'pl'; box.hidden = true; box.setAttribute('aria-label', 'الإضاءات الجاهزة');
   box.innerHTML = `<header>الإضاءة<button id="pl-x" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="pl-g"></div>`; document.body.append(btn, box); const grid = box.querySelector('#pl-g');
   const mark = () => { for (const b of grid.children) { const v = b.dataset.p === now; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); } };
-  function wear(id) { const q = all.find(q => q.id === id); if (!q) return; now = id; studio.wear(q.s, false); try { id === 'mine' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, id); } catch {} mark(); }
-  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="props/${q.id}.webp?v=3" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
+  function wear(id) { const q = all.find(q => q.id === id); if (!q) return; now = id; studio.wear(q.s, false); try { localStorage.setItem(KEY, id); } catch {} mark(); }
+  const show = v => { if (v && !grid.childElementCount) { grid.innerHTML = all.map(q => `<button data-p="${q.id}"><img src="props/${q.id}.webp?v=4" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); };
   btn.onclick = () => show(box.hidden); box.querySelector('#pl-x').onclick = () => { show(false); btn.focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); show(false); } }, true);
-  try { const s = localStorage.getItem(KEY); if (s && s !== 'mine') wear(s); } catch {}
+  let s0 = null; try { s0 = localStorage.getItem(KEY); } catch {}
+  if (s0 !== 'mine') wear(s0 && all.some(q => q.id === s0) ? s0 : 'soft_studio');      // تفتح على «استديو ناعم» عشان يبان لون الطاولة، إلا إذا اخترتي غيرها
   return { wear, show, all, get now() { return now; } };
 }

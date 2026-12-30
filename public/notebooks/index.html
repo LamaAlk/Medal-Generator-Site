@@ -29,6 +29,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 /* مخفي مؤقتاً: احذفي هذا السطر يرجع الزر */ #open-studio{display:none!important}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
+#whole{position:fixed;top:150px;inset-inline-start:22px;z-index:6;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#1d130cb3;color:#f6ead6;font:inherit;font-weight:600;cursor:pointer}body.making #whole,body.editing #whole{display:none}
 #live{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:16px;background:#1d130cb8;font-size:14px;pointer-events:none}#studio{display:none}#studio.open{display:flex;inset:0}#studio.open.drawer{left:auto;width:min(440px,92vw);z-index:20}#studio.drawer .react{grid-template-columns:1fr}#studio.drawer .grid{grid-template-columns:minmax(0,1fr)!important}
 #studio{position:fixed;flex-direction:column;gap:10px;padding:12px 16px;background:#241910;font-size:14px;overflow:hidden}
 #studio button{font:inherit;color:inherit;border:0;background:#3a2a1d;min-height:38px;padding:0 13px;border-radius:19px;cursor:pointer;white-space:nowrap}#studio button:hover{background:#4c3828}#studio button.on{background:#f6ead6;color:#2a1a10}
@@ -64,13 +65,15 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 <div id="giz"><svg id="gmove" viewBox="-54 -54 108 108" role="img" aria-label="تحريك الكاميرا على المحاور"></svg><svg id="gturn" viewBox="-54 -54 108 108" role="img" aria-label="تدوير الكاميرا حول المحاور"></svg></div>
 <div id="where" role="group" aria-label="الشريط"><div id="acts"></div>
 </div>
-<button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="open-studio">استديو الإضاءة</button>
+<button id="spin" hidden aria-label="تدوير القطعة: اسحبيه حولها"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.800 3.500v4.200h-4.200"/></svg></button><button id="whole">سطح الطاولة</button><button id="open-studio">استديو الإضاءة</button>
 <section id="studio" aria-label="إعدادات الإضاءة"><header><nav role="tablist"><button id="t-lights" role="tab">الإضاءة</button><button id="t-sky" role="tab">السماء</button><button id="t-els" role="tab">العناصر</button><button id="t-saved" role="tab">المحفوظة</button><button id="t-ready" role="tab">الجاهزة</button></nav><i></i><button id="st-undo" hidden>تراجع</button><button id="st-pub" hidden>رجوع للمنشور</button><button id="st-copy">نسخ للنشر</button><button id="st-save">محفوظ</button><button id="st-exit">خروج</button></header><div id="st-body"></div></section>
 <div id="pad" role="group" aria-label="تحريك الكاميرا">
 <i></i><button data-k="fwd" aria-label="قدّام"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><i></i>
 <button data-k="tiltL" aria-label="ميلان لأعلى"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><button data-k="home" aria-label="الرجوع للمشهد كامل"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></button><button data-k="tiltR" aria-label="ميلان لأسفل"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
 <i></i><button data-k="back" aria-label="ورا"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><i></i>
 </div>
+<script>/* لو فيه نسخة أحدث على الموقع والمتصفح ماسك القديمة: يحدّث نفسه مرة وحدة */
+fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified');if(!m)return;const n=Date.parse(m),k='lama-fresh';if(n-Date.parse(document.lastModified)>2000&&sessionStorage.getItem(k)!==m){sessionStorage.setItem(k,m);location.replace(location.pathname+'?v='+n)}}).catch(()=>{})</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -87,11 +90,11 @@ import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=5';
 import {loadDecor,makeLamp} from './lama_decor.js?v=6';
 import {makeScreen} from './lama_screen.js?v=10';
-import {makeProps} from './lama_props.js?v=3';
+import {makeProps} from './lama_props.js?v=5';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
-// المقاس: شاشتين آيباد 12 إنش (1366×1024) جنب بعض بالضبط: 79.7 + 79.7 سم. واللوحة في الشاشة اليمين
-LEN=1.594, PANEL=[MID-LEN/4,MID,MID+LEN/4], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
+// المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
+LEN=1.275, PANEL=[MID-.239,MID,MID+.239], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
 try{
 // ظل ناعم خفيف (PCF على قرص): 12 عينة وقت الحركة و32 لما تثبت الصورة
 { const k='shadowmap_pars_fragment', c=THREE.ShaderChunk[k], a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',a);
@@ -116,7 +119,7 @@ const R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,alpha:true,powe
 R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;
 const S=new THREE.Scene(); S.background=new THREE.Color(0x1d130c);
 const pmrem=new THREE.PMREMGenerator(R), roomSet=new RoomEnvironment(), env=pmrem.fromScene(roomSet,.04).texture; roomSet.dispose(); pmrem.dispose(); S.environment=env; S.environmentIntensity=.16; const hemi=new THREE.HemisphereLight(0xffe6c4,0x8a6a48,.42); S.add(hemi);
-const C=new THREE.PerspectiveCamera(26,1,.02,6);
+const C=new THREE.PerspectiveCamera(26,1,.02,14);
 let got=0, all=0, pct=0; const tick=()=>{got++;pct=Math.max(pct,Math.min(99,Math.round(got/Math.max(all,47)*100)));const w=$('wait');if(w)w.textContent='تحميل المشهد بكامل الجودة… '+pct+'%'};
 const TL=new THREE.TextureLoader(), grab1=async(f,n=3)=>{for(;;)try{return await TL.loadAsync(f)}catch(e){if(--n<1)throw new Error('ما تحمّلت الصورة '+f);await new Promise(r=>setTimeout(r,900))}},      // انقطاع لحظي في الشبكة ما يطيّح المشهد
 tex=async(f,o={})=>{all++;const t=await grab1(f);if(o.c!==0)t.colorSpace=THREE.SRGBColorSpace;if(o.wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.mir){t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(o.mir,2)}t.anisotropy=ANI;R.initTexture(t);tick();return t};
@@ -145,14 +148,14 @@ const books=M.books.map((spec,i)=>{
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
-// الطاولة: Lommarp من BlenderKit (Cynicalitz G، Royalty Free). مطوّلة من النص إلى 1.594م، والأرجل والأطراف بنسبتها الأصلية
-const [deskGeo,knobGeo]=await fetch('decor/desk.bin?v=2').then(r=>{if(!r.ok)throw new Error('ما تحمّلت الطاولة');return r.arrayBuffer()}).then(b=>{ const v=new DataView(b), out=[]; let o=0; while(o<b.byteLength){ const n=v.getUint32(o,true), m=v.getUint32(o+4,true), g=new THREE.BufferGeometry(); o+=8;
+// الطاولة: Lommarp من BlenderKit (Cynicalitz G، Royalty Free). مطوّلة من النص إلى 1.275م، والأرجل والأطراف بنسبتها الأصلية
+const [deskGeo,knobGeo]=await fetch('decor/desk.bin?v=3').then(r=>{if(!r.ok)throw new Error('ما تحمّلت الطاولة');return r.arrayBuffer()}).then(b=>{ const v=new DataView(b), out=[]; let o=0; while(o<b.byteLength){ const n=v.getUint32(o,true), m=v.getUint32(o+4,true), g=new THREE.BufferGeometry(); o+=8;
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b,o,n*3),3)); o+=n*12; g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b,o,n*2),2)); o+=n*8; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1)); o+=m*2+(m%2)*2; const q=new THREE.InterleavedBuffer(new Int8Array(b,o,n*4),4); g.setAttribute('normal',new THREE.InterleavedBufferAttribute(q,3,0,true)); o+=n*4; out.push(g) } return out });
 wood.wrapS=wood.wrapT=THREE.MirroredRepeatWrapping;
 const table=new THREE.Mesh(deskGeo,std({map:wood,roughness:.45})), knobs=new THREE.Mesh(knobGeo,std({color:new THREE.Color().setRGB(.121,.0744,.0302,THREE.LinearSRGBColorSpace),metalness:1,roughness:.241})); table.position.set(MID,M.table,0); table.add(knobs); for(const o of [table,knobs])o.castShadow=o.receiveShadow=true; S.add(table);
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 81 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.807,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
-{ const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-${(LEN/2).toFixed(4)}),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
+{ const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-1.1),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
 side(LEN+6.4,3,MID,YM,RZ[0],0,0,plaster); const floor=side(3,2,MID,RY[0],ZM,-Math.PI/2,0,std({color:0x8d8780,roughness:.8}));      // بدون سقف
 // الأرض تحجب اللي تحتها، والجدار ما يحجب الضوء، مثل بلندر
 const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blockers=[[3,.05,2.05,MID,RY[0]-.045,ZM]].map(([w,h,d,x,y,z])=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),veil);o.position.set(x,y,z);o.castShadow=true;o.visible=false;o.raycast=()=>{};S.add(o);return o});
@@ -187,31 +190,36 @@ const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchM
 const cam={x:0,y:0,z:0,d:1.3,pt:0}, want={...cam,tilt:0}, E=new THREE.Euler(0,0,0,'YXZ'), HALF=()=>Math.tan(THREE.MathUtils.degToRad(C.fov/2));
 // pt زاوية وقفة الكاميرا، وtilt اتجاه النظر من مكانها. الدوران يمين ويسار مقفول
 const GQ=new THREE.Quaternion(), WQ=new THREE.Quaternion(), TQ=new THREE.Quaternion(), rot=[0,0,0], E2=new THREE.Euler(0,0,0,'ZYX'), aimQ=()=>WQ.setFromEuler(E2.set(rot[0]-Math.PI/2,rot[1],rot[2],'ZYX')), look=t=>{rot[0]=t;rot[1]=rot[2]=0;aimQ()};      // GQ اتجاه النظر الحالي، WQ المطلوب
+// الطاولة كاملة من قدّام: تفتح عليها الصفحة، وأول لمسة تنزل للسطح
+const full={k:1,g:1,p:V(0,0,0),q:new THREE.Quaternion(),m:new THREE.Matrix4(),
+  mix(){ const t=ez(this.k), f=Math.tan(THREE.MathUtils.degToRad(C.fov/2)), d=Math.max(1.78/2/f/C.aspect,1.5/2/f), a=V(MID+.03,-.2,0); this.p.set(-.36,.5,1).normalize().multiplyScalar(d).add(a); this.q.setFromRotationMatrix(this.m.lookAt(this.p,a,V(0,1,0))); C.position.lerp(this.p,t); C.quaternion.slerp(this.q,t) },
+  step(dt){ if(this.k===this.g)return; this.k=still?this.g:cl(this.k+Math.sign(this.g-this.k)*dt/1.1); if(Math.abs(this.k-this.g)<1e-3)this.k=this.g; document.body.classList.toggle('whole',this.k>.5) },
+  set(v){ this.g=v?1:0; $('whole').textContent=v?'سطح الطاولة':'الطاولة كاملة'; if(v)go('table') }};
 let ext=null;      // كاميرا بلندر، لما تكون الصفحة مربوطة فيه
-const place=()=>{ if(ext){C.position.set(...ext.p);GQ.set(...ext.q);C.quaternion.copy(GQ);C.updateMatrixWorld();return} E.set(cam.pt-Math.PI/2,0,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));C.quaternion.copy(GQ);C.updateMatrixWorld()};
+const place=()=>{ if(ext){C.position.set(...ext.p);GQ.set(...ext.q);C.quaternion.copy(GQ);C.updateMatrixWorld();return} E.set(cam.pt-Math.PI/2,0,0);C.quaternion.setFromEuler(E);C.position.set(0,0,cam.d).applyQuaternion(C.quaternion).add(V(cam.x,cam.y,cam.z));C.quaternion.copy(GQ); if(full.k>0)full.mix(); C.updateMatrixWorld()};
 let mode='table', panel=1, paged=true;          // paged: الكاميرا على شاشة كاملة، فالسحب ينقل بين الشاشتين
 const wallOn=()=>mode==='wall';
 // ---------- حدود مغناطيسية: أطراف الصورة ما تطلع عن أطراف الطاولة ----------
-const TX=LEN/2, TZ=.3, WZ=-.31, EDGE=Array.from({length:28},(_,i)=>i/27*2-1).flatMap(t=>[[-1,t],[1,t],[t,-1],[t,1]]), dirV=V(0,0,0), eye=V(0,0,0);
+const TX=()=>wallOn()?.797:LEN/2, TZ=.3, WZ=-.31, EDGE=Array.from({length:28},(_,i)=>i/27*2-1).flatMap(t=>[[-1,t],[1,t],[t,-1],[t,1]]), dirV=V(0,0,0), eye=V(0,0,0);
 function reach(){ E.set(want.pt-Math.PI/2,0,0); eye.set(0,0,want.d).applyQuaternion(TQ.setFromEuler(E)); eye.x+=want.x; eye.y+=want.y; eye.z+=want.z; const f=HALF(), o={x0:9,x1:-9,z1:-9,y1:-9,bad:false};
   for(const [a,b] of EDGE){ dirV.set(a*f*C.aspect,b*f,-1).applyQuaternion(WQ); const t=dirV.y<-1e-4?-eye.y/dirV.y:1e9, w=dirV.z<-1e-4?(WZ-eye.z)/dirV.z:1e9; if(Math.min(t,w)>50){o.bad=true;continue}
     const q=Math.min(t,w), x=eye.x+dirV.x*q-MID; {o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x)} if(t<=w)o.z1=Math.max(o.z1,eye.z+dirV.z*q); else o.y1=Math.max(o.y1,eye.y+dirV.y*q) } return o }
-const over=(m=0,top=.9)=>{const o=reach();return o.bad?9:Math.max(0,-o.x0-TX+m,o.x1-TX+m,o.z1-TZ,o.y1-top)};
+const over=(m=0,top=.9)=>{const o=reach();return o.bad?9:Math.max(0,-o.x0-TX()+m,o.x1-TX()+m,o.z1-TZ,o.y1-top)};
 const maxD=()=>wallOn()?Math.max(1.8,boardD()):1.8, inRoom=()=>{ want.x=cl(want.x,MID-1.3,MID+1.3);want.pt=wallOn()?Math.PI/2:cl(want.pt,0,1.1);want.d=cl(want.d,wallOn()?.35:.14,level?3.4:maxD());
   want.y=cl(want.y+Math.cos(want.pt)*want.d,.07,1.95)-Math.cos(want.pt)*want.d; const s=Math.sin(want.pt)*want.d; want.z=cl(want.z+s,-.24,Math.max(1.6,s-.3))-s };
-function keep(m=.02,top=9){ inRoom(); for(let i=0;i<60;i++){ const o=reach(), L=TX-m; if(o.bad){ want.d*=.97; continue }
+function keep(m=.02,top=9){ inRoom(); for(let i=0;i<60;i++){ const o=reach(), L=TX()-m; if(o.bad){ want.d*=.97; continue }
     let k=false; if(o.x1-o.x0>2*L+1e-4){const c=(o.x0+o.x1)/2;if(Math.abs(c)>1e-4){want.x-=c;k=true}} else if(-o.x0>L+1e-4){want.x+=-o.x0-L;k=true} else if(o.x1>L+1e-4){want.x-=o.x1-L;k=true} const zb=wallOn()||level||rot[0]>.6?null:backZ(rot[0])-(eye.z-eye.y*Math.tan(rot[0]+HF));      // حافة الطاولة الخلفية ما تبان: الزيادة تروح للامتداد المظلم قدام
     if(zb!==null&&zb>1e-3){want.z+=zb;k=true} else if(o.z1>TZ+1e-4){const q=zb===null?o.z1-TZ:Math.min(o.z1-TZ,-zb);if(q>1e-3||zb===null){want.z-=q;k=true}} if(!wallOn()&&o.y1>top){want.d*=.97;continue} if(wallOn()&&o.y1>.9){want.y-=o.y1-.9;k=true} if(!k)break } }
 // تدوير حول النقطة اللي في وسط الشاشة، فتبقى قدامك
-function orbit(i,v,s0,r0){ Object.assign(want,s0); rot[i]=r0; aimQ(); if(i){ const w0=reach(), wide=Math.max(2*TX,w0.x1-w0.x0), deep=Math.max(.03,w0.z1-TZ+.01); const e=eye.clone(), d=dirV.set(0,0,-1).applyQuaternion(WQ).clone(), t=Math.min(d.y<-1e-4?-e.y/d.y:9,d.z<-1e-4?(WZ-e.z)/d.z:9,3), p=e.clone().addScaledVector(d,t); rot[i]=v; aimQ(); dirV.set(0,0,-1).applyQuaternion(WQ); const g=dirV.clone(), q=E.set(s0.pt-Math.PI/2,0,0), st=V(0,0,1).applyEuler(q); for(let k=1;k>.3;k*=.97){ const D=s0.d*k; want.d=D; want.x=p.x-g.x*t*k-st.x*D; want.y=p.y-g.y*t*k-st.y*D; want.z=p.z-g.z*t*k-st.z*D; const o=reach(); if(!o.bad&&o.x1-o.x0<=wide*1.02&&(wallOn()||o.z1-TZ<deep&&o.y1<.25))break } } else { rot[i]=v; aimQ() } keep(0,i?.3:9) }
+function orbit(i,v,s0,r0){ Object.assign(want,s0); rot[i]=r0; aimQ(); if(i){ const w0=reach(), wide=Math.max(2*TX(),w0.x1-w0.x0), deep=Math.max(.03,w0.z1-TZ+.01); const e=eye.clone(), d=dirV.set(0,0,-1).applyQuaternion(WQ).clone(), t=Math.min(d.y<-1e-4?-e.y/d.y:9,d.z<-1e-4?(WZ-e.z)/d.z:9,3), p=e.clone().addScaledVector(d,t); rot[i]=v; aimQ(); dirV.set(0,0,-1).applyQuaternion(WQ); const g=dirV.clone(), q=E.set(s0.pt-Math.PI/2,0,0), st=V(0,0,1).applyEuler(q); for(let k=1;k>.3;k*=.97){ const D=s0.d*k; want.d=D; want.x=p.x-g.x*t*k-st.x*D; want.y=p.y-g.y*t*k-st.y*D; want.z=p.z-g.z*t*k-st.z*D; const o=reach(); if(!o.bad&&o.x1-o.x0<=wide*1.02&&(wallOn()||o.z1-TZ<deep&&o.y1<.25))break } } else { rot[i]=v; aimQ() } keep(0,i?.3:9) }
 const save=()=>({x:want.x,y:want.y,z:want.z,d:want.d,pt:want.pt}), step1=f=>{const v=over(-.002,wallOn()?1.2:.35),s=save(),r=rot.slice();f();const d=want.d;keep(0);if(want.d<d-1e-4||over(-.002,wallOn()?1.2:.35)>Math.max(0,v)+2e-3){Object.assign(want,s);rot.splice(0,3,...r);aimQ()}};      // خطوة ما تنفع داخل الحدود = ما تصير
-const magnet=()=>{const o=reach(),L=TX-.004,a=o.x0+L,b=L-o.x1;if(Math.min(a,b)<.07&&Math.min(a,b)>0)want.x+=a<b?-a:b};      // قريب من الطرف؟ يلصق فيه
+const magnet=()=>{const o=reach(),L=TX()-.004,a=o.x0+L,b=L-o.x1;if(Math.min(a,b)<.07&&Math.min(a,b)>0)want.x+=a<b?-a:b};      // قريب من الطرف؟ يلصق فيه
 // كل شاشة 80×60 سم = نسبة الآيباد 4:3، والطاولة شاشتين والحائط شاشتين
 // ---------- سكة الكاميرا المقوّسة: A فوق الطاولة ← B انتقال ← C أفقي قدام اللوحة ويوقف ----------
 const HF=13*Math.PI/180, backZ=a=>-.297+.0206*Math.tan(a+HF), VIEWS=[60,67,80,90].map(deg=>{const a=(90-deg)*Math.PI/180,h=(.298-backZ(a))/(Math.tan(a+HF)-Math.tan(a-HF));return{deg,tilt:a,d:h/Math.cos(a),z:backZ(a)+h*(Math.tan(a+HF)-Math.tan(a))}}); let pose=VIEWS[1];      // كل زاوية وبعدها: الطاولة تملى الشاشة وحافتها ما تبان
 const rail={on:true,s:0,g:0,v:0,x:null};
 const boardD=()=>{const f=HALF(),m=40;return Math.max(BOARD.h/2/f*VP.h/(VP.h-m),BOARD.w/2/f/C.aspect*VP.w/(VP.w-m))+.036};      // اللوحة وحولها 20 بكسل
-const keepX=()=>{for(let i=0;i<4;i++){const o=reach();if(o.bad)return;if(o.x1-o.x0>2*TX){want.x-=(o.x0+o.x1)/2;continue}if(-o.x0>TX+1e-4)want.x+=-o.x0-TX;else if(o.x1>TX+1e-4)want.x-=o.x1-TX;else return}};
+const keepX=()=>{for(let i=0;i<4;i++){const o=reach();if(o.bad)return;if(o.x1-o.x0>2*TX()){want.x-=(o.x0+o.x1)/2;continue}if(-o.x0>TX()+1e-4)want.x+=-o.x0-TX();else if(o.x1>TX()+1e-4)want.x-=o.x1-TX();else return}};
 function ride(){ const s=rail.s, m=(a,b)=>a+(b-a)*s; mode=s>.5?'wall':'table'; Object.assign(want,{y:m(0,BOARD.y),z:m(pose.z,-.31),d:m(pose.d,boardD()),tilt:m(pose.tilt,Math.PI/2)}); want.pt=want.tilt; look(want.tilt); keepX() }
 function far(){ paged=true; Object.assign(rail,{on:true,s:wallOn()?1:0,g:wallOn()?1:0,v:0}); want.x=wallOn()?BOARD.x:PANEL[panel]; ride() }
 function toRail(){ rail.on||Object.assign(rail,{on:true,s:cl((rot[0]-pose.tilt)/(Math.PI/2-pose.tilt)),v:0}); level=0 }      // يرجع للسكة من أي مكان
@@ -395,7 +403,10 @@ const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:
 const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o),wall:plaster,wallSize:[LEN+6.4,3]});
-const props=makeProps({studio});      // إضاءات Prop Light Studio
+const props=makeProps({studio});
+$('whole').onclick=()=>full.set(!full.g); document.body.classList.toggle('whole',true); full.set(1);
+for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(full.g||full.k>.02){ full.set(0); e.stopImmediatePropagation(); e.preventDefault() } },{capture:true,passive:false});
+for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>full.g&&full.set(0),true);      // إضاءات Prop Light Studio
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
@@ -407,7 +418,7 @@ const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
   onX:(x,rel)=>{ level=0; paged=false; want.x=rel?want.x+x:x; rail.on?ride():keep(0); say() },
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
-function step(dt){ mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
+function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   tiltStep();
@@ -437,6 +448,6 @@ cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.la
 rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
-window.lama={props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={full,props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
