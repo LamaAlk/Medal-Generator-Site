@@ -88,7 +88,7 @@ const ROWS1 = [
   ["three_point","ثلاث نقاط",[["a",-45.0,40.0,1.0,14.26,"#ffecdb",0.75,52,0],["a",48.0,20.0,1.2,4.33,"#fffffd",0.99,52.5,0],["a",138.0,46.0,1.05,12.22,"#fff3e7",0.47,52,0]],17.6,"#dae7ff","#6c6c7c",47],
   ["cinematic","سينمائي",[["a",-52.0,28.0,1.0,18.33,"#ffd7a2",0.57,52,0],["a",64.0,22.0,1.25,2.44,"#7ad9ff",1.01,52,0],["a",148.0,36.0,1.05,13.24,"#a0edff",0.44,52,0],["a",-135.0,18.0,1.1,5.6,"#ffbf81",0.31,52,0]],6.2,"#80d2ff","#445c75",34],
   ["dark_moody","غامض هادي",[["a",-48.0,56.0,1.0,15.28,"#ffdec3",0.6,52,0],["a",132.0,28.0,1.05,11.2,"#bcddff",0.44,52,0]],2.0,"#bccfff","#636378",28],
-  ["golden_hour","الساعة الذهبية",[["s",-62.0,14.0,1.4,5.2,"#ffbb81",0.05,40,0],["a",75.0,48.0,1.3,4.84,"#aad7ff",1.5,60,0]],16.3,"#84baff","#776856",100],
+  ["golden_hour","الساعة الذهبية",[["s",-108.0,19.0,1.4,7.4,"#ffbb81",0.05,40,0],["a",75.0,48.0,1.3,2.9,"#f8ead2",1.5,60,0]],16.3,"#f8ead2","#776856",118],
   ["blue_hour","الساعة الزرقاء",[["a",-35.0,55.0,1.15,11.2,"#90bfff",1.35,52,0],["a",65.0,22.0,1.25,5.15,"#86b8ff",1.08,57.5,0],["a",132.0,20.0,1.0,7.38,"#ffaa5f",0.47,52,0]],42.2,"#6398ff","#476398",49],
   ["warm_interior","بيت دافي",[["a",-40.0,32.0,0.95,12.73,"#ffb16e",0.8,52,0],["a",72.0,26.0,1.25,4.84,"#faf6ff",1.2,52,0],["a",145.0,40.0,1.1,7.38,"#ffaa5f",0.49,52,0]],8.8,"#ffdcbc","#92806a",67],
   ["cool_white_studio","أبيض بارد",[["a",-44.0,38.0,1.0,14.26,"#fffefa",0.79,52,0],["a",58.0,20.0,1.2,5.86,"#edefff",1.08,52.5,0],["a",10.0,78.0,1.1,7.13,"#fffefa",0.66,52,0],["a",-145.0,35.0,1.05,10.7,"#f3f2ff",0.46,52,0]],36.9,"#dceaff","#6a7580",47],
@@ -206,7 +206,7 @@ export function makeProps({ studio, R: gl, S, VP, hide = () => [], dock = () => 
   box.querySelector('#pl-m').onclick = () => { seeing = !seeing; try { localStorage.setItem('lama-pro-light-view', seeing ? '1' : '0'); } catch {} see(seeing); }; addEventListener('resize', () => see(seeing));
   let cat = 'first'; const cats = box.querySelector('#pl-k');
   function shelf() { cats.innerHTML = CATS.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === cat}" class="${k === cat ? 'on' : ''}">${n}</button>`).join(''); for (const b of cats.children) b.onclick = () => { cat = b.dataset.k; shelf(); see(seeing); };
-    grid.innerHTML = all.filter(q => q.cat === cat).map(q => `<button data-p="${q.id}"><img src="${q.cat === 'first' ? 'props/' + q.id.slice(3) + '.webp?v=7' : q.cat === 'old' ? 'pro/' + q.id.slice(4) + '.webp?v=7' : 'slp/' + q.id + '.webp?v=3'}" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); }
+    grid.innerHTML = all.filter(q => q.cat === cat).map(q => `<button data-p="${q.id}"><img src="${q.cat === 'first' ? 'props/' + q.id.slice(3) + '.webp?v=8' : q.cat === 'old' ? 'pro/' + q.id.slice(4) + '.webp?v=7' : 'slp/' + q.id + '.webp?v=3'}" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); }
   const show = v => { if (v) { cat = all.find(q => q.id === now).cat; shelf(); tools(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); see(seeing); };
   btn.onclick = () => show(box.hidden); box.querySelector('#pl-x').onclick = () => { show(false); btn.focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); show(false); } }, true);
   let s0 = null; try { s0 = localStorage.getItem(KEY); } catch {}
