@@ -90,7 +90,7 @@ import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=5';
 import {loadDecor,makeLamp} from './lama_decor.js?v=6';
 import {makeScreen} from './lama_screen.js?v=10';
-import {makeProps} from './lama_props.js?v=11';
+import {makeProps} from './lama_props.js?v=12';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
@@ -402,7 +402,7 @@ const board=makeBoard({ani:ANI,S,paper:paper.image,polaroid:polaroid.image,rope:
 const lamp=decor.parts.lamp?makeLamp({box:decor.parts.lamp,S,C,cv,still,busy:()=>!window.lama||studio.on||document.body.classList.contains('making')||!!ext,touch:()=>spin(desk.thing('lamp')),grab:(e,a)=>{ aim({clientX:a.x,clientY:a.y}); const p=ray.intersectObject(decor.parts.lamp,true)[0]?.point; if(p)grabThing(e,desk.thing('lamp'),p); if(act)act.moved=true }}):null; SHARED.lamp=lamp;
 desk=makeTable({books,parts:decor.parts,MID,LEN,y:M.table,keyOf:b=>maker.keyOf(b),lamp:()=>lamp,away:b=>rack.has(b.i),still}); for(const t of desk.things)t.box.updateMatrixWorld(true); lamp?.place();
 const studio=await makeStudio({R,S,C,cam,VP,els,hemi,roomEnv:env,fit:()=>refit(),wallY:WALLY,MID,PX:PANEL[1],books,names:NAMES,onPlace:o=>setPlace(o),wall:plaster,wallSize:[LEN+6.4,3]});
-const props=makeProps({studio});
+const props=makeProps({studio,R,S,VP,hide:()=>S.children.filter(o=>o.isMesh&&(o.material===plaster||o===floor))});
 $('whole').onclick=()=>full.set(!full.g); document.body.classList.toggle('whole',true); full.set(1);
 for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(full.g||full.k>.02){ full.set(0); e.stopImmediatePropagation(); e.preventDefault() } },{capture:true,passive:false});
 for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>full.g&&full.set(0),true);      // إضاءات Prop Light Studio
