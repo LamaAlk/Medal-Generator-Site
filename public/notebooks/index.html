@@ -29,6 +29,7 @@ button:focus-visible{outline:2px solid #f6ead6;outline-offset:2px}
 #spin{position:fixed;left:0;top:0;z-index:4;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#f6ead6;color:#2a1a10;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 14px #0007}#spin[hidden]{display:none}#spin:active{cursor:grabbing;background:#fff}#spin svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 /* مخفي مؤقتاً: احذفي هذا السطر يرجع الزر */ #open-studio{display:none!important}
 #open-studio{position:fixed;top:96px;inset-inline-start:22px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
+#ed{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:20;background:transparent;color-scheme:dark;opacity:0;pointer-events:none;transition:opacity .4s}#ed.on{opacity:1;pointer-events:auto}body.writing #put{display:none}
 #put{position:fixed;top:18px;inset-inline-start:18px;z-index:7;width:48px;height:48px;border:0;border-radius:24px;background:#1d130cb3;color:#f6ead6;display:grid;place-items:center;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}#put svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}body.face #put{opacity:1;visibility:visible;transition-delay:.9s}
 body.face :is(#read,#pad,#giz,#where,#acts,#map,#guide,#pl-btn,#pl,#pl-v,#whole,#spin,#stats){opacity:0!important;pointer-events:none!important}:is(#read,#pad,#giz,#where,#acts,#map,#pl-btn,#whole){transition:opacity .45s}
 #whole{position:fixed;top:150px;inset-inline-start:22px;z-index:6;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#1d130cb3;color:#f6ead6;font:inherit;font-weight:600;cursor:pointer}body.making #whole,body.editing #whole{display:none}
@@ -75,7 +76,7 @@ body.face :is(#read,#pad,#giz,#where,#acts,#map,#guide,#pl-btn,#pl,#pl-v,#whole,
 <i></i><button data-k="back" aria-label="ورا"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><i></i>
 </div>
 <script>/* لو فيه نسخة أحدث على الموقع والمتصفح ماسك القديمة: يحدّث نفسه مرة وحدة */
-const fresh=()=>fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified');if(!m)return;const n=Date.parse(m),k='lama-fresh';if(n-Date.parse(document.lastModified)>2000&&sessionStorage.getItem(k)!==m){sessionStorage.setItem(k,m);location.replace(location.pathname+'?v='+n)}}).catch(()=>{});fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()})</script>
+const fresh=()=>document.getElementById('ed')||fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified');if(!m)return;const n=Date.parse(m),k='lama-fresh';if(n-Date.parse(document.lastModified)>2000&&sessionStorage.getItem(k)!==m){sessionStorage.setItem(k,m);location.replace(location.pathname+'?v='+n)}}).catch(()=>{});fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()})</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -90,7 +91,7 @@ import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=6';
-import {makeFace} from './lama_face.js?v=5';
+import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=7';
 import {makeScreen} from './lama_screen.js?v=10';
 import {makeProps} from './lama_props.js?v=24';
@@ -240,7 +241,7 @@ const COR=.034, CO=.040;
 function zone(b,p){ const x=(p.x-b.group.position.x)/b.group.scale.x, z=(p.z-b.group.position.z)/b.group.scale.x, near=(a,c,r)=>Math.hypot(x-a,z-c)<r;
   if(b.open<.5){ if(near(.022,-.096,.03))return 'shelf'; if(near(.183,-.096,COR))return 'edit'; if(near(.183,.096,COR)||near(.022,.096,COR))return 'next'; if(z<-.068)return 'green'; return 'blue' }
   if(near(-.150,-.097,CO))return 'shelf'; if(near(.141,-.097,CO)||b.flapped!==false&&near(.246,-.09,CO))return 'edit'; if(near(.141,.097,CO))return 'next'; if(near(-.150,.097,CO))return 'prev'; if(z<-.066)return 'green'; return 'blue' }
-let face=null, tapB=null;      // الكتاب اللي قدام وجهك
+let face=null, tapB=null, ed=null, edDirty=false;      // الكتاب اللي قدام وجهك
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hitP=V(0,0,0), cv=R.domElement;
 const aim=e=>{ndc.set((e.clientX-VP.x)/VP.w*2-1,1-(e.clientY-VP.y)/VP.h*2);ray.setFromCamera(ndc,C);face?.ray(ray.ray)}, onPlane=(e,y=.01)=>{aim(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hitP)?hitP.clone():null};
 // الميدالية المسطّحة من صورة: الشفاف منها ما يلقط النقرة
@@ -251,7 +252,7 @@ function hit(e){ aim(e); const L=face?.on?[face.book]:books, h=ray.intersectObje
 // الزاوية العلوية اليمين: وضع التحرير، الدفتر مفتوح والكاميرا فوقه عمودي · نفس الزاوية تطلع منه
 function edit(b){ if(level===4&&focus===b){ setOpen(b,false); focus=null; go('table'); return } setOpen(b,true); paged=false; focus=b; level=4; frame(); say() }
 // التحرير صفحة مستقلة مسطّحة: «مسطور فل فيو». الغرفة للعرض فقط
-async function openFull(b,wh,shut){ await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(shut?'&closed':b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
+async function openFull(b,wh,shut){ if(b&&!wallOn()&&!studio.on&&!ext)return editHere(b,shut); await maker.photos(b); try{sessionStorage.setItem('lama-room','1')}catch{} location.href='../mastoor-full-view/?'+(b?'book='+encodeURIComponent(maker.keyOf(b))+(shut?'&closed':b.want?'&p='+b.spread:''):'board'+(wh?'&white':'')) }
 async function comeBack(){ let r=null; try{r=JSON.parse(sessionStorage.getItem('lama-return'));sessionStorage.removeItem('lama-return')}catch{} if(!r)return; const b=books.find(q=>!q.dead&&maker.keyOf(q)===(r.make??r.book)); if(r.board){ focus=null; go('wall'); if(r.white)setTimeout(()=>curtain.pull(1),300) } else if(b){ if(rack.has(b.i))rack.set(b.i,false); if(r.make)return maker.enter(b,0); for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.paper(); if(r.closed)return aimAt(b); setOpen(b,true); paged=false; focus=b; level=3; frame(); say() } }
 addEventListener('pageshow',e=>{ if(e.persisted){ ready(); run=true; sigS=''; clock.getDelta(); maker.syncPages(); pad.draw().then(()=>{sigS=''}); goHome(); board.reload(); curtain.reload(); comeBack() } });
 function setOpen(b,o){ const was=b.want; if(o&&!was)desk?.pull(b); b.want=o?1:0; if(o)last=b; else if(was)desk?.settle(b); room(); if(level&&focus===b)frame(); say() }
@@ -358,7 +359,7 @@ for(const r of await ownRecs)maker.create(r);
 const editB=document.createElement('button'); editB.id='bk-edit'; editB.title='تحرير'; editB.setAttribute('aria-label','تحرير الدفتر أو السبورة'); editB.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.600L16.500 4.100a1.700 1.700 0 0 1 2.400 0l1 1a1.700 1.700 0 0 1 0 2.400L8.600 18.800zM14.300 6.300l3.400 3.400"/></svg>'; $('mk-new').after(editB);
 // الزائد والتحرير ينقلون لصفحة «مسطور فل فيو». q: دفتر، أو دالة تجهّز دفتر جديد
 const busy=document.createElement('div'); busy.id='busy'; busy.hidden=true; busy.setAttribute('role','status'); document.body.append(busy); let going=false;
-async function goEdit(q,fresh){ if(going)return; going=true; rack.peek(false); busy.textContent=fresh?'أجهّز دفترك الجديد…':'أفتح صفحة التحرير…'; busy.hidden=false; document.body.classList.add('busy'); await new Promise(r=>setTimeout(r,60)); try{ const b=typeof q==='function'?await q():q; await openFull(b,false,fresh) }catch(e){ console.warn(e); busy.textContent='ما انفتحت صفحة التحرير، جربي مرة ثانية'; setTimeout(ready,2600); return } setTimeout(ready,6000) }
+async function goEdit(q,fresh){ if(going)return; going=true; rack.peek(false); busy.textContent=fresh?'أجهّز دفترك الجديد…':'لحظة…'; busy.hidden=false; document.body.classList.add('busy'); await new Promise(r=>setTimeout(r,60)); try{ const b=typeof q==='function'?await q():q; const here=!!b&&!wallOn(); await openFull(b,false,fresh); if(here)return }catch(e){ dropEd(); console.warn(e); busy.textContent='ما انفتحت صفحة التحرير، جربي مرة ثانية'; setTimeout(ready,2600); return } setTimeout(ready,6000) }
 const ready=()=>{ going=false; busy.hidden=true; document.body.classList.remove('busy') };
 // ---------- وضع التفاعل: ميلان الآيباد من 45° لين 90° يقود المشهد من الطاولة للسبورة (كل درجة = درجتين) ----------
 let tiltA=null, tiltAt=null, tiltOn=false, tiltWait=0, noteT=0;
@@ -385,7 +386,7 @@ const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots
   put(0,c(.017,YEL),.026,-.09);put(0,c(.018,CYN),.172,-.085);put(0,c(.018,RED),.172,.085);put(0,c(.018,RED),.033,.085);put(0,spot(.092,.022,GRN,.0109),.098,-.09);put(0,c(.024,BLU),.102,.0);
   put(1,c(.02,YEL),-.133,-.08);put(1,c(.02,CYN),.124,-.08);put(1,c(.02,RED),.124,.08);put(1,c(.02,RED),-.133,.08);put(1,spot(.19,.022,GRN,.0109),-.004,-.084);put(1,c(.026,BLU),-.004,.0);
   g.forEach(x=>{x.visible=false;b.group.add(x)});return g}, dots=books.map(makeDots);
-let mapOn=false; $('guide').innerHTML=[[CYN,'الطرف العلوي يمين','يفتح الدفتر في مسطور فل فيو: كتابة ورسم وصور. ترجعين ويظهر شغلك هنا'],[YEL,'الطرف العلوي يسار','يرحّل الدفتر للمكتبة بعد ما تأكدين'],[RED,'الأطراف السفلية','تفتح الدفتر وتقلّب الصفحات'],[GRN,'الحافة العلوية','ضغطتين: الكتاب يجي لعندك. ضغطتين مرة ثانية ويرجع'],[BLU,'وسط الدفتر','اسحبيه وحرّكيه على الطاولة']].map(([c,t,d])=>`<p><i style="background:#${c.toString(16).padStart(6,'0')}"></i><b>${t}</b><span>${d}</span></p>`).join('');
+let mapOn=false; $('guide').innerHTML=[[CYN,'الطرف العلوي يمين','التحرير: الكتاب يجي لعندك وينفتح، وتكتبين وترسمين فيه على طول'],[YEL,'الطرف العلوي يسار','يرحّل الدفتر للمكتبة بعد ما تأكدين'],[RED,'الأطراف السفلية','تفتح الدفتر وتقلّب الصفحات'],[GRN,'الحافة العلوية','ضغطتين: الكتاب يجي لعندك. ضغطتين مرة ثانية ويرجع'],[BLU,'وسط الدفتر','اسحبيه وحرّكيه على الطاولة']].map(([c,t,d])=>`<p><i style="background:#${c.toString(16).padStart(6,'0')}"></i><b>${t}</b><span>${d}</span></p>`).join('');
 $('map').onclick=()=>{mapOn=!mapOn;$('guide').hidden=!mapOn;$('map').setAttribute('aria-pressed',mapOn);say()};
 // ---------- النص ----------
 let shown=null; const focusName=b=>{shown=b;say()};
@@ -422,11 +423,24 @@ for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>ful
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.wall)plaster.color.set(o.wall); if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
   o.books?.forEach((q,i)=>{const b=books[i];if(!b)return;b.shown=q.v!==0; b.group.visible=b.shown&&!rack.has(b.i);b.home.set(q.p[0],0,q.p[1]);b.pos.copy(b.home);b.to.copy(b.home);b.group.rotation.y=q.r||0}); if(o.board)for(const m of boardMesh){m.visible=o.board.v!==0;m.position.set(...o.board.p)} }
 
-face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ props.show(false); spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
+face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ props.show(false); spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(q){ document.body.classList.remove('face'); endEd(q); sigS=''; say() }});
 function come(b){ if(face.on||wallOn()||studio.on||ext)return; level=0; focus=null; last=b; face.take(b) }
 // زر اتجاه خطوط الخشب داخل لوحة الإضاءة
 { const g=document.createElement('button'); g.id='pl-w2'; const say2=()=>g.textContent='الخطوط: '+(ACROSS?'بالعرض':'بالطول'); say2(); document.querySelector('#pl-m').after(g); g.onclick=()=>{ ACROSS=!ACROSS; try{localStorage['lama-grain-2']=ACROSS?'across':'long'}catch{} const m=table.material; for(const t of [m.map,m.normalMap,m.roughnessMap])t.rotation=grain(); say2(); sigS=''; props.redraw() } }
 $('put').onclick=()=>face.back();
+// ---------- التحرير فوق الكتاب نفسه: يجي لعندك وينفتح، والمحرر يطلع شفاف فوقه بنفس مكانه، والضباب وراه ----------
+async function editHere(b,shut){ if(ed)return; const out=books.filter(q=>!q.dead&&!rack.has(q.i)), kept=rack.has(b.i); await maker.photos(b); if(kept){ rack.set(b.i,false); await load(b); b.group.visible=true }
+  if(!b.want&&!shut)try{ const p=+localStorage.getItem('lama-last-'+maker.keyOf(b)); if(p){ b.page=p; b.paper() } }catch{}
+  const was=b.want; if(face.on&&face.book!==b){ face.stop() } if(full.g)full.set(1); level=0; focus=null; last=b; if(!face.on)face.take(b); setOpen(b,!shut); busy.hidden=true; document.body.classList.remove('busy');
+  const f=document.createElement('iframe'); f.id='ed'; f.title='تحرير الدفتر'; f.setAttribute('allowtransparency','true'); const v=innerWidth>innerHeight?'&v='+face.seat().map(q=>q.toFixed(5)).join():''; f.src='../mastoor-full-view/?embed&book='+encodeURIComponent(maker.keyOf(b))+(shut?'&closed':'&p='+b.spread)+v; document.body.append(f);
+  ed={b,f,was,kept:kept&&out.filter(q=>rack.has(q.i)),shut,ok:false,on:false,t:performance.now()} }
+function edStep(){ if(!ed||ed.on||ed.out||face.moving||!face.on)return; const b=ed.b; if(!ed.ok){ if(performance.now()-ed.t>4500&&busy.hidden){ busy.textContent='أجهّز الصفحة…'; busy.hidden=false } return } if(b.want&&b.open<1)return;
+  busy.hidden=true; ed.on=true; ed.f.classList.add('on'); document.body.classList.add('writing'); ed.f.contentWindow.focus(); const e=ed; setTimeout(()=>{ if(ed===e&&!e.out){ face.bare=true; edDirty=true; faceK=-2 } },still?0:420) }
+async function edDone(r){ const e=ed; if(!e||e.out)return; e.out=true; const b=e.b; for(const f of b.flips)b.group.remove(f.m); b.flips=[]; b.page=r.p; b.want=r.closed?0:1; b.open=b.want; b.paper(); await maker.syncPages(); await new Promise(r=>setTimeout(r,320)); face.bare=false; faceK=-2; await new Promise(r=>setTimeout(r,120)); e.f.classList.remove('on'); await new Promise(r=>setTimeout(r,still?0:380)); dropEd(); face.back(); if(!!b.want!==!!e.was)setOpen(b,!!e.was); if(e.kept)b.goBack=e.kept }
+function dropEd(){ ed?.f.remove(); ed=null; going=false; busy.hidden=true; document.body.classList.remove('busy','writing') }
+function endEd(b){ const e=ed; if(e){ dropEd(); if(!!b.want!==!!e.was)setOpen(b,!!e.was); if(e.kept)b.goBack=e.kept } if(b?.goBack){ const o=b.goBack; b.goBack=null; rack.set(b.i,true); for(const q of o)rack.set(q.i,false) } }
+addEventListener('message',e=>{ if(!ed||e.source!==ed.f.contentWindow||e.origin!==location.origin)return; if(e.data?.lama==='ready')ed.ok=true; if(e.data?.lama==='done')edDone(e.data) });
+addEventListener('resize',()=>{ if(ed)ed.f.contentWindow?.postMessage({lama:'seat',v:innerWidth>innerHeight?face.seat().join():''},location.origin); edDirty=true });
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,docked??{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(VP.x,innerHeight-VP.y-VP.h,VP.w,VP.h);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
@@ -442,10 +456,10 @@ function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('e
   const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); residency(); gizmos(); studio.tick(); props.step(dt); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
   const big=document.body.classList.contains('making')?1:BK, YB=M.table*(1-big);      // الدفتر يكبر من قاعدته، فيبقى لاصق على الخشب
   for(const b of books){ if(!b.group.visible)continue; if(b.group.scale.x!==big)b.group.scale.setScalar(big); const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+YB+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
-    if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:2.4));
+    if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:face.book===b?1.5:2.4));
     b.pose(ez(b.open)); b.tick(dt); b.wag(dt,still);
     dots[b.i][0].visible=mapOn&&b.open===0; dots[b.i][1].visible=mapOn&&b.open===1 }
-  face.step(dt);
+  face.step(dt); edStep();
 }
 // يرسم فقط لما يتغير شي. الجودة كاملة دايم، وقت الحركة وبعدها. ولما تثبت الصورة تنرسم بظل أنعم شريحة شريحة من ورا
 const clock=new THREE.Clock(); let run=false, STRIPS=12, sigS='', sigV='', quiet=99;
@@ -458,7 +472,7 @@ function polish(k){ if(k===0)flat.on()
   const h=innerHeight/STRIPS; SHARED.lamaFast.value=-1; R.setScissorTest(true); R.setScissor(0,Math.floor(h*k),innerWidth,Math.ceil(h)+1); studio.render(false); R.setScissorTest(false); SHARED.lamaFast.value=0; if(k===STRIPS-1)hold.hidden=true }
 R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.min(dt,.05)); const a=shadowSig(), b=viewSig(), sh=a!==sigS, mv=sh||b!==sigV; sigS=a; sigV=b;
   const now=performance.now();
-  if(face.on){ if(mv||face.moving||faceK!==face.k){ faceK=face.k; face.draw(sh) } quiet=0; strip=0; return } faceK=-1;
+  if(face.on){ if((mv||face.moving||faceK!==face.k)&&!(face.bare&&!edDirty)){ edDirty=false; faceK=face.k; face.draw(sh) } quiet=0; strip=0; return } faceK=-1;
   if(mv){ quiet=0; strip=0; flat.off(); studio.render(sh); hold.hidden=true }
   else { quiet++; if(studio.on){ if(quiet===6)studio.render(false) } else if(strip<STRIPS&&quiet>10&&now-touched>260&&now>=cool){ polish(strip++); cool=performance.now() } } });
 let strip=0, cool=0, touched=0, faceK=-1; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
@@ -467,6 +481,6 @@ cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.la
 rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); face.warm(); studio.render(true); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
-window.lama={face,come,hit,full,props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
+window.lama={get ed(){return ed},editHere,goEdit,face,come,hit,full,props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
 }catch(e){($('wait')||$('info')).textContent='تعذّر تشغيل العرض: '+e.message; console.error(e)}
 </script></body></html>
