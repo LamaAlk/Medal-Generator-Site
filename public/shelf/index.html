@@ -120,7 +120,7 @@ function makeBook(o){const{w,h,d}=o,bt=Math.max(1.6,d*.11),sq=2.2,x0=-w/2,x1=w/2
  add(spine(x1-1,h,d,Math.min(5,d*.22)),leath?{}:{tex:art.spine,col:[1,1,1],bump:0});
  if(leath){const g=x1-7;add(rbox(g,1,d/2-.4,g+1.3,h-1,d/2+.25,.4),{col:col.map(v=>v*.62),bump:0});}
  else{add(quad(x0+1,1,x1-1,h-1,d/2+.12),{tex:art.front,col:[1,1,1],bump:0,coat:1});add(quad(x0+1,1,x1-1,h-1,-d/2-.12,true),{tex:art.back,col:[1,1,1],bump:0,coat:1})}
- if(o.title){const tw=leath?w-12:w*.62,th=leath?34:46,cy=leath?h*.74:h*.49;
+ if(o.title){const tw=leath?w-12:w*.62,th=leath?(o.title.length>1?62:34):46,cy=leath?h*(o.title.length>1?.7:.74):h*.49;
   add(quad(-tw/2-(leath?3:0),cy-th/2,tw/2-(leath?3:0),cy+th/2,d/2+.4),{tex:textTex(o.title,o.ink,leath?22:15,tw,th,leath,leath?'Foda':'Amiri'),col:[1,1,1],bump:0,gloss:.15,alpha:true})}
  return{...o,parts,x:0,y:0,z:0,yaw:0,pitch:0,lift:0,s:1,t:{},spin:0,tilt:0}}
 /* ---------- layout ---------- */
@@ -128,26 +128,23 @@ let holes=[],backMesh,books=[],shelves=[],W=700,H=702,focus=null,sel=8,shelfMesh
 const NAMES='الأول,الثاني,الثالث,الرابع,الخامس,السادس,السابع,الثامن,التاسع,العاشر,الحادي عشر,الثاني عشر,الثالث عشر,الرابع عشر,الخامس عشر,السادس عشر,السابع عشر,الثامن عشر,التاسع عشر,العشرون'.split(',');
 const juzName=n=>n<=20?NAMES[n-1]:n==30?'الثلاثون':(['الحادي','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع'][n-21]+' والعشرون');
 let built=null;
-function layout(){const asp=cv.clientWidth/cv.clientHeight,narrow=asp<.85,BH=660;
+function layout(){const asp=cv.clientWidth/cv.clientHeight,narrow=asp<.85,BH=712;
  if(narrow){W=430;H=Math.max(BH,W/asp)}else if(asp>700/BH){H=BH;W=H*asp}else{W=700;H=W/asp}
- const inner=Math.min(W-52,632),off=(H-BH)/2,Y=[off+454,off+212,off+22];
- shelves=Y;{const a=inner/2+10,t=15,top=off+640,bot=off+22-t;
-  shelfMesh=Y.map(y=>rbox(-a,y-t,-186,a,y,6,.9));
-  shelfMesh.push(rbox(-a-t,bot,-190,-a,top,8,.9),rbox(a,bot,-190,a+t,top,8,.9),rbox(-a,top-t,-190,a,top,8,.9));
-  holes=[];for(let y=bot+40;y<top-30;y+=26)for(const z of[-36,-150]){holes.push(rbox(-a-.3,y,z,-a+.5,y+3.4,z+3.4,1.6),rbox(a-.5,y,z,a+.3,y+3.4,z+3.4,1.6))}
-  backMesh=quad(-a,bot,a,top,-187)}
- wallMesh=quad(-W,-H,W,H*2,-192);
- if(!built){built={top:[['التحصين  ١','#2b2a2f','#f1e9da'],['ذكر  ١','#3a393e','#f1e9da'],['ذكر  ٢','#7a4a32','#f6ecdd'],['ذكر  ٣','#e8e5de','#1b1b1b']].map(([t,c,i])=>makeBook({w:86,h:146,d:30,color:c,ink:i,title:[t],row:0})),
+ const inner=Math.min(W-20,680),off=(H-BH)/2,Y=[off+512,off+254,off+26];
+ shelves=Y;shelfMesh=Y.map(y=>rbox(-W,y-11,-92,W,y,6,.9));holes=[];backMesh=null;
+ wallMesh=quad(-W,-H,W,H*2,-94);
+ if(!built){built={top:[['التحصين  ١','#2b2a2f','#f1e9da'],['أذكار|المساء','#3a393e','#f1e9da'],['أذكار|الصباح','#7a4a32','#f6ecdd'],['أذكار|متنوعة','#e8e5de','#1b1b1b']].map(([t,c,i])=>makeBook({w:86,h:146,d:30,color:c,ink:i,title:t.split('|'),row:0})),
   sur:['البقرة','الفاتحة','الفلق','الناس','الإخلاص'].map(n=>makeBook({w:84,h:146,d:6.6,art:1,ink:'#111',title:['سورة',n],row:1})),
   juz:Array.from({length:30},(_,i)=>makeBook({w:84,h:146,d:4.2,art:1,ink:'#111',title:['الجزء',juzName(i+1)],row:2,n:i+1})),
   head:null};
   const c={parts:[{m:quad(-130,-22,130,22,0),col:[1,1,1],tex:textTex(['إضافة من القرآن'],'#111',28,260,44),bump:0,gloss:0,alpha:true,flat:true,useFlat:true}],x:0,y:0,z:0,yaw:0,pitch:0,lift:0,s:1,t:{},spin:0,tilt:0,label:true};built.head=c}
- const ks=narrow?.82:1,put=(b,x,y,yaw,s)=>{b.t={x,y,z:-70,yaw,s,pitch:0}};
- built.top.forEach((b,i)=>put(b,inner/2-55*ks-i*(narrow?inner/4.15:118),Y[0],-.36,ks));
- built.sur.forEach((b,i)=>put(b,inner/2-48*ks-i*(narrow?inner/5.1:104),Y[1],-.36,narrow?.76:1));
- const a=Math.min(1,inner/640),step=7.4*a,open=88*a,side=46*a;let x=(open+2*side+27*step)/2;
+ const ks=narrow?.82:1,put=(b,x,y,yaw,s)=>{b.t={x,y,z:-45,yaw,s,pitch:0}};
+ const ts=narrow?.94:1.24,tg=narrow?inner/4.08:152,ss=narrow?.86:1.22,sg=narrow?inner/5.04:126;
+ built.top.forEach((b,i)=>put(b,(1.5-i)*tg-4,Y[0],-.36,ts));
+ built.sur.forEach((b,i)=>put(b,(2-i)*sg,Y[1],-.36,ss));
+ const a=narrow?Math.min(1,inner/410):1.34,step=7.4*a,open=88*a,side=46*a;let x=(open+2*side+27*step)/2;
  built.juz.forEach(b=>{const n=b.n,wdt=n===sel?open:(n===sel+1||n===sel+2)?side:step,yaw=n===sel?-.26:(n===sel+1||n===sel+2)?-1.12:-PI/2;x-=wdt;put(b,x+wdt/2-(n===sel?2:0),Y[2],yaw,a)});
- label=built.head;label.t={x:-inner/2+128*ks,y:Y[1]+196,z:0,yaw:0,s:ks,pitch:0};
+ label=built.head;label.t={x:narrow?-inner/2+120*ks:-inner/2+140,y:Y[1]+214,z:0,yaw:0,s:ks,pitch:0};
  books=[...built.top,...built.sur,...built.juz,label];
  for(const b of books)if(b.x===0&&b.y===0)Object.assign(b,b.t);dirty=true}
 /* ---------- camera: level view with lens shift so verticals stay vertical ---------- */
@@ -167,7 +164,7 @@ function draw(){const V=proj(),L=lightM(),I=T(0,0,0);
  gl.useProgram(main.p);gl.uniformMatrix4fv(main.u('V'),false,V);gl.uniformMatrix4fv(main.u('L'),false,L);gl.uniform3f(main.u('eye'),0,camY(),D);gl.uniform3fv(main.u('sun'),SUN);
  gl.uniform1i(main.u('map'),0);gl.uniform1i(main.u('grain'),1);gl.uniform1i(main.u('sm'),2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,grain);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sm);gl.activeTexture(gl.TEXTURE0);
  const part=(p,M,contact)=>{gl.uniform3fv(main.u('col'),p.col);gl.uniform1f(main.u('bump'),p.bump||0);gl.uniform1f(main.u('gloss'),p.gloss||0);gl.uniform1f(main.u('useMap'),p.tex?1:0);gl.uniform1f(main.u('alpha'),p.alpha?1:0);gl.uniform1f(main.u('contact'),contact);gl.uniform1f(main.u('wood'),p.wood||0);gl.uniform1f(main.u('coat'),p.coat||0);if(p.tex)gl.bindTexture(gl.TEXTURE_2D,p.tex);geo(p.m,M,main)};
- part({col:[.905,.902,.893],m:wallMesh},I,1);part({col:[.945,.94,.925],m:backMesh,wood:1},I,1);
+ part({col:[.94,.938,.928],m:wallMesh},I,1);
  for(const m of shelfMesh)part({col:[.955,.95,.935],gloss:.3,wood:1,m},I,1);for(const m of holes)part({col:[.62,.61,.58],m},I,1);
  for(const pass of[false,true]){if(pass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
   for(const b of books){const M=model(b);for(const p of b.parts)if(!!p.alpha===pass){part(p,M,1)}}}
