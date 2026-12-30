@@ -90,10 +90,10 @@ import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=9';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=5';
-import {makeFace} from './lama_face.js?v=1';
+import {makeFace} from './lama_face.js?v=2';
 import {loadDecor,makeLamp} from './lama_decor.js?v=7';
 import {makeScreen} from './lama_screen.js?v=10';
-import {makeProps} from './lama_props.js?v=14';
+import {makeProps} from './lama_props.js?v=15';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
@@ -137,8 +137,9 @@ const B='books/', Q='medals/', std=o=>react(new THREE.MeshStandardMaterial(o)), 
 const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.webp'),normalMap=lazy(d+n+'_n.webp',{c:0}),r=noR?null:lazy(d+n+'_r.webp',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 // خشب الطاولة من BlenderKit: «Black wood» (Mikhail Zabolotny) بألوانه وخشونته ونتوءه من خامته، و«Wood» السابق. k تكرار النقشة، n قوة النتوء
-const WOODS={black:{f:['black_c.webp','black_n.jpg','black_r.jpg'],k:1.2,r:Math.PI/2,n:.58,t:'أسود'},brown:{f:['wood_c.webp','wood_n.webp','wood_r.webp'],k:1,n:1,t:'بني'}}; let WOOD='black'; try{if(WOODS[localStorage['lama-wood']])WOOD=localStorage['lama-wood']}catch{}
-const woodMaps=w=>WOODS[w].f.map((f,i)=>tex('decor/'+f,{c:i?0:1,wrap:1}).then(t=>{t.repeat.set(WOODS[w].k,WOODS[w].k);t.rotation=WOODS[w].r??0;return t}));
+const WOODS={black:{f:['black_c.webp','black_n.jpg','black_r.jpg'],k:1.2,n:.58,across:1,t:'أسود'},brown:{f:['wood_c.webp','wood_n.webp','wood_r.webp'],k:1,n:1,t:'بني'}}; let WOOD='black'; try{if(WOODS[localStorage['lama-wood']])WOOD=localStorage['lama-wood']}catch{}
+let ACROSS=true; try{ACROSS=localStorage['lama-grain']!=='long'}catch{} const turnOf=w=>!!WOODS[w].across===ACROSS?0:Math.PI/2;      // خطوط الخشب بالعرض أو بالطول
+const woodMaps=w=>WOODS[w].f.map((f,i)=>tex('decor/'+f,{c:i?0:1,wrap:1}).then(t=>{t.repeat.set(WOODS[w].k,WOODS[w].k);t.rotation=turnOf(w);return t}));
 const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN,woodR]=await Promise.all([
   ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/paper.png':B+f+'.webp'),{wrap:f==='edge'})), tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),...woodMaps(WOOD)]);
 const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.webp',{wrap:1}), stoneN=lazy(B+'stone_n.webp',{c:0,wrap:1}), crocoIn=lazy(B+'croco_in.webp'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.webp',{wrap:1,c:k==='c'?1:0}));
@@ -424,7 +425,8 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 face=makeFace({R,S,C,studio,still,begin(){ spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(){ document.body.classList.remove('face'); sigS=''; say() }});
 function come(b){ if(face.on||wallOn()||studio.on||ext)return; level=0; focus=null; last=b; face.take(b) }
 // زر الخشب داخل لوحة الإضاءة: يبدّل خامة الطاولة، والقديمة تتحرر من ذاكرة الكرت
-{ const w=document.createElement('button'); w.id='pl-w1'; const say1=()=>w.textContent='الخشب: '+WOODS[WOOD].t; say1(); document.querySelector('#pl-m').after(w); w.onclick=async()=>{ if(w.disabled)return; w.disabled=true; const to=WOOD==='black'?'brown':'black', m=table.material; try{ const L=await Promise.all(woodMaps(to)), old=[m.map,m.normalMap,m.roughnessMap]; [m.map,m.normalMap,m.roughnessMap]=L; m.normalScale.set(WOODS[to].n,WOODS[to].n); for(const t of old)t.dispose(); WOOD=to; try{localStorage['lama-wood']=to}catch{} say1(); sigS=''; props.redraw() }catch(e){ console.warn(e) } w.disabled=false } }
+{ const w=document.createElement('button'); w.id='pl-w1'; const say1=()=>w.textContent='الخشب: '+WOODS[WOOD].t; say1(); document.querySelector('#pl-m').after(w); w.onclick=async()=>{ if(w.disabled)return; w.disabled=true; const to=WOOD==='black'?'brown':'black', m=table.material; try{ const L=await Promise.all(woodMaps(to)), old=[m.map,m.normalMap,m.roughnessMap]; [m.map,m.normalMap,m.roughnessMap]=L; m.normalScale.set(WOODS[to].n,WOODS[to].n); for(const t of old)t.dispose(); WOOD=to; try{localStorage['lama-wood']=to}catch{} say1(); sigS=''; props.redraw() }catch(e){ console.warn(e) } w.disabled=false };
+  const g=document.createElement('button'); g.id='pl-w2'; const say2=()=>g.textContent='الخطوط: '+(ACROSS?'بالعرض':'بالطول'); say2(); w.after(g); g.onclick=()=>{ ACROSS=!ACROSS; try{localStorage['lama-grain']=ACROSS?'across':'long'}catch{} const m=table.material; for(const t of [m.map,m.normalMap,m.roughnessMap])t.rotation=turnOf(WOOD); say2(); sigS=''; props.redraw() } }
 $('put').onclick=()=>face.back();
 const flat=makeFlat({C,VP,books,maker,board,view:cv}); Object.defineProperty(SHARED,'flatOff',{value:()=>flat.off()});      // الورق والسبورة طبقة HTML تحت المشهد وقت الثبات
 const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,{x:0,y:0,w:innerWidth,h:innerHeight});R.setViewport(0,0,innerWidth,innerHeight);C.aspect=VP.w/VP.h;C.updateProjectionMatrix();if(level)frame();else if(rail.on){const x=want.x;ride();want.x=paged&&wallOn()?BOARD.x:x;keepX()}else keep(0)}; refit=fit; addEventListener('resize',fit); far(); fit(); Object.assign(cam,want); GQ.copy(WQ); place(); say();
@@ -462,7 +464,7 @@ R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.mi
 let strip=0, cool=0, touched=0, faceK=-1; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
+rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); face.warm(); studio.render(true); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
 window.lama={face,come,hit,full,props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
