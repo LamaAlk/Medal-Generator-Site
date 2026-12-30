@@ -70,6 +70,7 @@ export async function makeStudio({ R, S, C, cam, VP, els, hemi, roomEnv, fit, wa
       let o = live.get(d.id);
       if (!o) { const l = d.type === 'spot' ? new THREE.SpotLight(0xffffff, 1, 0, .5, .5, 2) : new THREE.PointLight(0xffffff, 1, 0, 2); const n = d.type === 'spot' ? (d.id === 1 ? 4096 : 2048) : 1024; l.shadow.mapSize.set(n, n); S.add(l); if (l.target) S.add(l.target); o = { l, type: d.type }; live.set(d.id, o); }
       const l = o.l; l.color.set(d.color); l.position.set(...d.pos); l.castShadow = !!d.shadow; if (!d.shadow && l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; }      // خريطة الظل ما تبقى محجوزة
+      l.shadow.intensity = d.dark ?? 1; if (d.res && l.shadow.mapSize.x !== d.res) { l.shadow.mapSize.set(d.res, d.res); l.shadow.map?.dispose(); l.shadow.map = null; }
       l.shadow.radius = d.blur; l.shadow.bias = -.0003; l.shadow.normalBias = d.type === 'spot' ? .0016 : .004;
       if (l.target) { l.target.position.set(...d.aim); l.angle = d.angle * RAD; l.penumbra = d.panel ? -.05 : d.soft / 100; const q = l.position.distanceTo(l.target.position); l.shadow.camera.near = Math.max(.1, q - 1.4); l.shadow.camera.far = q + 2.4; if (d.full) { l.shadow.camera.near = .06; l.shadow.camera.far = 9; if (d.src) { l.shadow.radius = -d.src / 4 / Math.tan(d.angle * RAD); l.shadow.bias = -.0012 * .06 / (d.pos[0] ** 2 + d.pos[1] ** 2 + d.pos[2] ** 2); } } } else { l.shadow.camera.near = .08; l.shadow.camera.far = 5; }
       l.shadow.camera.updateProjectionMatrix();
