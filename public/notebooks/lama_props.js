@@ -62,7 +62,7 @@ const OLD = [
   ["old_sunset","غروب",[["s",[4.0,3.0,5.0],40.0,"#ffb87c",2.24],["a",[3,1.5,2],14.09,"#ffad76",1.1],["a",[-3,0.8,2],4.62,"#90adff",2.0],["a",[0,2.5,-3],16.91,"#ff8150",0.8]],205,19.3,"old"],
   ["old_youtube","يوتيوب",[["a",[2.2,2.4,3.0],14.62,"#ffefdd",1.3],["a",[-2.5,1.0,2.0],10.19,"#ddeaff",1.8],["a",[0,2.5,-2.8],18.3,"#b3d3ff",0.8],["a",[0,0.5,-1.8],28.73,"#ff7650",1.5],["a",[0,4.0,0],4.48,"#ffffff",1.2]],212,25.4,"old"]
 ]; ROWS.push(...OLD);
-const KEY = 'lama-slp-light', FIRST = 'soft_studio', R = 1.275 * .65, AIM = [.102, 0, 0], CATS = [['studio', 'استديو'], ['product', 'منتجات'], ['portrait', 'بورتريه'], ['cinema', 'سينما وخيال'], ['outdoor', 'خارجي وبيت'], ['old', 'السابقة']], RAD = Math.PI / 180, OWN = 'lama-slp-light-own';
+const KEY = 'lama-light-3', FIRST = 'p1_soft_studio', R = 1.275 * .65, AIM = [.102, 0, 0], CATS = [['first', 'الأولى'], ['studio', 'استديو'], ['product', 'منتجات'], ['portrait', 'بورتريه'], ['cinema', 'سينما وخيال'], ['outdoor', 'خارجي وبيت'], ['old', 'السابقة']], RAD = Math.PI / 180, OWN = 'lama-slp-light-own';
 // البُعد من الطاولة بالمتر، والمقلوب يمين/يسار عن الإضافة: النور من اليسار والظل يمين. القوة تتعوّض مع البُعد عشان ما تعتم الطاولة
 // الأنوار اللي في النص (الخلفي واللي من فوق): 5 متر ومزاحة يسار شوي. الباقي 6 متر
 const FAR = 6, mid = p => Math.abs(p[0]) / Math.hypot(...p) < .15;
@@ -78,7 +78,43 @@ const SHARE = .66, SOFT = { high_key: .52, outdoor_overcast: .5, environment_fil
 for (const r of ROWS) { const on = ([, p, E]) => E * p[1] / Math.hypot(...p), was = on(r[2][0]); { const [t, p, ...q] = r[2][0], h = Math.hypot(p[0], p[2]) || 1, H = Math.max(h, p[1] / .6); r[2][0] = [t, [+(H * .92).toFixed(3), +Math.max(H * .45, Math.min(p[1], H * .6)).toFixed(3), +(H * .39).toFixed(3)], ...q]; }
   const key = on(r[2][0]), rest = r[2].slice(1).reduce((a, l) => a + on(l), 0) + r[3] / 100, f = Math.min(1, key * (1 / (SOFT[r[0]] ?? SHARE) - 1) / rest);
   r[2] = r[2].map((l, i) => i ? [l[0], l[1], +(l[2] * f).toFixed(3), ...l.slice(3)] : l); r[3] = +(r[3] * f).toFixed(1); r[4] = +(r[4] * (was + rest) / (key + rest * f)).toFixed(1); }
-export const PROPS = ROWS.map(r => build(r));
+export const PROPS = ROWS.map(r => { const q = build(r); return { ...q, bases: r[2].map(l => base(l[1])), make: o => build(r, o).s }; });
+// ---------- المجموعة الأولى: إضافة بلندر Prop Light Studio 1.0.0 (Kaif Khan، رخصة GPL-3.0-or-later) كما ركبت أول مرة بأرقامها ----------
+// الصف: [النوع، الاستدارة، الارتفاع، البُعد، القوة، اللون، الحجم، الزاوية، نعومة الكشاف]
+const ROWS1 = [
+  ["soft_studio","استديو ناعم",[["a",-42.0,38.0,1.0,15.79,"#ffefe1",0.78,52,0],["a",58.0,18.0,1.25,3.67,"#faf6ff",1.13,57.5,0],["a",145.0,42.0,1.1,11.71,"#fff3e7",0.52,52,0],["a",0.0,82.0,1.15,4.84,"#fff6ed",1.1,52,0]],26.4,"#e1ebff","#636371",39],
+  ["high_key","أبيض مشرق",[["a",-35.0,35.0,1.05,17.32,"#fff3e7",1.09,52,0],["a",50.0,22.0,1.15,12.22,"#fff9f2",1.18,60,0],["a",0.0,85.0,1.15,11.2,"#fff6ed",1.4,52.5,0],["a",-150.0,32.0,1.1,9.17,"#fff9f2",0.63,52,0]],154.9,"#f3f7ff","#bec1c9",54],
+  ["low_key","خافت عميق",[["a",-58.0,32.0,0.95,15.79,"#ffe8d5",0.55,52,0],["a",68.0,14.0,1.3,1.63,"#e6ebff",0.94,52,0],["a",135.0,38.0,1.0,14.77,"#fffefa",0.41,52,0]],1.1,"#c7dcff","#6a6a80",31],
+  ["three_point","ثلاث نقاط",[["a",-45.0,40.0,1.0,14.26,"#ffecdb",0.75,52,0],["a",48.0,20.0,1.2,4.33,"#fffffd",0.99,52.5,0],["a",138.0,46.0,1.05,12.22,"#fff3e7",0.47,52,0]],17.6,"#dae7ff","#6c6c7c",47],
+  ["cinematic","سينمائي",[["a",-52.0,28.0,1.0,18.33,"#ffd7a2",0.57,52,0],["a",64.0,22.0,1.25,2.44,"#7ad9ff",1.01,52,0],["a",148.0,36.0,1.05,13.24,"#a0edff",0.44,52,0],["a",-135.0,18.0,1.1,5.6,"#ffbf81",0.31,52,0]],6.2,"#80d2ff","#445c75",34],
+  ["dark_moody","غامض هادي",[["a",-48.0,56.0,1.0,15.28,"#ffdec3",0.6,52,0],["a",132.0,28.0,1.05,11.2,"#bcddff",0.44,52,0]],2.0,"#bccfff","#636378",28],
+  ["cyberpunk","نيون",[["a",-55.0,26.0,0.95,14.26,"#38f1ff",0.56,52,0],["a",128.0,32.0,0.95,17.32,"#ff45c8",0.5,52,0],["a",-145.0,60.0,1.1,9.17,"#b876ff",0.6,52,0],["a",45.0,12.0,1.25,3.14,"#6f9dff",0.88,52,0]],7.0,"#af6aff","#4c4c80",23],
+  ["golden_hour","الساعة الذهبية",[["s",-62.0,14.0,1.4,5.2,"#ffbb81",0.05,40,0],["a",75.0,48.0,1.3,4.84,"#aad7ff",1.5,60,0]],16.3,"#84baff","#776856",100],
+  ["sunset","غروب",[["s",-78.0,8.0,1.4,3.4,"#ffad69",0.09,40,0],["a",82.0,42.0,1.25,5.19,"#c6aeff",1.45,60,0],["a",152.0,16.0,1.1,9.68,"#ff9e81",0.62,52,0]],28.7,"#c9a5ff","#89637e",107],
+  ["blue_hour","الساعة الزرقاء",[["a",-35.0,55.0,1.15,11.2,"#90bfff",1.35,52,0],["a",65.0,22.0,1.25,5.15,"#86b8ff",1.08,57.5,0],["a",132.0,20.0,1.0,7.38,"#ffaa5f",0.47,52,0]],42.2,"#6398ff","#476398",49],
+  ["warm_interior","بيت دافي",[["a",-40.0,32.0,0.95,12.73,"#ffb16e",0.8,52,0],["a",72.0,26.0,1.25,4.84,"#faf6ff",1.2,52,0],["a",145.0,40.0,1.1,7.38,"#ffaa5f",0.49,52,0]],8.8,"#ffdcbc","#92806a",67],
+  ["cool_white_studio","أبيض بارد",[["a",-44.0,38.0,1.0,14.26,"#fffefa",0.79,52,0],["a",58.0,20.0,1.2,5.86,"#edefff",1.08,52.5,0],["a",10.0,78.0,1.1,7.13,"#fffefa",0.66,52,0],["a",-145.0,35.0,1.05,10.7,"#f3f2ff",0.46,52,0]],36.9,"#dceaff","#6a7580",47],
+  ["jewelry_lighting","مجوهرات",[["a",-55.0,35.0,0.9,12.22,"#fff6ed",0.49,52,0],["a",55.0,28.0,0.95,9.17,"#fffefa",0.46,52,0],["a",0.0,82.0,0.95,10.7,"#ffefe1",0.65,52,0],["a",150.0,30.0,1.0,11.71,"#ffedde",0.3,52,0]],4.9,"#e3edff","#4e4e56",25],
+  ["car_showcase","معرض",[["a",-18.0,74.0,1.1,13.24,"#fff6ed",0.65,52,0],["a",162.0,68.0,1.1,11.2,"#fffefa",0.65,52,0],["a",-78.0,16.0,1.15,9.17,"#ffefe1",0.56,52,0],["a",84.0,14.0,1.25,5.86,"#faf6ff",0.56,52,0]],5.7,"#d9e3ff","#4e4e5f",27],
+  ["portrait_lighting","بورتريه",[["a",-38.0,32.0,0.95,12.73,"#ffe6d1",0.95,52,0],["a",152.0,52.0,1.05,9.93,"#ffe0c7",0.43,52,0]],11.0,"#eeeeff","#807575",63],
+  ["ring_light","رينق لايت",[["a",-8.0,16.0,0.95,12.73,"#ffefe1",0.85,52,0],["a",-128.0,32.0,1.05,9.42,"#fff9f2",0.46,52,0],["a",128.0,32.0,1.05,8.4,"#fff9f2",0.46,52,0]],22.0,"#e7edff","#7c7c89",70],
+  ["candlelight","ضوء شمعة",[["p",-32.0,10.0,0.75,2.04,"#ff8607",0.12,60,0],["a",-50.0,24.0,1.0,3.82,"#ff9732",0.55,52,0],["a",138.0,42.0,1.2,3.14,"#99bcff",0.55,52,0]],1.1,"#9cbcff","#71667c",111],
+  ["noir","نوار",[["s",-62.0,38.0,1.15,5.35,"#ffefe1",0.12,21.0,0.25],["s",140.0,34.0,1.1,4.33,"#fffefa",0.1,19.0,0.3],["a",55.0,12.0,1.35,1.12,"#fffefa",0.84,52,0]],0.2,"#e7e7ff","#7c7c99",100],
+  ["stage_spotlight","مسرح",[["s",-18.0,74.0,1.25,6.88,"#ffe0c7",0.24,18.0,0.38],["a",152.0,36.0,1.1,11.2,"#aad7ff",0.55,52,0],["a",35.0,18.0,1.25,2.44,"#fff6ed",0.9,52,0]],1.5,"#a5bcff","#596378",43],
+  ["outdoor_overcast","يوم غيم",[["a",-36.0,58.0,1.25,14.26,"#fff9f2",1.65,57.5,0],["a",65.0,40.0,1.35,7.64,"#faf6ff",1.75,60,0]],131.2,"#ebf3ff","#87827e",69]
+];
+const DIST = 2.09, AIM1 = [.102, 0, 0];
+const light1 = ([t, az, el, dist, E, color, size, angle, blend], i) => { const d = dist * DIST, a = az * RAD, h = el * RAD;
+  return { id: i + 1, name: 'نور ' + (i + 1), on: 1, color, aim: AIM1, pos: [AIM1[0] + d * Math.sin(a) * Math.cos(h), d * Math.sin(h), d * Math.cos(a) * Math.cos(h)].map(v => +v.toFixed(3)),
+    power: +(E * d * d).toFixed(2), angle, blur: 12, shadow: i ? 0 : 1, where: 'all',
+    ...(t === 'p' ? { type: 'point', soft: 100 } : { type: 'spot', full: 1, src: +(size * d).toFixed(2), panel: blend ? 0 : 1, soft: blend ? blend * 100 : 100 }) }; };
+// تحكم لمى: القوة تتعوّض مع البُعد، والكشاف يوسع إذا قرّب عشان يبقى مغطي الطاولة. بدون تعديل = الأصل حرفياً
+const adj = (l, o) => { if (!o) return l; const D = l.pos.map((v, k) => v - l.aim[k]), d0 = Math.hypot(...D), { d, x, e, off } = { d: d0, x: 0, e: 100, ...o }, v = [D[0] / d0 * FAR + x, D[1] / d0 * FAR, D[2] / d0 * FAR], m = Math.hypot(...v);
+  return { ...l, pos: v.map((q, k) => l.aim[k] + q / m * d), power: off ? 0 : l.power * (d / d0) ** 2 * e / 100, ...(l.angle && d < d0 ? { angle: Math.min(80, Math.atan(Math.tan(l.angle * RAD) * d0 / d) / RAD) } : {}) }; };
+const wrap = (id, name, s) => { const lights = s.lights.filter(l => l.on), seen = {}; return { id, name, cat: 'first', s, bases: lights.map(l => ({ d: Math.hypot(...l.pos.map((v, k) => v - l.aim[k])), x: 0, e: 100 })),
+  tags: lights.map((l, i) => { const D = l.pos.map((v, k) => v - l.aim[k]), n = callIt([l.type === 'point' ? 'p' : 'a', [-D[0], D[1], D[2]]], i); seen[n] = (seen[n] ?? 0) + 1; return seen[n] > 1 ? n + ' ' + seen[n] : n; }),
+  make: o => ({ ...s, lights: lights.map((l, i) => adj(l, o?.[i])) }) }; };
+const FIRST1 = ROWS1.map(([id, name, lights, ambient, color, ground, exposure]) => wrap('p1_' + id, name, { lights: lights.map(light1), sky: { type: 'blender', power: +Math.min(24, 2 + ambient * .3).toFixed(1) }, ambient, exposure, master: 100, bounce: { color, ground } }));
 
 const CSS = `#pl-btn{position:fixed;top:96px;inset-inline-start:22px;z-index:6;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#f6ead6;color:#2a1a10;font:inherit;font-weight:600;cursor:pointer}
 #pl{position:fixed;inset:auto 0 0;z-index:12;padding:12px 16px 20px;background:#1d130cf2;color:#f6ead6;direction:rtl}#pl[hidden]{display:none}
@@ -100,20 +136,20 @@ const CSS = `#pl-btn{position:fixed;top:96px;inset-inline-start:22px;z-index:6;m
 body.making #pl-btn,body.making #pl,body.making #pl-v{display:none!important}`;
 
 export function makeProps({ studio, R: gl, S, VP, hide = () => [] }) {
-  const all = PROPS; let now = FIRST;
+  const all = [wrap('p1_mine', 'إضاءتي', structuredClone(studio.state)), ...FIRST1, ...PROPS]; let now = FIRST;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const btn = document.createElement('button'), box = document.createElement('section'); btn.id = 'pl-btn'; btn.textContent = 'الإضاءة'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'pl'); box.id = 'pl'; box.hidden = true; box.setAttribute('aria-label', 'الإضاءات الجاهزة');
   box.innerHTML = `<header>الإضاءة<button id="pl-m" aria-pressed="false">شكل الأنوار</button><button id="pl-x" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="pl-c"></div><div id="pl-k" role="tablist" aria-label="أقسام الإضاءة"></div><div id="pl-g"></div>`; const view = document.createElement('div'); view.id = 'pl-v'; view.hidden = true; view.setAttribute('aria-label', 'أماكن الأنوار حول الطاولة'); view.innerHTML = '<canvas></canvas><div></div>'; document.body.append(btn, view, box); const grid = box.querySelector('#pl-g');
   const mark = () => { for (const b of grid.children) { const v = b.dataset.p === now; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); } };
   // تحكم لمى بكل نور: البُعد والمكان والشدة. ينحفظ على الجهاز لكل إضاءة لحالها
   let own = {}, pick = '*'; try { own = JSON.parse(localStorage.getItem(OWN)) ?? Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('lama-pro-light-own')) ?? {}).map(([k, v]) => ['old_' + k, v])); } catch {}
-  const keep = () => { try { localStorage.setItem(OWN, JSON.stringify(own)); } catch {} }, row = () => all.find(q => q.id === now).row, val = i => ({ ...base(row()[2][i][1]), ...own[now]?.[i] });
-  const put = () => { studio.wear(build(row(), own[now]).s, false); plot(); };
+  const keep = () => { try { localStorage.setItem(OWN, JSON.stringify(own)); } catch {} }, cur = () => all.find(q => q.id === now), val = i => ({ ...cur().bases[i], ...own[now]?.[i] });
+  const put = () => { studio.wear(cur().make(own[now]), false); plot(); };
   function wear(id) { if (!all.some(q => q.id === id)) return; now = id; pick = '*'; put(); try { localStorage.setItem(KEY, id); } catch {} mark(); tools(); }
   const tune = box.querySelector('#pl-c'), SL = [['d', 'البُعد', 1.5, 8, .1, v => v.toFixed(1) + ' م'], ['x', 'المكان', -6, 6, .1, v => Math.abs(v) < .05 ? 'النص' : Math.abs(v).toFixed(1) + (v < 0 ? ' يسار' : ' يمين')], ['e', 'الشدة', 0, 300, 5, v => Math.round(v) + '%']];
   // الوميض: قوة عشوائية بين حدين، وتنتقل بينهم بنعومة. أسرع شي 3 مرات بالثانية عشان ما يتعب العين
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, WINK = { lo: 70, hi: 115, hz: 2 }, wink = () => ({ ...WINK, ...own[now]?.w }), pulse = []; let rev = 0;
-  function step(dt) { if (CALM) return; const o = own[now]; if (!o) return; const w = wink(), lo = Math.min(w.lo, w.hi), hi = Math.max(w.lo, w.hi); for (let i = 0; i < row()[2].length; i++) { if (!o[i]?.w || o[i].off) continue; const p = pulse[i] ??= { a: 1, b: 1, t: 1 }; p.t += dt * w.hz; if (p.t >= 1) { p.t %= 1; p.a = p.b; p.b = (lo + Math.random() * (hi - lo)) / 100; } const l = studio.live.get(i + 1)?.l; if (l) { l.intensity *= p.a + (p.b - p.a) * p.t * p.t * (3 - 2 * p.t); rev++; } } }
+  function step(dt) { if (CALM) return; const o = own[now]; if (!o) return; const w = wink(), lo = Math.min(w.lo, w.hi), hi = Math.max(w.lo, w.hi); for (let i = 0; i < cur().tags.length; i++) { if (!o[i]?.w || o[i].off) continue; const p = pulse[i] ??= { a: 1, b: 1, t: 1 }; p.t += dt * w.hz; if (p.t >= 1) { p.t %= 1; p.a = p.b; p.b = (lo + Math.random() * (hi - lo)) / 100; } const l = studio.live.get(studio.state.lights[i]?.id)?.l; if (l) { l.intensity *= p.a + (p.b - p.a) * p.t * p.t * (3 - 2 * p.t); rev++; } } }
   function tools() { const q = all.find(q => q.id === now), ids = q.tags.map((_, i) => i), sel = pick === '*' ? ids : [pick], avg = k => sel.reduce((a, i) => a + val(i)[k], 0) / sel.length;
     tune.innerHTML = `<div id="pl-t" role="group" aria-label="اختاري النور"><button data-i="*">كل الأنوار</button>${q.tags.map((n, i) => `<button data-i="${i}" ${val(i).off ? 'class="off"' : ''}>${n}</button>`).join('')}<button id="pl-o" role="switch" aria-checked="${sel.some(i => !val(i).off)}"><i></i>${sel.some(i => !val(i).off) ? 'شغال' : 'مطفي'}</button><button id="pl-w" role="switch" aria-checked="${sel.some(i => val(i).w)}"><i></i>وميض</button><button id="pl-r" ${own[now] ? '' : 'hidden'}>رجوع للأصل</button></div>` + SL.map(([k, n, a, b, st, f]) => `<label dir="rtl"><span>${n}</span><input dir="ltr" type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${avg(k)}"><output>${f(avg(k))}</output></label>`).join('');
     for (const b of tune.querySelectorAll('[data-i]')) { const i = b.dataset.i === '*' ? '*' : +b.dataset.i; b.classList.toggle('on', i === pick); b.setAttribute('aria-pressed', i === pick); b.onclick = () => { pick = i; tools(); plot(); }; }
@@ -134,8 +170,8 @@ export function makeProps({ studio, R: gl, S, VP, hide = () => [] }) {
     const pts = [...L.map(l => new THREE.Vector3(...l.pos)), new THREE.Vector3(-.6, -.8, .3), new THREE.Vector3(.8, .3, -.3)], dir = new THREE.Vector3(-.3, .16, 1).normalize(), aim = new THREE.Vector3(0, far / 2.4, 0), mx = 1 - 96 / W, my = 1 - 104 / H, X = new THREE.Vector3(), Y = new THREE.Vector3(); let D = far * 4; eye.aspect = W / H; eye.updateProjectionMatrix();
     for (let n = 0; n < 7; n++) { eye.position.copy(dir).multiplyScalar(D).add(aim); eye.lookAt(aim); eye.updateMatrixWorld(); const b = [9, -9, 9, -9]; for (const o of pts) { const v = o.clone().project(eye); b[0] = Math.min(b[0], v.x); b[1] = Math.max(b[1], v.x); b[2] = Math.min(b[2], v.y); b[3] = Math.max(b[3], v.y); }
       eye.matrixWorld.extractBasis(X, Y, new THREE.Vector3()); aim.addScaledVector(X, (b[0] + b[1]) / 2 * D * t * eye.aspect).addScaledVector(Y, (b[2] + b[3]) / 2 * D * t); D = Math.max(6, D * Math.max((b[1] - b[0]) / 2 / mx, (b[3] - b[2]) / 2 / my)); }
-    const spots = L.map((l, i) => { const off = val(i).off, on = pick === '*' || pick === i, m = new THREE.Mesh(DISC, new THREE.MeshBasicMaterial({ color: off ? 0x77706a : l.color, side: THREE.DoubleSide, transparent: true, opacity: off ? .25 : on ? .95 : .55, toneMapped: false, depthWrite: false })); m.position.set(...l.pos); m.scale.setScalar(Math.max(.34, l.size)); m.lookAt(a); m.frustumCulled = false;
-      g.add(m, new THREE.Line(new THREE.BufferGeometry().setFromPoints([m.position, a]), new THREE.LineBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: off ? .15 : on ? .8 : .35, toneMapped: false }))); const v = m.position.clone().project(eye); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, r: l.size / 2 / (D * t) * H / 2 }; });
+    const spots = L.map((l, i) => { const off = val(i).off, on = pick === '*' || pick === i, m = new THREE.Mesh(DISC, new THREE.MeshBasicMaterial({ color: off ? 0x77706a : l.color, side: THREE.DoubleSide, transparent: true, opacity: off ? .25 : on ? .95 : .55, toneMapped: false, depthWrite: false })); m.position.set(...l.pos); m.scale.setScalar(Math.max(.34, l.size ?? l.src ?? 0)); m.lookAt(a); m.frustumCulled = false;
+      g.add(m, new THREE.Line(new THREE.BufferGeometry().setFromPoints([m.position, a]), new THREE.LineBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: off ? .15 : on ? .8 : .35, toneMapped: false }))); const v = m.position.clone().project(eye); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, r: (l.size ?? l.src ?? .3) / 2 / (D * t) * H / 2 }; });
     const gone = [], bg = S.background, k = gl.getPixelRatio(); for (const o of hide()) if (o.visible) { o.visible = false; gone.push(o); } S.add(g); S.background = dark; gl.setScissorTest(false); gl.setViewport(0, 0, W, H); gl.render(S, eye); S.remove(g); S.background = bg; for (const o of gone) o.visible = true;
     cvs.width = Math.round(W * k); cvs.height = Math.round(H * k); cvs.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - H * k, W * k, H * k, 0, 0, cvs.width, cvs.height); g.traverse(o => { if (o.geometry && o.geometry !== DISC) o.geometry.dispose(); o.material?.dispose(); });
     gl.setViewport(VP.x, innerHeight - VP.y - VP.h, VP.w, VP.h); studio.render(false);
@@ -147,9 +183,9 @@ export function makeProps({ studio, R: gl, S, VP, hide = () => [] }) {
       [o.X, o.Y] = best; o.b.style.transform = `translate(${o.X.toFixed(1)}px,${o.Y.toFixed(1)}px)`; placed.push(o); }); }
   const see = v => { view.hidden = !(v && !box.hidden); const b = box.querySelector('#pl-m'); b.setAttribute('aria-pressed', !!v); if (!view.hidden) draw(); };
   box.querySelector('#pl-m').onclick = () => { seeing = !seeing; try { localStorage.setItem('lama-pro-light-view', seeing ? '1' : '0'); } catch {} see(seeing); }; addEventListener('resize', () => see(seeing));
-  let cat = 'studio'; const cats = box.querySelector('#pl-k');
+  let cat = 'first'; const cats = box.querySelector('#pl-k');
   function shelf() { cats.innerHTML = CATS.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === cat}" class="${k === cat ? 'on' : ''}">${n}</button>`).join(''); for (const b of cats.children) b.onclick = () => { cat = b.dataset.k; shelf(); see(seeing); };
-    grid.innerHTML = all.filter(q => q.cat === cat).map(q => `<button data-p="${q.id}"><img src="${q.cat === 'old' ? 'pro/' + q.id.slice(4) + '.webp?v=6' : 'slp/' + q.id + '.webp?v=2'}" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); }
+    grid.innerHTML = all.filter(q => q.cat === cat).map(q => `<button data-p="${q.id}"><img src="${q.cat === 'first' ? 'props/' + q.id.slice(3) + '.webp?v=6' : q.cat === 'old' ? 'pro/' + q.id.slice(4) + '.webp?v=6' : 'slp/' + q.id + '.webp?v=2'}" alt="" loading="lazy"><span>${q.name}</span></button>`).join(''); for (const b of grid.children) b.onclick = () => wear(b.dataset.p); mark(); }
   const show = v => { if (v) { cat = all.find(q => q.id === now).cat; shelf(); tools(); } box.hidden = !v; btn.setAttribute('aria-expanded', v); see(seeing); };
   btn.onclick = () => show(box.hidden); box.querySelector('#pl-x').onclick = () => { show(false); btn.focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); show(false); } }, true);
   let s0 = null; try { s0 = localStorage.getItem(KEY); } catch {}
