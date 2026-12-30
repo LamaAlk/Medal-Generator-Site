@@ -75,7 +75,7 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
 const depth=prog('layout(location=0) in vec3 a;uniform mat4 M,V;void main(){gl_Position=V*M*vec4(a,1.);}','void main(){}');
 const main=prog(`layout(location=0) in vec3 a;layout(location=1) in vec3 n;layout(location=2) in vec2 uv;uniform mat4 M,V,L;out vec3 W,N,O,ON;out vec2 U;out vec4 S;
 void main(){vec4 w=M*vec4(a,1.);W=w.xyz;N=mat3(M)*n;O=a;ON=n;U=uv;S=L*w;gl_Position=V*w;}`,
-`in vec3 W,N,O,ON;in vec2 U;in vec4 S;uniform vec3 col,eye,sun,lpos,ldir;uniform sampler2D map,grain;uniform highp sampler2DShadow sm;uniform float bump,gloss,useMap,alpha,contact,wood,coat,blob,useN,cut,metal,lea,gd,wd,dl,card,wht;uniform sampler2D nmap,rmap;
+`in vec3 W,N,O,ON;in vec2 U;in vec4 S;uniform vec3 col,eye,sun,lpos,ldir;uniform sampler2D map,grain;uniform highp sampler2DShadow sm;uniform float bump,gloss,useMap,alpha,contact,wood,coat,blob,useN,cut,metal,lea,gd,wd,dl,card,wht,foc;uniform sampler2D nmap,rmap;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}uniform mat4 M;out vec4 o;
 void main(){if(blob>0.){vec2 q=abs(U-.5)*2.;float f=(1.-smoothstep(.45,1.,q.x))*(1.-smoothstep(.15,1.,q.y));o=vec4(.09,.08,.09,f*blob);return;}
@@ -93,8 +93,8 @@ void main(){if(blob>0.){vec2 q=abs(U-.5)*2.;float f=(1.-smoothstep(.45,1.,q.x))*
   else if(lea>0.)base=wc*(.975+(t.r-.34)*.12);
   else base=wc*(1.+clamp((dot(t.rgb,vec3(.333))-.3)*.25,-.05,.05));}
  base=pow(base,vec3(2.2));vec3 p=S.xyz/S.w*.5+.5;float sh=1.;if(all(greaterThan(p.xy,vec2(0)))&&all(lessThan(p.xy,vec2(1)))&&p.z<1.){sh=0.;float px=2.3/2048.;for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++)sh+=texture(sm,vec3(p.xy+vec2(i,j)*px,p.z-.0009))*(4.-abs(float(i)))*(4.-abs(float(j)));sh/=256.;}
- vec3 l=normalize(lpos-W),e=normalize(eye-W),hv=normalize(l+e);float nl=max(dot(n,l),0.);
- float cone=smoothstep(.79,.985,dot(-l,ldir));vec3 amb=(mix(vec3(.37,.355,.36),vec3(.55,.56,.59),n.y*.5+.5)+.12*max(n.z,0.))*.66;
+ vec3 l=normalize(mix(normalize(lpos-W),vec3(.3,.45,.84),foc)),e=normalize(eye-W),hv=normalize(l+e);float nl=max(dot(n,l),0.);
+ float cone=mix(smoothstep(.79,.985,dot(-l,ldir)),1.,foc);sh=mix(sh,1.,foc);vec3 amb=(mix(vec3(.37,.355,.36),vec3(.55,.56,.59),n.y*.5+.5)+.12*max(n.z,0.))*.66;
  float spec=pow(max(dot(n,hv),0.),mix(8.,60.,gloss))*gloss*.5+pow(1.-max(dot(n,e),0.),4.)*gloss*.22;
  nl*=cone;spec*=.3+.7*cone;vec3 c=base*(amb+vec3(.7,.62,.51)*nl*sh)*contact+vec3(spec)*mix(vec3(1),base*2.2,metal)*(.35+.65*sh);
  if(lea>0.){float rg=t.r;vec3 rf=reflect(-e,n);
@@ -222,7 +222,7 @@ function draw(){const Vs=[proj(0),proj(1),proj(2)],view=r=>{r=r??1;gl.uniformMat
    for(const b of books){if(b.label||Math.abs(b.y-shelves[b.row])>3)continue;view(b.row);const flat=b.flat>.5,slim=Math.abs(b.yaw)>1.4;gl.uniform1f(main.u('blob'),slim?.2:.58);geo(ground,mul(T(b.x+2,b.y+.5,flat?-24:b.z+2),mul(RY(b.yaw),new Float32Array([((flat?b.h:b.w)+16)*b.s,0,0,0,0,1,0,0,0,0,((flat?40:b.d)+22)*b.s,0,0,0,0,1]))),main)}
    gl.uniform1f(main.u('blob'),0);gl.depthMask(true)}
   if(pass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
-  for(const b of books){view(b.row);const M=model(b);for(const p of b.parts)if(!!p.alpha===pass){part(p,mul(M,p.M),1)}}}
+  for(const b of books){view(b.row);gl.uniform1f(main.u('foc'),b===focus?1:0);const M=model(b);for(const p of b.parts)if(!!p.alpha===pass){part(p,mul(M,p.M),1)}}}
  gl.disable(gl.BLEND)}
 /* ---------- interaction ---------- */
 function fit(){const r=Math.min(devicePixelRatio||1,2);cv.width=cv.clientWidth*r|0;cv.height=cv.clientHeight*r|0;if(focus){focus=null}layout()}
