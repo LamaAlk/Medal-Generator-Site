@@ -68,7 +68,7 @@ function textTex(lines,color,size,w,h,foil,fam){fam=fam||'Foda';const c=canvas(w
  lines.forEach((l,i)=>{const y=h/2+(i-(lines.length-1)/2)*f*1.45;if(foil){x.fillStyle='rgba(0,0,0,.55)';x.fillText(l,w/2,y-.8);x.fillStyle='rgba(255,255,255,.28)';x.fillText(l,w/2,y+.8)}x.fillStyle=color;x.fillText(l,w/2,y);if(fam==='Amiri'){x.strokeStyle=color;x.lineWidth=.45;x.strokeText(l,w/2,y)}});return tex(c)}
 function cardTex(text,w,h){const c=canvas(w*6,h*6),x=c.getContext('2d');x.scale(6,6);x.fillStyle='#e8e5dd';x.fillRect(0,0,w,h);
  x.direction='rtl';x.textAlign='center';x.textBaseline='middle';let f=13;const font=()=>`400 ${f}px Tajawal,"Geeza Pro",Tahoma,sans-serif`;x.font=font();while(f>8&&x.measureText(text).width>w-10){f--;x.font=font()}
- x.fillStyle='#111';x.fillText(text,w/2,h/2+1.8);return tex(c)}
+ x.fillStyle='#111';x.fillText(text,w/2,h-13+1.3);return tex(c)}
 /* ---------- shaders ---------- */
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
  gl.linkProgram(p);const u={};return{p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}}
@@ -100,7 +100,7 @@ void main(){if(blob>0.){vec2 q=abs(U-.5)*2.;float f=(1.-smoothstep(.45,1.,q.x))*
  if(wd>0.){vec3 rf=reflect(-e,n);c+=vec3(pow(max(dot(n,hv),0.),48.)*.22*(.3+.7*sh)+exp(-pow((rf.y-.35)*3.,2.))*.025);}
  if(dl>0.){float rg=texture(rmap,Q).r;vec3 rf=reflect(-e,n);
   c+=(pow(max(dot(n,hv),0.),mix(70.,9.,smoothstep(.22,.52,rg)))*.3*(.35+.65*sh)+exp(-pow((rf.x+rf.y*.7+.2)*2.8,2.))*.075*(1.-rg)+pow(1.-max(dot(n,e),0.),3.)*.16)*contact;}
- if(card>0.){c*=.9+.17*(U.y*.6+(1.-U.x)*.4);c*=1.-.3*smoothstep(.7,.865,U.y)*step(U.y,.9);}
+ if(card>0.){c*=.9+.17*(U.y*.6+(1.-U.x)*.4);c*=1.-.3*smoothstep(.88,.945,U.y)*step(U.y,.97);}
  if(metal>.5){float ry=reflect(-e,n).y;c*=.82+.5*smoothstep(-.25,.55,ry);c+=base*base*pow(max(dot(n,hv),0.),24.)*1.4;}
  if(coat>0.){vec3 rf=reflect(-e,n);float u=U.x+U.y*.42+n.x*.9+rf.y*.5;float band=smoothstep(.2,0.,abs(u-.62))*.75+smoothstep(.05,0.,abs(u-.98))*.5;
   c=c*(1.-.04*coat)+vec3(band*.15+pow(max(dot(n,hv),0.),140.)*.6+pow(1.-max(dot(n,e),0.),3.)*.3)*coat;}
@@ -143,8 +143,8 @@ function makeBook(o){const d=o.d,w=o.w||BASE_W,h=o.h||146,bt=Math.max(1.5,Math.m
  const front=o.lea?{col:[.101,.101,.098],tex:TX[3],nrm:TX[2],gloss:.3,lea:3.6,M:I4}:null;if(front)for(let i=0;i<parts.length;i++)parts[i]={m:parts[i].m,...front};
  const deco=o.dv?{col:[1,1,1],tex:TX[4],nrm:TX[2],rm:TX[3],gloss:.3,gd:1,dl:1,M:I4}:null;if(deco)for(let i=0;i<parts.length;i++)parts[i]={m:parts[i].m,...deco};
  parts.push({m:rbox(-w/2+3,3,-d/2+bt-.1,w/2-c.R*.55,h-3,d/2-bt+.1,1),col:[1,1,1],tex:pages,gloss:0,M:I4});
- if(o.row===0){const tw=84,th=26,cx=-c.R*.4,cy=h*.67;
-  const z=d/2+1.7,x2=cx+tw/2,x3=cx-tw/2,y2=cy+th/2,y3=cy-th/2;
+ if(o.row===0){const tw=84,cx=-c.R*.4,y3=h*.67-13,y2=h-.6,th=y2-y3;
+  const z=d/2+1.7,x2=cx+tw/2,x3=cx-tw/2;
   parts.push({m:quad(x3-3,y3-7,x2+6,y2+3,z-.15),M:I4,col:[1,1,1],blob:.55,alpha:true},
    {m:rbox(x3,y3,z,x2,y2,z+1.5,.5),M:I4,tex:cardTex(o.title.join(' ').replace(/\s+/g,' '),tw,th),col:[1,1,1],gloss:.1,card:1},
    {m:rbox(x3-.6,y2-3.6,z+1,x2+.6,y2+.8,z+3.8,1.2),M:I4,col:[.78,.54,.31],gloss:.85,metal:1})}
