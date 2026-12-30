@@ -195,7 +195,7 @@ function layout(){stale=true;const asp=cv.clientWidth/cv.clientHeight,narrow=asp
  /* السور الواقفة أكبر بـ40٪ ومتقاربة (تتداخل أطرافها قليلا) */
  /* السور الواقفة بنسبتها الأصلية (طول وعرض معا)، متقاربة */
  if(narrow){const s=ss*1.4,half=BASE_W*s/2,g=(inner-4-2*half)/4;built.sur.forEach((b,i)=>{b.row=2;put(b,(2-i)*g,Y[2],-.34,s)})}
- else{const from=-W/2+30*(9.6+.3)*1.2*.75+10,to=inner/2-2,W0=(to-from)/(1+4*.64),s=W0/(BASE_W*.96);built.sur.forEach((b,i)=>{b.row=1;put(b,to-W0/2-W0*.64*i,Y[1],-.34,s)})}
+ else{const from=-W/2+30*(9.6+.3)*1.2*.75+10,to=inner/2-2,s=Math.min((to-from)/(1+4*.64)/(BASE_W*.96),(Y[0]-Y[1]-75)/175),W0=s*BASE_W*.96;/* على الشاشة العريضة لا يتعدى الكتاب ارتفاع الرف اللي فوقه */built.sur.forEach((b,i)=>{b.row=1;put(b,to-W0/2-W0*.64*i,Y[1],-.34,s)})}
  /* الأجزاء واقفة متلاصقة بالكعب، وربع الصف خارج الشاشة من اليسار. ١ على اليمين */
  {const s=1.2,p=(9.6+.3)*s,T=30*p,end=-W/2+T*.75;
   built.juz.forEach((b,i)=>{b.t={x:end-p*(i+.5),y:Y[1],z:-BASE_W/2*s,yaw:-PI/2,s,pitch:0,flat:0}})}
