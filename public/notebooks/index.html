@@ -140,7 +140,7 @@ const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.webp'),normalMap=lazy(d+n+'_n.webp',{c:0}),r=noR?null:lazy(d+n+'_r.webp',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 // خشب الطاولة: «Padauk» من BlenderKit (Steffen) بمقاسه متر، ولونه مايل للبرتقالي وأهدى تشبع مثل ما طلبت لمى. نتوءه مدموج بخريطة وحدة. النقشة مزاحة يمين 3 سم (50 بكسل على شاشتها)
 let ACROSS=true; try{ACROSS=localStorage['lama-grain-2']!=='long'}catch{} const grain=()=>ACROSS?0:Math.PI/2;      // بالعرض = الخطوط من يمين الشاشة ليسارها، بالطول = من فوق لتحت
-const woodMaps=()=>['c','n','r'].map((f,i)=>tex('decor/swood_'+f+'.webp',{c:i?0:1,wrap:1}).then(t=>{t.center.set(.5,.5);t.rotation=grain();return t}));
+const woodMaps=()=>['c','n','r'].map((f,i)=>tex('decor/swood_'+f+'.webp?v=2',{c:i?0:1}));
 const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN,woodR]=await Promise.all([
   ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/paper.png':B+f+'.webp'),{wrap:f==='edge'})), tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),...woodMaps()]);
 const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.webp',{wrap:1}), stoneN=lazy(B+'stone_n.webp',{c:0,wrap:1}), crocoIn=lazy(B+'croco_in.webp'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.webp',{wrap:1,c:k==='c'?1:0}));
@@ -169,11 +169,9 @@ function widen(g,by,knobs){ const P=g.attributes.position.array, U=g.attributes.
     for(let i=0;i<n;i++){ const q=acc.get(root(i)); if(q){U[i*2]+=q[0]/q[2];U[i*2+1]+=q[1]/q[2]} } }
   for(let i=0;i<n;i++)P[i*3]+=sg(i)*by; g.computeBoundingBox(); g.computeBoundingSphere() }
 widen(deskGeo,.255); widen(knobGeo,.1,true); lower(deskGeo,.005,.5);
-// خشب الطاولة Smooth wood furniture من BlenderKit (Elin FL) مخبوز بإعداداته: الصورة تغطي ٢×٢ م بإحداثيات المجسم، فكل وجه ياخذ إسقاطه بلا تكرار ولا تمطيط
-function boxUV(g){ const h=g.toNonIndexed(), P=h.attributes.position, U=new Float32Array(P.count*2), a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
-  for(let i=0;i<P.count;i+=3){ a.fromBufferAttribute(P,i); b.fromBufferAttribute(P,i+1).sub(a); c.fromBufferAttribute(P,i+2).sub(a); const n=b.cross(c), ax=Math.abs(n.x), ay=Math.abs(n.y), az=Math.abs(n.z);
-    for(let j=i;j<i+3;j++){ const x=P.getX(j), y=P.getY(j), z=P.getZ(j), [u,v]= ay>=ax&&ay>=az?[x,-z]: az>=ax?[x,y]:[-z,y]; U[j*2]=u/2+.5; U[j*2+1]=v/2+.5 } }
-  h.setAttribute('uv',new THREE.BufferAttribute(U,2)); return h }
+// خشب الطاولة Smooth wood furniture من BlenderKit (Elin FL): مركّب على مجسم الطاولة داخل بلندر بإحداثيات المجسم كما تركّبه الخامة، ومخبوز بفرده desk_uv.bin (٦ أرقام لكل مثلث بنفس ترتيبها)
+const deskUV=new Float32Array(await fetch('decor/desk_uv.bin?v=1').then(r=>{if(!r.ok)throw new Error('ما تحمّلت خامة الطاولة');return r.arrayBuffer()}));
+function bakedUV(g){ const h=g.toNonIndexed(); h.setAttribute('uv',new THREE.BufferAttribute(deskUV,2)); return h }
 // الحافة المرفوعة (الخلف والجنبين) بنص ارتفاعها، وعروق الخشب بنفس مقاسها
 function lower(g,y0,k){ const P=g.attributes.position.array, U=g.attributes.uv.array, N=g.attributes.normal, I=g.index.array, n=P.length/3, J=new Float32Array(n*3);
   for(let t=0;t<I.length;t+=3){ const [a,b,c]=[I[t],I[t+1],I[t+2]], e1=[0,1,2].map(j=>P[b*3+j]-P[a*3+j]), e2=[0,1,2].map(j=>P[c*3+j]-P[a*3+j]), d11=e1[0]**2+e1[1]**2+e1[2]**2, d22=e2[0]**2+e2[1]**2+e2[2]**2, d12=e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], D=d11*d22-d12*d12; if(D<1e-12)continue;
@@ -182,7 +180,7 @@ function lower(g,y0,k){ const P=g.attributes.position.array, U=g.attributes.uv.a
   for(let i=0;i<n;i++){ const y=P[i*3+1]; if(y<=y0)continue; const dy=(y0+(y-y0)*k)-y; if(J[i*3+2]){ U[i*2]+=J[i*3]/J[i*3+2]*dy; U[i*2+1]+=J[i*3+1]/J[i*3+2]*dy } P[i*3+1]=y+dy;
     const x=N.getX(i), ny=N.getY(i)/k, z=N.getZ(i), l=Math.hypot(x,ny,z)||1; N.setXYZ(i,x/l,ny/l,z/l) }
   g.computeBoundingBox(); g.computeBoundingSphere() }
-const table=new THREE.Mesh(boxUV(deskGeo),phys({specularIntensity:1,clearcoat:1,clearcoatRoughness:.03,ior:1.5,map:wood,normalMap:woodN,roughnessMap:woodR,roughness:1})), knobs=new THREE.Mesh(knobGeo,std({color:new THREE.Color().setRGB(.121,.0744,.0302,THREE.LinearSRGBColorSpace),metalness:1,roughness:.241})); table.position.set(MID,M.table,0); table.add(knobs); for(const o of [table,knobs])o.castShadow=o.receiveShadow=true; S.add(table);
+const table=new THREE.Mesh(bakedUV(deskGeo),phys({specularIntensity:1,clearcoat:1,clearcoatRoughness:.03,ior:1.5,map:wood,normalMap:woodN,roughnessMap:woodR,roughness:1})), knobs=new THREE.Mesh(knobGeo,std({color:new THREE.Color().setRGB(.121,.0744,.0302,THREE.LinearSRGBColorSpace),metalness:1,roughness:.241})); table.position.set(MID,M.table,0); table.add(knobs); for(const o of [table,knobs])o.castShadow=o.receiveShadow=true; S.add(table);
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 81 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.807,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
 { const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-2.6),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
@@ -450,7 +448,6 @@ function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Obje
 face=makeFace({R,S,C,studio,still,full:()=>res,begin(){ props.show(false); spin(null); held.clear(); flat.off(); hold.hidden=true; document.body.classList.add('face') },end(q){ document.body.classList.remove('face'); endEd(q); sigS=''; say() }});
 function come(b){ if(face.on||wallOn()||studio.on||ext)return; level=0; focus=null; last=b; face.take(b) }
 // زر اتجاه خطوط الخشب داخل لوحة الإضاءة
-{ const g=document.createElement('button'); g.id='pl-w2'; const say2=()=>g.textContent='الخطوط: '+(ACROSS?'بالعرض':'بالطول'); say2(); document.querySelector('#pl-m').after(g); g.onclick=()=>{ ACROSS=!ACROSS; try{localStorage['lama-grain-2']=ACROSS?'across':'long'}catch{} const m=table.material; for(const t of [m.map,m.normalMap,m.roughnessMap])t.rotation=grain(); say2(); sigS=''; props.redraw() } }
 $('put').onclick=()=>face.back();
 // ---------- التحرير فوق الكتاب نفسه: يجي لعندك وينفتح، والمحرر يطلع شفاف فوقه بنفس مكانه، والضباب وراه ----------
 async function editHere(b,shut){ if(ed)return; const out=books.filter(q=>!q.dead&&!rack.has(q.i)), kept=rack.has(b.i); await maker.photos(b); if(kept){ rack.set(b.i,false); await load(b); b.group.visible=true }
