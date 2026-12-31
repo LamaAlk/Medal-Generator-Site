@@ -4,7 +4,7 @@ import { libOf, tplCanvas, clearBack, findSlots, asFrame, build, unpack, CLIPFIN
 import { BOXES, SOCIAL, nextAsk, WEEKS, PARTS, WK, DIV, pageOf, rawOf, weekOf, FEEL, name, clock, newBox, drawBox } from './plan.js?v=2';
 import { CHARMS, FINISH, thumbOf, charmsOf, isPens, TWINE } from './out.js?v=10';
 import { SETS, TINTS, LINS, fresh, whole, nameOf, tintsOf, fall, ball } from './kit.js?v=3';
-import { TONES, RULES, TEX, toneLook, lookTone, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=10';
+import { TONES, TONE, RULES, TEX, toneLook, lookTone, insideOf, drawSheet, onTexture, PW } from './sheet.js?v=11';
 import { RING, ringYs, PAGE_H } from './ring.js?v=1';
 import { LOOK, BLENDS, lookOf, isLook } from './mat.js?v=1';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), esc = t => String(t).replace(/[<&"]/g, c => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[c]);
@@ -17,7 +17,7 @@ const SAMPLE = 'يا شمس قراري';
 const SIX = ['#17178f', '#1226b4', '#17171c', '#8c1f3f', '#135e4b', '#fbfaf6'], THREE = [['Lama1', 'Lama1'], ['Lama2', 'Lama2'], ['Tajawal', 'تجوال']];
 // خمسة أنماط نص رئيسية
 const PRESETS = [{ n: 'عنوان', f: 'Lama2 BT', fs: 44, ik: { thick: 8, pool: .9, skip: .25, grain: .4, wobble: .5 } }, { n: 'متن', f: 'Lama1', fs: 26, ik: { thick: 0, pool: .8, skip: .3, grain: .45, wobble: .5 } }, { n: 'ملاحظة', f: 'Lama1 T', fs: 20, ik: { thick: 0, pool: .5, skip: .5, grain: .6, wobble: .9 } }, { n: 'توقيع', f: 'Lama2 T', fs: 34, ik: { thick: 0, pool: 1, skip: .2, grain: .3, wobble: 1.2 } }, { n: 'رسمي', f: 'Tajawal', fs: 24, ik: { thick: 0, pool: 0, skip: 0, grain: 0, wobble: 0 } }];
-const NOTE_TX = ['', 'fiber', 'laid', 'xD0', 'xD14', 'xD19', 'xD10', 'xD22', 'xD2', 'xD8', 'xD17', 'xD5'];
+
 export const tools = { text: { f: 'Lama1', fs: 26, c: BLUE, al: 'r' }, pen: 'ball', color: '#33241a', fav: ['#33241a', '#8f2f22', '#1f4a6b'], pens: structuredClone(PENS), fonts: [], wood: { ...LOOK }, mats: {} };
 const el = (h, on) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstChild; if (on) for (const k in on) n.addEventListener(k, on[k]); return n; };
 
@@ -187,11 +187,12 @@ export async function makeDesign(A) {
   const inks6 = (v, f) => { const n = el(`<div class="cs">${SIX.map(c => `<button data-c="${c}" style="background:${c}" aria-label="لون ${c}" aria-pressed="${c === v}"></button>`).join('')}</div>`); n.onclick = e => { const c = e.target.dataset.c; if (c) { f(c); body(); } }; return n; };
   // ---------- اللاصقة: الشكل والطيّة والخامة ----------
   const notes = () => [...new Set([...(A.grab?.L ?? []), A.editing ?? A.sel])].filter(i => i?.t === 'note');
-  function noteBox(b) { if (A.white) return; const L = notes(), d = tools.note ??= {}, now = L[0] ? { tx: L[0].tx ?? '', fold: L[0].fold ?? null, sq: !L[0].wh || Math.abs(L[0].wh[1] / L[0].wh[0] - 1) < .1 } : { tx: d.tx ?? '', fold: d.fold ?? null, sq: d.sq !== false };
-    const set = o => { Object.assign(d, o); saveTools(); if (L.length) { A.mark(); for (const i of L) { if ('tx' in o) { if (o.tx) i.tx = o.tx; else delete i.tx; } if ('fold' in o) { if (o.fold) i.fold = { ...o.fold }; else delete i.fold; } if ('sq' in o) { const w = i.wh?.[0] ?? .078; i.wh = [w, o.sq ? w : w * 4 / 3]; } i.sh = null; i.inkKey = null; A.paint(i); } A.commit(); } body(); };
+  function noteBox(b) { if (A.white) return; const L = notes(), d = tools.note ??= {}, now = L[0] ? { tx: L[0].tx ?? '', rl: L[0].rl ?? 'plain', fold: L[0].fold ?? null, sq: !L[0].wh || Math.abs(L[0].wh[1] / L[0].wh[0] - 1) < .1 } : { tx: d.tx ?? '', rl: d.rl || 'plain', fold: d.fold ?? null, sq: d.sq !== false };
+    const set = o => { Object.assign(d, o); saveTools(); if (L.length) { A.mark(); for (const i of L) { if ('tx' in o) { if (o.tx) i.tx = o.tx; else delete i.tx; } if ('rl' in o) { if (o.rl && o.rl !== 'plain') i.rl = o.rl; else delete i.rl; } if ('fold' in o) { if (o.fold) i.fold = { ...o.fold }; else delete i.fold; } if ('sq' in o) { const w = i.wh?.[0] ?? .078; i.wh = [w, o.sq ? w : w * 4 / 3]; } i.sh = null; i.inkKey = null; A.paint(i); } A.commit(); } body(); };
     b.append(h(L.length ? 'اللاصقة المختارة' : 'اللاصقة الجديدة'), row('الشكل', seg('الشكل', [['1', 'مربعة'], ['0', 'مستطيلة']], now.sq ? '1' : '0', x => set({ sq: x === '1' }))), row('الطيّة', seg('الطيّة', [['', 'بدون'], ['r', 'يمين'], ['l', 'يسار'], ['t', 'فوق'], ['b', 'السفلي']], now.fold?.s ?? '', x => set({ fold: x ? { s: x, a: now.fold?.a ?? 20 } : null }))));
     if (now.fold) b.append(row('الدرجة', seg('درجة الطيّة', [['10', '10°'], ['20', '20°'], ['30', '30°']], String(now.fold.a), x => set({ fold: { s: now.fold.s, a: +x } }))));
-    const g = el('<div class="tx" role="group" aria-label="خامة الورق"></div>'); for (const k of NOTE_TX) { const q = el(`<button aria-label="${k ? 'خامة ' + k : 'سادة'}" aria-pressed="${now.tx === k}"${k ? ` style="background-image:url(lib/paper_${k}.png)"` : ''}></button>`); q.onclick = () => set({ tx: k }); g.append(q); } b.append(g, btns(['أضيفي لاصقة', () => A.newNote(), 'main'])); }
+    b.append(row('التسطير', seg('التسطير', ['plain', 'lines', 'dots', 'grid', 'table'].map(k => [k, RULES[k].split(' ')[0]]), now.rl, x => set({ rl: x }))));
+    const g = el('<div class="tx" role="group" aria-label="خامة الورق"></div>'); for (const k of ['', ...Object.keys(TONES)]) { const q = el(`<button aria-label="${k ? TONES[k] : 'سادة'}" title="${k ? TONES[k] : 'سادة'}" aria-pressed="${now.tx === k}"></button>`); if (TEX.includes(k)) q.style.backgroundImage = `url(lib/t/paper_${k}.png)`; else if (k) q.style.background = TONE[k] ?? '#efe4c9'; q.onclick = () => set({ tx: k }); g.append(q); } b.append(g, btns(['أضيفي لاصقة', () => A.newNote(), 'main'])); }
 
   // ---------- القلم ----------
   const penQ = id => { const s = tools.pens[id] ?? PENS.ball; return { t: id, a: s.a, h: s.h, sp: s.sp, pr: s.pr, ti: s.ti }; };
@@ -228,7 +229,7 @@ export async function makeDesign(A) {
   const lite = c => { const v = parseInt(c.slice(1), 16) || 0; return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 < 34 ? '#4a4340' : c; };
   // الشريط الأبيض: أربعة أزرار رئيسية، والفرش تطلع بنصف دائرة حول القلم
   let fan = false; const AI = { pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', text: 'M5 7V5h14v2M12 5v14M9 19h6', stick: 'M5 4h14v10l-6 6H5zM13 20v-6h6', sel: 'M6 3l12 9-5 1 3 6-3 1-3-6-4 4z', er: 'M8 19l-5-5 9-9 7 7-7 7zM8 19h12', un: TI.un, re: TI.re, set: TI.set, del: TI.del };
-  function strip() { const T = document.getElementById('tl'), W = A.white, on = !document.documentElement.classList.contains('emb'); document.getElementById('fan')?.remove(); T.hidden = !on; A.side(on); if (!on) { fan = false; return; } const id = tools.pens[tools.pen] ? tools.pen : 'ball', now = main === 'tools' ? sub.tools : '', er = W ? A.whiteErasing : A.erasing, drawing = W || A.painting, [u, r] = A.can;
+  function strip() { const T = document.getElementById('tl'), W = A.white, emb = document.documentElement.classList.contains('emb'); document.getElementById('fan')?.remove(); T.hidden = false; A.side(!emb); const id = tools.pens[tools.pen] ? tools.pen : 'ball', now = main === 'tools' ? sub.tools : '', er = W ? A.whiteErasing : A.erasing, drawing = W || A.painting, [u, r] = A.can;
     const B = (k, name, f, act, dis) => { const b = el(`<button title="${name}" aria-label="${name}" aria-pressed="${!!act}"${dis ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="${AI[k]}"/></svg><small>${name}</small></button>`); b.onclick = f; return b; };
     const to = k => () => { fan = false; A.stopPen(); if (!open) document.getElementById('dsb').click(); go('tools', k); };
     const pen = B('pen', 'قلم', () => { if (!drawing) { fan = true; A.startPen(); body(false); } else { fan = !fan; strip(); } }, drawing);
@@ -242,7 +243,8 @@ export async function makeDesign(A) {
     list.forEach((n, i) => place(n, i, list.length, R + Math.max(0, list.length - 10) * 8));
     SIX.forEach((c, i) => { const b = el(`<button class="co" style="background:${c}" aria-label="لون ${c}" aria-pressed="${c === tools.color}"></button>`); b.onclick = () => { tools.color = c; saveTools(); if (W) A.whiteEr(false); A.penChanged(); body(); }; place(b, i, SIX.length, 70); });
     document.body.append(F); }
-  const VIEW = { ring, sel, lay, clip: b => cuts(b, 'clip'), mat, kit, plan, paper, rule, cover, belt, medal, text, pen, brush, lib, slip: b => cuts(b, 'slip'), stick: b => cuts(b, 'stick'), frame: b => cuts(b, 'frame') };
+  let sk = 'stick'; const sticky = b => { if (main !== 'tools') return cuts(b, 'stick'); b.append(seg('النوع', [['stick', 'ملصقات'], ['frame', 'صور'], ['note', 'ملاحظات']], sk, v => { sk = v; body(false); })); if (sk === 'note') return noteBox(b); if (sk === 'frame') b.append(btns(['صورة من جهازك', () => up('image/*', F => A.photos(F), true), 'main'])); cuts(b, sk); };
+  const VIEW = { ring, sel, lay, clip: b => cuts(b, 'clip'), mat, kit, plan, paper, rule, cover, belt, medal, text, pen, brush, lib, slip: b => cuts(b, 'slip'), stick: sticky, frame: b => cuts(b, 'frame') };
   root.innerHTML = '<nav class="m" role="tablist"></nav><nav class="s" role="tablist"></nav><div class="b"></div>';
   function body(keep = true) { A.setGrab(open && main === 'tools' && sub.tools === 'sel' && !A.white); if (!open) return strip(); if (A.white && sub.tools === 'sel') sub.tools = 'pen'; if (A.white && sub.tools === 'text') sub.tools = 'pen'; const B = $('.b'), y = B.scrollTop; $('.m').replaceChildren(...Object.entries(MAIN).filter(([k]) => k === 'tools' || k === 'lay' && !A.white || !A.board).map(([k, [t]]) => { const b = el(`<button role="tab" aria-selected="${k === main}">${t}</button>`); b.onclick = () => go(k); return b; })); strip(); $('.s').replaceChildren(...(main === 'lay' || main === 'tools' && !A.white ? [] : Object.entries(MAIN[main][1])).filter(([k]) => !A.white || k !== 'text' && k !== 'sel').map(([k, t]) => { const b = el(`<button role="tab" aria-selected="${k === sub[main]}">${t}</button>`); b.onclick = () => go(main, k); return b; })); B.replaceChildren(); VIEW[sub[main]](B); B.scrollTop = keep ? y : 0; }
   async function go(k, s) { if (k !== 'tools' && A.board && (k !== 'lay' || A.white)) k = 'tools'; main = k; if (s) sub[k] = s; pick = null; if (k === 'in') await A.toPages(); if (k === 'out') await A.toCover(); body(false); }
