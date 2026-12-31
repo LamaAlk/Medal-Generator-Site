@@ -99,7 +99,7 @@ import {makeProps} from './lama_props.js?v=24';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
-LEN=1.275, PANEL=[MID-.239,MID,MID+.239], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
+LEN=1.785, PANEL=[MID-.239,MID,MID+.239], BOARD={x:MID+.4,y:.3949,w:.704,h:.4817};
 try{
 // ظل ناعم خفيف (PCF على قرص): 12 عينة وقت الحركة و32 لما تثبت الصورة
 { const k='shadowmap_pars_fragment', c=THREE.ShaderChunk[k], a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',a);
@@ -156,9 +156,27 @@ const books=M.books.map((spec,i)=>{
   b.i=i; b.home=V(HOME[i][0],0,HOME[i][1]); b.group.position.copy(b.home); b.to=b.home.clone(); b.open=0; S.add(b.group); b.group.traverse(o=>o.userData.book=b);
   return b;
 });
-// الطاولة: Lommarp من BlenderKit (Cynicalitz G، Royalty Free)، وخشبها Wood من SubVis Creative (Royalty Free). مطوّلة من النص إلى 1.275م، والأرجل والأطراف بنسبتها الأصلية
+// الطاولة: Lommarp من BlenderKit (Cynicalitz G، Royalty Free)، وخشبها Wood من SubVis Creative (Royalty Free). مطوّلة من النص إلى 1.785م، والأرجل والأطراف بنسبتها الأصلية
 const [deskGeo,knobGeo]=await fetch('decor/desk.bin?v=4').then(r=>{if(!r.ok)throw new Error('ما تحمّلت الطاولة');return r.arrayBuffer()}).then(b=>{ const v=new DataView(b), out=[]; let o=0; while(o<b.byteLength){ const n=v.getUint32(o,true), m=v.getUint32(o+4,true), g=new THREE.BufferGeometry(); o+=8;
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b,o,n*3),3)); o+=n*12; g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b,o,n*2),2)); o+=n*8; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1)); o+=m*2+(m%2)*2; const q=new THREE.InterleavedBuffer(new Int8Array(b,o,n*4),4); g.setAttribute('normal',new THREE.InterleavedBufferAttribute(q,3,0,true)); o+=n*4; out.push(g) } return out });
+// تطويل الطاولة ٢٠٪ لكل جهة: نص الطاولة ما فيه رؤوس، فنزيح الطرفين بأرجلهم وأطرافهم كما هي، ونكمّل عروق الخشب بدل ما تتمطط
+function widen(g,by,knobs){ const P=g.attributes.position.array, U=g.attributes.uv.array, I=g.index.array, n=P.length/3, sg=i=>P[i*3]<0?-1:1;
+  if(!knobs){ const up=new Int32Array(n).map((_,i)=>i), root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i}, acc=new Map(), far=[];
+    for(let t=0;t<I.length;t+=3){ const [a,b,c]=[I[t],I[t+1],I[t+2]]; if(sg(a)===sg(b)&&sg(b)===sg(c)){up[root(a)]=root(b);up[root(c)]=root(b)} else far.push([a,b,c]) }
+    for(const [a,b,c] of far){ const e1=[P[b*3]-P[a*3],P[b*3+1]-P[a*3+1],P[b*3+2]-P[a*3+2]], e2=[P[c*3]-P[a*3],P[c*3+1]-P[a*3+1],P[c*3+2]-P[a*3+2]], d11=e1[0]**2+e1[1]**2+e1[2]**2, d22=e2[0]**2+e2[1]**2+e2[2]**2, d12=e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], D=d11*d22-d12*d12; if(D<1e-12)continue;
+      const gx=(d22*e1[0]-d12*e2[0])/D, hx=(d11*e2[0]-d12*e1[0])/D, du=gx*(U[b*2]-U[a*2])+hx*(U[c*2]-U[a*2]), dv=gx*(U[b*2+1]-U[a*2+1])+hx*(U[c*2+1]-U[a*2+1]);
+      for(const i of [a,b,c]){ const k=root(i), q=acc.get(k)??[0,0,0]; q[0]+=du*sg(i)*by; q[1]+=dv*sg(i)*by; q[2]++; acc.set(k,q) } }
+    for(let i=0;i<n;i++){ const q=acc.get(root(i)); if(q){U[i*2]+=q[0]/q[2];U[i*2+1]+=q[1]/q[2]} } }
+  for(let i=0;i<n;i++)P[i*3]+=sg(i)*by; g.computeBoundingBox(); g.computeBoundingSphere() }
+widen(deskGeo,.255); widen(knobGeo,.1,true); lower(deskGeo,.005,.5);
+// الحافة المرفوعة (الخلف والجنبين) بنص ارتفاعها، وعروق الخشب بنفس مقاسها
+function lower(g,y0,k){ const P=g.attributes.position.array, U=g.attributes.uv.array, N=g.attributes.normal, I=g.index.array, n=P.length/3, J=new Float32Array(n*3);
+  for(let t=0;t<I.length;t+=3){ const [a,b,c]=[I[t],I[t+1],I[t+2]], e1=[0,1,2].map(j=>P[b*3+j]-P[a*3+j]), e2=[0,1,2].map(j=>P[c*3+j]-P[a*3+j]), d11=e1[0]**2+e1[1]**2+e1[2]**2, d22=e2[0]**2+e2[1]**2+e2[2]**2, d12=e1[0]*e2[0]+e1[1]*e2[1]+e1[2]*e2[2], D=d11*d22-d12*d12; if(D<1e-12)continue;
+    const g1=(d22*e1[1]-d12*e2[1])/D, g2=(d11*e2[1]-d12*e1[1])/D, du=g1*(U[b*2]-U[a*2])+g2*(U[c*2]-U[a*2]), dv=g1*(U[b*2+1]-U[a*2+1])+g2*(U[c*2+1]-U[a*2+1]);
+    for(const i of [a,b,c]){ J[i*3]+=du; J[i*3+1]+=dv; J[i*3+2]++ } }
+  for(let i=0;i<n;i++){ const y=P[i*3+1]; if(y<=y0)continue; const dy=(y0+(y-y0)*k)-y; if(J[i*3+2]){ U[i*2]+=J[i*3]/J[i*3+2]*dy; U[i*2+1]+=J[i*3+1]/J[i*3+2]*dy } P[i*3+1]=y+dy;
+    const x=N.getX(i), ny=N.getY(i)/k, z=N.getZ(i), l=Math.hypot(x,ny,z)||1; N.setXYZ(i,x/l,ny/l,z/l) }
+  g.computeBoundingBox(); g.computeBoundingSphere() }
 const table=new THREE.Mesh(deskGeo,phys({specularIntensity:1,map:wood,normalMap:woodN,roughnessMap:woodR,roughness:1})), knobs=new THREE.Mesh(knobGeo,std({color:new THREE.Color().setRGB(.121,.0744,.0302,THREE.LinearSRGBColorSpace),metalness:1,roughness:.241})); table.position.set(MID,M.table,0); table.add(knobs); for(const o of [table,knobs])o.castShadow=o.receiveShadow=true; S.add(table);
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 81 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.807,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0xcfc4b4,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
@@ -197,9 +215,9 @@ const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchM
 const cam={x:0,y:0,z:0,d:1.3,pt:0}, want={...cam,tilt:0}, E=new THREE.Euler(0,0,0,'YXZ'), HALF=()=>Math.tan(THREE.MathUtils.degToRad(C.fov/2));
 // pt زاوية وقفة الكاميرا، وtilt اتجاه النظر من مكانها. الدوران يمين ويسار مقفول
 const GQ=new THREE.Quaternion(), WQ=new THREE.Quaternion(), TQ=new THREE.Quaternion(), rot=[0,0,0], E2=new THREE.Euler(0,0,0,'ZYX'), aimQ=()=>WQ.setFromEuler(E2.set(rot[0]-Math.PI/2,rot[1],rot[2],'ZYX')), look=t=>{rot[0]=t;rot[1]=rot[2]=0;aimQ()};      // GQ اتجاه النظر الحالي، WQ المطلوب
-// الطاولة كاملة من قدّام: تفتح عليها الصفحة، وأول لمسة تنزل للسطح
+// الطاولة كاملة من قدّام وداخل إطارها (ما تبان أطراف الغرفة): تفتح عليها الصفحة، وأول لمسة تنزل للسطح
 const full={k:1,g:1,p:V(0,0,0),q:new THREE.Quaternion(),m:new THREE.Matrix4(),
-  mix(){ const t=ez(this.k), f=Math.tan(THREE.MathUtils.degToRad(C.fov/2)), d=Math.max(1.78/2/f/C.aspect,1.5/2/f), a=V(MID-.13,-.2,0); this.p.set(-.36,.5,1).normalize().multiplyScalar(d).add(a); this.q.setFromRotationMatrix(this.m.lookAt(this.p,a,V(0,1,0))); C.position.lerp(this.p,t); C.quaternion.slerp(this.q,t) },
+  mix(){ const t=ez(this.k), f=Math.tan(THREE.MathUtils.degToRad(C.fov/2)), d=Math.min(LEN*.83/2/f/C.aspect,1.5/2/f), a=V(MID,.17,0); this.p.set(0,.42,1).normalize().multiplyScalar(d).add(a); this.q.setFromRotationMatrix(this.m.lookAt(this.p,a,V(0,1,0))); C.position.lerp(this.p,t); C.quaternion.slerp(this.q,t) },
   step(dt){ if(this.k===this.g)return; this.k=still?this.g:cl(this.k+Math.sign(this.g-this.k)*dt/1.1); if(Math.abs(this.k-this.g)<1e-3)this.k=this.g; document.body.classList.toggle('whole',this.k>.5) },
   set(v){ this.g=v?1:0; $('whole').textContent=v?'سطح الطاولة':'الطاولة كاملة'; if(v)go('table') }};
 let ext=null;      // كاميرا بلندر، لما تكون الصفحة مربوطة فيه
@@ -207,7 +225,7 @@ const place=()=>{ if(ext){C.position.set(...ext.p);GQ.set(...ext.q);C.quaternion
 let mode='table', panel=1, paged=true;          // paged: الكاميرا على شاشة كاملة، فالسحب ينقل بين الشاشتين
 const wallOn=()=>mode==='wall';
 // ---------- حدود مغناطيسية: أطراف الصورة ما تطلع عن أطراف الطاولة ----------
-const TX=()=>wallOn()?.797:LEN/2, TZ=.3, WZ=-.31, EDGE=Array.from({length:28},(_,i)=>i/27*2-1).flatMap(t=>[[-1,t],[1,t],[t,-1],[t,1]]), dirV=V(0,0,0), eye=V(0,0,0);
+const TX=()=>wallOn()?.797:LEN/2, TZ=.288, WZ=-.31, EDGE=Array.from({length:28},(_,i)=>i/27*2-1).flatMap(t=>[[-1,t],[1,t],[t,-1],[t,1]]), dirV=V(0,0,0), eye=V(0,0,0);
 function reach(){ E.set(want.pt-Math.PI/2,0,0); eye.set(0,0,want.d).applyQuaternion(TQ.setFromEuler(E)); eye.x+=want.x; eye.y+=want.y; eye.z+=want.z; const f=HALF(), o={x0:9,x1:-9,z1:-9,y1:-9,bad:false};
   for(const [a,b] of EDGE){ dirV.set(a*f*C.aspect,b*f,-1).applyQuaternion(WQ); const t=dirV.y<-1e-4?-eye.y/dirV.y:1e9, w=dirV.z<-1e-4?(WZ-eye.z)/dirV.z:1e9; if(Math.min(t,w)>50){o.bad=true;continue}
     const q=Math.min(t,w), x=eye.x+dirV.x*q-MID; {o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x)} if(t<=w)o.z1=Math.max(o.z1,eye.z+dirV.z*q); else o.y1=Math.max(o.y1,eye.y+dirV.y*q) } return o }
