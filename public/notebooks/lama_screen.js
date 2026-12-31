@@ -52,6 +52,7 @@ export function makeScreen(o) {
     for (const [x, s] of [[x0, -1], [x1, 1]]) { const k = P.length / 3; for (const [z, y] of prof) { P.push(x, y, z); N.push(s, 0, 0); U.push(z * 1.42, y * vScale); } for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(prof.map(([z, y]) => new THREE.Vector2(z, y)), [])) s < 0 ? I.push(k + a, k + b, k + c) : I.push(k + a, k + c, k + b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
   o.crown.geometry.dispose(); o.crown.geometry = mould(HEAD, .148, .856);
+  o.crown.material = std({ color: 0xe8dcc4, roughness: .85 });      // فوق الإطار بيج فاتح بدون خشب
 
   // ---------- القماش: ينزل من الفتحة، ظله من المشهد نفسه، وأعلاه معتم شوي تحت الصندوق ----------
   const root = new THREE.Group(); S.add(root);
