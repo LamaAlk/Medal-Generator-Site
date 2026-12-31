@@ -1,5 +1,10 @@
 // خطوط لمى وتعبئة الحبر: نفس الرسم يشتغل في معاينة الإعدادات وعلى الورقة
-export const LAMA = ['Lama 1', 'Lama 2', 'Lama 3'];
+export const LAMA = ['Lama1', 'Lama2'].flatMap(n => [n, `${n} B`, `${n} T`, `${n} BT`]);
+const OLD = { 'Lama Hand': 'Lama1', 'Lama 1': 'Lama1', 'Lama 2': 'Lama1 B', 'Lama 3': 'Lama1 T' };
+export const canon = f => OLD[f] ?? f;      // أسماء الخطوط السابقة
+export const HAND = [...LAMA, ...Object.keys(OLD)];
+export const BLUE = '#17178f';
+export const inkColor = c => c === '#33241a' ? BLUE : c;      // البني القديم الافتراضي صار حبر أزرق
 export const INK0 = { thick: 10, pool: .8, skip: .3, grain: .45, wobble: .5 };
 const rng = s => { let a = s >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const at = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 2246822519) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -10,7 +15,7 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export function inkLayer(W, H, L, px, face, color, set, seed = 7) {
   const o = { ...INK0, ...set }, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true }), R = rng(seed);
-  g.font = `${px}px ${face}`; g.fillStyle = g.strokeStyle = color; g.lineJoin = g.lineCap = 'round';
+  g.font = `${px}px ${face}`; g.fillStyle = g.strokeStyle = inkColor(color); g.lineJoin = g.lineCap = 'round';
   for (const l of L) {
     g.save(); g.globalAlpha = l.o ?? 1; g.direction = l.rtl ? 'rtl' : 'ltr'; g.textAlign = l.align;
     const half = g.measureText(l.t).width / 2, cx = l.align === 'center' ? l.x : l.align === 'right' ? l.x - half : l.x + half;

@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { holed } from './lama_flat.js?v=3';
 import { noteLight, crease, fiber } from '../mastoor-full-view/real.js?v=1';
 import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=2';
+import { inkColor, inkLayer } from '../mastoor-full-view/ink.js?v=3';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
-const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#33241a', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];
+const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#17178f', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];
 const FONT = '"Lama Hand",cursive', AR = /[\u0590-\u08ff]/;
 const SIZE = { note: [.078, .078], paper: [.128, .151], photo: [.105, .128], text: [.17, .1] };
 
@@ -41,9 +42,10 @@ export function makeBoard(o) {
     if (i.t === 'photo') { x.drawImage(polaroid, 0, 0, W, H); if (i.im) { const bx = W * .066, by = H * .061, bw = W * .872, bh = H * .735, q = Math.max(bw / i.im.width, bh / i.im.height); x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(i.im, bx + (bw - i.im.width * q) / 2, by + (bh - i.im.height * q) / 2, i.im.width * q, i.im.height * q); x.restore(); } }
     if (i.st?.length) { const l = document.createElement('canvas'); l.width = W; l.height = H; strokes(l.getContext('2d'), i.st, W, H); x.drawImage(l, 0, 0); l.width = l.height = 0; }
     const [ax, ay, aw, ah] = area(i), bx = ax * W, by = ay * H, bw = aw * W, bh = ah * H, one = i.t === 'photo', T = layout(x, i.s, bw, bh, i.t === 'note' ? W * .2 : i.t === 'text' ? W * .15 : one ? bh * .8 : W * .092, W * .026);
-    x.fillStyle = x.strokeStyle = i.ic; x.textBaseline = 'alphabetic'; const y0 = by + (one ? (bh - T.L.length * T.lh) / 2 : i.t === 'note' ? Math.max(0, Math.min(bh * .12, (bh - T.L.length * T.lh) / 2)) : 0);
-    T.L.forEach((l, n) => { const y = y0 + n * T.lh, base = y + T.f * .84, right = bx + bw; x.font = `${T.f}px ${FONT}`; x.direction = l.rtl ? 'rtl' : 'ltr'; x.textAlign = one ? 'center' : l.rtl ? 'right' : 'left'; const X = one ? bx + bw / 2 : l.rtl ? right - l.pad : bx + l.pad; x.globalAlpha = l.box === 2 ? .55 : 1; x.fillText(l.t, X, base); x.globalAlpha = 1;
+    x.fillStyle = x.strokeStyle = inkColor(i.ic); x.textBaseline = 'alphabetic'; const inked = []; const y0 = by + (one ? (bh - T.L.length * T.lh) / 2 : i.t === 'note' ? Math.max(0, Math.min(bh * .12, (bh - T.L.length * T.lh) / 2)) : 0);
+    T.L.forEach((l, n) => { const y = y0 + n * T.lh, base = y + T.f * .84, right = bx + bw; x.font = `${T.f}px ${FONT}`; x.direction = l.rtl ? 'rtl' : 'ltr'; x.textAlign = one ? 'center' : l.rtl ? 'right' : 'left'; const X = one ? bx + bw / 2 : l.rtl ? right - l.pad : bx + l.pad; inked.push({ t: l.t, x: X, y: base, align: x.textAlign, rtl: l.rtl, o: l.box === 2 ? .55 : 1 });
       if (l.box) { const s = T.f * .58, qx = l.rtl ? right - s : bx, qy = base - s * .98; x.lineWidth = T.f * .055; x.strokeRect(qx, qy, s, s); if (l.box === 2) { x.lineWidth = T.f * .09; x.beginPath(); x.moveTo(qx + s * .15, qy + s * .5); x.lineTo(qx + s * .42, qy + s * .8); x.lineTo(qx + s * 1.05, qy - s * .12); x.stroke(); } } });
+    if (inked.length) x.drawImage(inkLayer(W, H, inked, T.f, FONT, i.ic, undefined, i.seed), 0, 0);
     if (i.t === 'note' || i.t === 'paper') fiber(x, W, H, grain);
     i.tex.needsUpdate = true;
   }

@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
 <style>
-@font-face{font-family:"Lama Hand";src:url(fonts/LamaHand-Regular.woff?v=4) format("woff");font-display:swap}
+@font-face{font-family:"Lama Hand";src:url(../mastoor-full-view/fonts/Lama1.woff?v=2) format("woff");font-display:swap}
+@font-face{font-family:"Lama Hand";src:url(fonts/LamaHand-Regular.woff?v=4) format("woff");font-display:swap;unicode-range:U+23,U+25-26,U+2A-2B,U+2F,U+3C-3E,U+40,U+5B,U+5D,U+7C,U+AB,U+B0,U+BB,U+D7,U+2013-2014,U+2022}
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#1d130c;color:#f6ead6;font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -88,7 +89,7 @@ import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
 import {makeMaker,loadMine} from './lama_make.js?v=41';
 import {makeFlat} from './lama_flat.js?v=3';
-import {makeBoard} from './lama_board.js?v=9';
+import {makeBoard} from './lama_board.js?v=11';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=6';
 import {makeFace} from './lama_face.js?v=6';
