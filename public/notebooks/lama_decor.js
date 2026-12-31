@@ -14,7 +14,7 @@ const CSS = `#lamp{position:fixed;z-index:6;width:236px;padding:12px 18px 14px;b
 export async function loadDecor({ S, react, env, tableY, folder = 'decor/' }) {
   const out = { parts: {}, mats: [], of: {} };
   await Promise.all(SPOTS.map(async ([name, x, z, r]) => { try {
-    const box = await loadGLB(`${folder}${name}.glb`, { react: m => react(gloss(m, env)) }); for (const o of box.children) { out.mats.push(o.material); (out.of[name] ??= []).push(o.material); }
+    const box = await loadGLB(`${folder}${name}.glb?v=2`, { react: m => { if (m.name === 'Polished dark copper') { m.envMap = env; m.envMapIntensity = 1; } return react(gloss(m, env)); } }); for (const o of box.children) { out.mats.push(o.material); (out.of[name] ??= []).push(o.material); }
     box.position.set(x, tableY + .0005, z); box.rotation.y = r; S.add(box); box.updateMatrixWorld(true); out.parts[name] = box; } catch (e) { console.warn('زينة ما تحمّلت: ' + name, e); } }));
   return out;
 }

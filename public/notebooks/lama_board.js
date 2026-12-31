@@ -11,7 +11,7 @@ const FONT = '"Lama Hand",cursive', AR = /[\u0590-\u08ff]/;
 const SIZE = { note: [.078, .078], paper: [.128, .151], photo: [.105, .128], text: [.17, .1] };
 
 export function makeBoard(o) {
-  const { S, paper, polaroid, rope, react, still } = o, R = o.rect, Z = -.274;
+  const { S, paper, polaroid, rope, react, still } = o, R = o.rect, Z = -.30;
   const root = new THREE.Group(); S.add(root); let items = [], ropes = [], ink = [], rev = 0, srev = 0, nid = 1, seedN = 7;
   const std = p => { const m = react(new THREE.MeshStandardMaterial(p)); m.shadowSide = THREE.DoubleSide; return m; }, dirty = (sh = true) => { rev++; if (sh) srev++; };
 
@@ -84,5 +84,5 @@ export function makeBoard(o) {
   // ---------- كل إطار: الأوراق ثابتة، والخيوط تتأرجح لين تهدأ ----------
   function tick(dt, pos, vis) { root.position.set(...pos); root.visible = vis; for (const r of ropes) if (simRope(r, dt)) dirty(); }
   Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); load(); loadBrushes().then(m => { if (m.size) { items.forEach(draw); drawInk(); dirty(); } });
-  return { tick, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, pack, load: d => { restore(d); store(); } };
+  return { tick, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, root, pack, load: d => { restore(d); store(); } };
 }

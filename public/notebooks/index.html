@@ -89,12 +89,12 @@ import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
 import {makeMaker,loadMine} from './lama_make.js?v=41';
 import {makeFlat} from './lama_flat.js?v=3';
-import {makeBoard} from './lama_board.js?v=11';
+import {makeBoard} from './lama_board.js?v=12';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=6';
 import {makeFace} from './lama_face.js?v=6';
-import {loadDecor,makeLamp} from './lama_decor.js?v=8';
-import {makeScreen} from './lama_screen.js?v=11';
+import {loadDecor,makeLamp} from './lama_decor.js?v=10';
+import {makeScreen} from './lama_screen.js?v=12';
 import {makeProps} from './lama_props.js?v=24';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -211,7 +211,7 @@ function residency(){ const t=upload.shift(); if(t?.image){ R.initTexture(t); if
     else if(!lost.has(x))lost.set(x,now); else if(now-lost.get(x)>15000&&R.properties.get(x).__webglTexture){ x.dispose(); freed.add(x) } } }
 const [bc,bn,wc,wn,parts]=await Promise.all([soon('board/soft_c.webp',[208,178,137]),soon('board/soft_n.webp',[128,128,255],{c:0}),tex('board/burnt_c.png',{wrap:1}),tex('board/burnt_n.png',{c:0,wrap:1}),fetch('board/board.json').then(r=>r.json())]);
 const BM={pressed:std({map:bc,normalMap:bn,roughness:.75}),burnt:std({map:wc,normalMap:wn,roughness:.42})};
-for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
+for(const q of parts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));g.setIndex(q.i);g.translate(0,0,.31);g.scale(1,1,.01/.036);g.translate(0,0,-.31);const o=new THREE.Mesh(g,BM[q.mat]);o.receiveShadow=true;boardMesh.push(o);S.add(o)}
 // ---------- الكاميرا: نقطة نظر + دوران حول Y + ميلان حول X + بُعد ----------
 const base=books.slice(), ownRecs=loadMine();      // الخمسة الأصلية، ودفاتر المستخدم من جهازه
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ez=t=>t*t*(3-2*t), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -428,10 +428,10 @@ for(const k in els)if(!els[k].mats.size)delete els[k];
 // لمبة مستقيمة فوق السبورة، ضوءها متجه لتحت عليها
 { const bar=new THREE.Group(), body=std({color:0xb08d57,metalness:.8,roughness:.35}), lit=std({color:0xfff1d6,emissive:0xffe2b0,emissiveIntensity:1.6});
   const part=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);bar.add(o);return o};
-  part(new THREE.CylinderGeometry(.009,.009,.5,24),body,BOARD.x,.676,-.19).rotation.z=Math.PI/2;
-  part(new THREE.BoxGeometry(.47,.003,.008),lit,BOARD.x,.667,-.19);
-  for(const dx of [-.16,.16]){ part(new THREE.BoxGeometry(.008,.008,.09),body,BOARD.x+dx,.68,-.235); part(new THREE.BoxGeometry(.008,.05,.008),body,BOARD.x+dx,.655,-.278) }
-  for(const dx of [-.17,.17]){ const l=new THREE.SpotLight(0xffe2b0,.16,1.1,.95,.6,2); l.position.set(BOARD.x+dx,.664,-.17); l.target.position.set(BOARD.x+dx,.34,-.285); bar.add(l,l.target) }
+  part(new THREE.CylinderGeometry(.009,.009,.5,24),body,BOARD.x,.676,-.262).rotation.z=Math.PI/2;
+  part(new THREE.BoxGeometry(.47,.003,.008),lit,BOARD.x,.667,-.262);
+  for(const dx of [-.16,.16]){ part(new THREE.BoxGeometry(.008,.008,.048),body,BOARD.x+dx,.68,-.286); part(new THREE.BoxGeometry(.008,.05,.008),body,BOARD.x+dx,.655,-.306) }
+  for(const dx of [-.17,.17]){ const l=new THREE.SpotLight(0xffe2b0,.16,1.1,.95,.6,2); l.position.set(BOARD.x+dx,.664,-.245); l.target.position.set(BOARD.x+dx,.34,-.31); bar.add(l,l.target) }
   S.add(bar) }
 // الستارة قبل السبورة: لما تنزل تاخذ اللمس أول
 const curtain=makeScreen({flatOff:()=>SHARED.flatOff?.(),edit:w=>openFull(null,w),std,brass,wood:BM.burnt,crown:boardMesh[1],cast:()=>boardMesh[0].castShadow,S,C,R,cv,VP,books,names:NAMES,still,board:()=>board,

@@ -35,8 +35,8 @@ const CSS = `
 
 export function makeScreen(o) {
   const { S, C, R, cv, VP, books, still, std } = o;
-  const X0 = .157, W = .69, TOP = .604, H = .428, Z = -.2446, LIP = .6023, COLS = 3, PER = 6;
-  R.localClippingEnabled = true;
+  const X0 = .157, W = .69, TOP = .604, H = .428, Z = -.2934, LIP = .6023, COLS = 3, PER = 6;
+  R.localClippingEnabled = true; const cover = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10);
   const clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP + .004), new THREE.Plane(new THREE.Vector3(1, 0, 0), -X0 + .0005), new THREE.Plane(new THREE.Vector3(-1, 0, 0), X0 + W + .0005)];      // الرسم اللي يطلع برا القماش ما يبان بالغرفة
   const lit = (color, extra) => std({ color, roughness: .95, side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: true, ...extra });      // قماش وحبر يستقبلون الضوء والظل
 
@@ -51,7 +51,7 @@ export function makeScreen(o) {
       for (const [x, u] of [[x0, 0], [x1, 1]]) { P.push(x, A[1], A[0], x, B[1], B[0]); N.push(0, na[1], na[0], 0, nb[1], nb[0]); U.push(u, v, u, v - l * vScale); } I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); v -= l * vScale; }
     for (const [x, s] of [[x0, -1], [x1, 1]]) { const k = P.length / 3; for (const [z, y] of prof) { P.push(x, y, z); N.push(s, 0, 0); U.push(z * 1.42, y * vScale); } for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(prof.map(([z, y]) => new THREE.Vector2(z, y)), [])) s < 0 ? I.push(k + a, k + b, k + c) : I.push(k + a, k + c, k + b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
-  o.crown.geometry.dispose(); o.crown.geometry = mould(HEAD, .148, .856);
+  o.crown.geometry.dispose(); o.crown.geometry = mould(HEAD.map(([z, y]) => [-.31 + (z + .31) * .02 / .0816, y]), .148, .856);      // سماكة الغلاف 2 سم
   o.crown.material = std({ color: 0xe8dcc4, roughness: .85 });      // فوق الإطار بيج فاتح بدون خشب
 
   // ---------- القماش: ينزل من الفتحة، ظله من المشهد نفسه، وأعلاه معتم شوي تحت الصندوق ----------
@@ -179,10 +179,12 @@ export function makeScreen(o) {
     if (!act) { const d = goal - p; if (d) { p = still || Math.abs(d) < .002 ? goal : p + d * (1 - Math.exp(-dt * 7)); dirty(); } }
     const vis = o.shown(), wall = o.atWall(), off = o.off(); root.visible = vis;
     if (hung !== p) { hung = p; hang(); srev++; } const cast = o.cast(); if (cloth.castShadow !== cast) { srev++; for (const m of [cloth, ...hem.children]) m.castShadow = cast; }
+    // الدبابيس أبرز من سماكة الورق: ما ينرسم من أغراض السبورة إلا اللي تحت طرف الستارة
+    cover.constant = p > .002 ? TOP - p * H : 10; o.board()?.root.traverse(m => { if (m.material && m.material.clippingPlanes?.[0] !== cover) { m.material.clippingPlanes = [cover]; m.material.clipShadows = true; m.material.needsUpdate = true; } });
     cloth.visible = layer.visible = p > .002; layer.position.y = (1 - p) * H; hem.position.y = hemY();
     if (!wall && goal && !act) goal = 0;                  // تطلع من السبورة فترتفع الستارة
     el.style.display = off ? 'none' : '';
-    const rail = px(X0 + W - .022, .6145, -.2385), show = vis && seen(rail);
+    const rail = px(X0 + W - .022, .6145, -.29), show = vis && seen(rail);
     const sx = wall ? 128 : 0;      // عند السبورة نترك مكان للعنوان
     place($('#ln-saves'), rail[0] - sx, rail[1], show);
     place($('#ln-wall'), rail[0] - 46 - sx, rail[1], show);
