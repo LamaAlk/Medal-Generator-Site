@@ -2,11 +2,14 @@
 // الغلاف: شبكة واحدة ~2700 مضلع تنتقل بين أوضاع الفتح المأخوذة من بلندر.
 // الورق: كتلتان مسطحتان عليهما صورة حواف الورق، والورقة المقلوبة وحدها تنحني وقت الحركة ثم تختفي.
 import * as THREE from 'three';
+import { makeEdge } from './lama_edge.js?v=3';
 import { bump, calm } from '../mastoor-full-view/bump.js?v=2';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => t * t * (3 - 2 * t);
 const SHEETS = 240, SEG = 16;
+// سماكة الغلاف ٣ ملم: الوجه الخارجي يطلع ١.١ ملم لبرّا والبطانة مكانها، وكل المثبت عليه يطلع معه
+const EX = .0011;
 
 export async function loadBooks(folder) {
   const [M, bin] = await Promise.all([fetch(folder + 'books.json?v=3').then(r => r.json()), fetch(folder + 'books.bin?v=3').then(r => r.arrayBuffer())]);
@@ -41,25 +44,32 @@ export class Notebook {
     this.flip = this.windingWrong(out); if (this.flip) for (const l of [out, inn]) for (let k = 0; k < l.length; k += 3) [l[k + 1], l[k + 2]] = [l[k + 2], l[k + 1]];
     const geo = (len, idx, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(len * 3), 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
     const mesh = (g, m, parent = this.group) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); this.made.push(o); return o; };
-    this.outer = mesh(geo(n, out, M.uv), mats.leather); this.inner = mesh(geo(n, inn, M.uv), mats.lining);
+    const E = this.edge = makeEdge(M, this.kp[0], M.uv, this.flip), probe = new Float32Array(E.count * 3); E.place(this.kp[0], this.kn[0], probe, new Float32Array(E.ring.length * 6), M.thick); E.orient(probe, this.kn[0]);
+    this.outer = mesh(geo(E.count, E.idx, E.uv), mats.leather); this.outer.geometry.setDrawRange(0, E.first);
+    // الخياطة: شبكة لحالها عشان يكون لها لون الخيط
+    this.stitch = mesh(geo(E.count, E.idx.slice(E.first), E.uv), mats.thread ?? mats.leather); this.stitch.raycast = () => {}; this.stitch.castShadow = false; this.inner = mesh(geo(n, inn, M.uv), mats.lining);
     // الحافة: سماكة الجلد
-    const ring = []; for (let i = 0; i < a; i++) ring.push(q(i, 0)); for (let j = 1; j < b; j++) ring.push(q(a - 1, j)); for (let i = a - 2; i >= 0; i--) ring.push(q(i, b - 1)); for (let j = b - 2; j > 0; j--) ring.push(q(0, j));
-    this.ring = ring; ring.forEach((_, k) => { const l = (k + 1) % ring.length; rim.push(2 * k, 2 * l, 2 * l + 1, 2 * k, 2 * l + 1, 2 * k + 1); });
-    this.rim = mesh(geo(ring.length * 2, rim), mats.rim);
+    E.ring.forEach((_, k) => { const l = (k + 1) % E.ring.length; rim.push(2 * k, 2 * l, 2 * l + 1, 2 * k, 2 * l + 1, 2 * k + 1); });
+    this.rim = mesh(geo(E.ring.length * 2, rim), mats.rim);
     // الورق
     this.blocks = [0, 1].map(h => this.makeBlock(h, mats, mesh));
     // كل ما هو مثبت على الغلاف
     this.bound = [];
     for (const e of spec.parts) {
       const g = new THREE.BufferGeometry(), uvs = F(e.uv), len = uvs.length / 2; g.setIndex(new THREE.BufferAttribute(U(e.idx), 1)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-      const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? M.f(e.pos) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
+      const own = e.kind === 'cord'; g.setAttribute('position', new THREE.BufferAttribute(own ? this.lifted(M.f(e.pos)) : new Float32Array(len * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(own ? M.f(e.nor) : new Float32Array(len * 3), 3));
       const o = mesh(g, typeof e.mat === 'string' ? mats.part(e.mat) : e.mat, own ? this.cords : this.group); o.name = e.name;
       if (!own) this.bound.push({ name: e.name, mesh: o, g, cell: U(e.cell), f: F(e.f), off: F(e.off), nl: F(e.nor), len, flap: e.flap });
     }
-    this.bridge = spec.bridge ? mesh(spec.bridge.g, spec.bridge.mat) : null;      // الحزام ملفوف على فم الدفتر وهو مقفول
+    this.bridge = null; if (spec.bridge) { const g = spec.bridge.g.clone(); g.setAttribute('position', new THREE.BufferAttribute(this.lifted(g.attributes.position.array), 3)); this.bridge = mesh(g, spec.bridge.mat); }
+    this.mats = mats; this.dyeCords(mats.thread);      // الحزام ملفوف على فم الدفتر وهو مقفول
     this.sheetMat = mats.sheet; this.pool = []; this.leaf = mats.leaf ?? null; this.show = mats.show ?? null;
     if (this.leaf) this.evenUV(); this.pose(0); this.rig(); if (this.bareOn) this.cordless(true); if (this.goneN?.length) this.strip(this.goneN);
   }
+  // خيط الدفتر ولفّته ياخذون لون الخيط (بدون ما نلمس خيوط الزينة ولا الحزام الجلد)
+  dyeCords(m) { if (!m) return; const rope = this.mats.part('rope'), is = x => x === 'rope' || x === rope, names = new Set(this.spec.parts.filter(e => is(e.mat) && /cord|MK_Belt/i.test(e.name)).map(e => e.name)); for (const o of this.made) if (names.has(o.name)) o.material = m; if (this.bridge && this.spec.bridge.mat === rope) this.bridge.material = m; }
+  // نقاط ثابتة على الغلاف المقفول (الخيط والحزام) تطلع بمقدار زيادة السماكة
+  lifted(src) { const P = this.kp[0], N = this.kn[0], out = Float32Array.from(src); for (let i = 0; i < out.length; i += 3) { let best = 0, d = 9; for (let v = 0; v < P.length; v += 3) { const q = (P[v] - out[i]) ** 2 + (P[v + 1] - out[i + 1]) ** 2 + (P[v + 2] - out[i + 2]) ** 2; if (q < d) { d = q; best = v; } } for (let c = 0; c < 3; c++) out[i + c] += N[best + c] * EX; } return out; }
   // صورة الصفحة تتوزع مثل ما تنشاف من فوق، فتطابق «مسطور فل فيو» في المكان والمقاس
   evenUV() { const { nx, ny } = this.M.pages, K = this.kg.at(-1); for (const b of this.blocks) { const face = b.h ? 0 : 1, at = i => (((b.h * 2 + face) * nx + i) * ny + 1) * 3, s = [0]; for (let i = 1; i < nx; i++) s.push(Math.abs(K[at(i)] - K[at(0)])); const uv = b.g.attributes.uv; for (let v = 0; v < nx * ny * 2; v++) uv.setX(v, s[Math.floor(v / ny) % nx] / s[nx - 1]); uv.needsUpdate = true; } }
   // طبقة رقيقة فوق وجه الغلاف: اللي ينلصق عليه في «مسطور فل فيو». الإسقاط من فوق والدفتر مقفول
@@ -103,14 +113,15 @@ export class Notebook {
       for (let i = 0; i < out.length; i++) out[i] = h00 * A[i] + h01 * B[i] + (Z ? h10 * d0 * (B[i] - Z[i]) : 0) + (Y ? h11 * d1 * (Y[i] - A[i]) : 0); };
     mix(this.kp, this.P); mix(this.kg, this.G);
     const n0 = this.kn[k], n1 = this.kn[k + 1], N = this.N; for (let i = 0; i < N.length; i += 3) { const x = n0[i] + (n1[i] - n0[i]) * s, y = n0[i + 1] + (n1[i + 1] - n0[i + 1]) * s, z = n0[i + 2] + (n1[i + 2] - n0[i + 2]) * s, l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+    for (let i = 0; i < N.length; i++) this.P[i] += N[i] * EX;
     this.skin(); this.paper(); if (this.swings) for (const s of this.swings) Object.assign(s, { a: 0, v: 0, b: 0, w: 0, tilt: 0, hold: null, on: false });
   }
   skin() {
     const { a, b, thick } = this.M, { P, N, T } = this, up = g => { for (const n of ['position', 'normal']) g.attributes[n].needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); };
-    const og = this.outer.geometry, ig = this.inner.geometry, rg = this.rim.geometry; og.attributes.position.array.set(P); og.attributes.normal.array.set(N);
-    const ip = ig.attributes.position.array, inn = ig.attributes.normal.array; for (let i = 0; i < P.length; i++) { ip[i] = P[i] - N[i] * thick; inn[i] = -N[i]; }
-    const rp = rg.attributes.position.array; this.ring.forEach((v, k) => { for (let c = 0; c < 3; c++) { rp[k * 6 + c] = P[v * 3 + c]; rp[k * 6 + 3 + c] = ip[v * 3 + c]; } });
-    rg.computeVertexNormals(); [og, ig, rg].forEach(up); if (this.shell) this.dress();
+    const og = this.outer.geometry, ig = this.inner.geometry, rg = this.rim.geometry; 
+    const ip = ig.attributes.position.array, inn = ig.attributes.normal.array; for (let i = 0; i < P.length; i++) { ip[i] = P[i] - N[i] * (thick + EX); inn[i] = -N[i]; }
+    this.edge.place(P, N, og.attributes.position.array, rg.attributes.position.array, thick + EX);
+    og.computeVertexNormals(); rg.computeVertexNormals(); const sg_ = this.stitch.geometry; for (const n of ['position', 'normal']) sg_.attributes[n].array.set(og.attributes[n].array); [og, ig, rg, sg_].forEach(up); if (this.shell) this.dress();
     // اتجاه الغلاف عند كل مقطع
     const j0 = Math.floor(b / 6), j1 = b - 1 - j0; let sg = 0;
     for (let i = 0; i < a; i++) { const p = Math.max(0, i - 1) * b, q = Math.min(a - 1, i + 1) * b, v = i * b + j0, x = P[(q + j0) * 3] + P[(q + j1) * 3] - P[(p + j0) * 3] - P[(p + j1) * 3], y = P[(q + j0) * 3 + 1] + P[(q + j1) * 3 + 1] - P[(p + j0) * 3 + 1] - P[(p + j1) * 3 + 1], l = Math.hypot(x, y) || 1; T[i * 2] = x / l; T[i * 2 + 1] = y / l; sg += y / l * N[v * 3] - x / l * N[v * 3 + 1]; }
@@ -139,7 +150,7 @@ export class Notebook {
   }
   top(x, z) { // ارتفاع سطح الغلاف المقفول تحت نقطة
     const { a, b } = this.M, P = this.kp[0], m = (a >> 1) * b; let j = 0; const up = P[(m + b - 1) * 3 + 2] > P[m * 3 + 2]; while (j < b - 2 && (up ? P[(m + j + 1) * 3 + 2] < z : P[(m + j + 1) * 3 + 2] > z)) j++; let y = this.M.table;
-    for (let i = 0; i < a - 1; i++) { const p = (i * b + j) * 3, q = p + b * 3, x0 = P[p], x1 = P[q]; if ((x0 - x) * (x1 - x) <= 0 && x0 !== x1) y = Math.max(y, P[p + 1] + (P[q + 1] - P[p + 1]) * (x - x0) / (x1 - x0)); } return y;
+    for (let i = 0; i < a - 1; i++) { const p = (i * b + j) * 3, q = p + b * 3, x0 = P[p], x1 = P[q]; if ((x0 - x) * (x1 - x) <= 0 && x0 !== x1) y = Math.max(y, P[p + 1] + (P[q + 1] - P[p + 1]) * (x - x0) / (x1 - x0) + EX); } return y;
   }
   wag(dt, still) {
     let busy = false; if (this.t > 0) return busy;

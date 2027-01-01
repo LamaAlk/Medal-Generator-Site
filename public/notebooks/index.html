@@ -92,12 +92,12 @@ const fresh=()=>document.getElementById('ed')||fetch(location.pathname,{method:'
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {loadBooks,Notebook} from './lama_books.js?v=13';
+import {loadBooks,Notebook} from './lama_books.js?v=15';
 import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=23';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=42';
+import {makeMaker,loadMine} from './lama_make.js?v=44';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=12';
 import {makeStats} from './lama_stats.js?v=1';
@@ -106,7 +106,7 @@ import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
 import {makeDock} from './lama_dock.js?v=2';
-import {makeCroco} from './lama_croco.js?v=1';
+import {makeCroco} from './lama_croco.js?v=5';
 import {makeProps} from './lama_props.js?v=24';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -430,7 +430,7 @@ function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('tab
   else { b.pos.copy(b.home); b.on=null; desk?.settle(b,true); b.group.position.set(b.pos.x,(b.lift??0)+(still?0:.05),b.pos.z); last=b; wake(b) } room(); say() }
 const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- أقسام الشريط السفلي وشريطها الجانبي ----------
-const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,wake:()=>{sigS=''}});
+const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,thread:rn,wake:()=>{sigS=''}});
 makeDock({croco,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};

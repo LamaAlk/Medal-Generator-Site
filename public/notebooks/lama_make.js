@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pens, pen, chain } from './lama_pens.js?v=2';
 import { join } from './lama_studio.js?v=21';
 import { makeClips } from './lama_clips.js?v=2';
-import { Notebook } from './lama_books.js?v=13';
+import { Notebook } from './lama_books.js?v=15';
 import { holed } from './lama_flat.js?v=3';
 import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=3';
 import { threadsOf } from '../mastoor-full-view/out.js?v=10';
@@ -191,7 +191,7 @@ export function makeMaker(o) {
   function matsOf(b) {
     const c = b.rec.cfg, kin = base[KIN[c.skin]].mt, pg = base[0].mt.page, P = side => { const m = adopt(std({ map: blank(c), roughness: .9, ...(side === undefined ? {} : { side }) }), pg); return side === undefined ? holed(m) : m; }; b.pm = [P(), P()];
     const edge = c.tone === 'cream' ? kin.edge : adopt(std({ map: base[0].mt.edge.map, roughness: .9, color: { white: 0xffffff, recycled: 0xe0d8c8 }[c.tone] ?? 0xd8a878 }), pg);
-    return { leather: kin.leather, lining: kin.lining, rim: kin.rim, page: b.pm, sheet: b.pm[0], edge, leaf: () => [P(THREE.FrontSide), P(THREE.BackSide)], show, part: n => n === 'rope' ? rope : n.startsWith('medal:') || n.startsWith('side:') || n.startsWith('edge:') ? base.map(q => q.own[n]).find(Boolean) : base[0].mt.part(n) };
+    return { leather: kin.leather, lining: kin.lining, rim: kin.rim, thread: kin.thread, page: b.pm, sheet: b.pm[0], edge, leaf: () => [P(THREE.FrontSide), P(THREE.BackSide)], show, part: n => n === 'rope' ? rope : n.startsWith('medal:') || n.startsWith('side:') || n.startsWith('edge:') ? base.map(q => q.own[n]).find(Boolean) : base[0].mt.part(n) };
   }
   // النمط الجاهز: نفس حساب المحرر، خرائط على خامة الغلاف والبطانة. الموديل نفسه ما يتغير
   const lightOf = (m, a, q) => { const u = { kA: { value: new THREE.Vector4(a.a0, a.a1, a.lo, a.hi) }, kM: { value: new THREE.Vector4(q.a0, q.a1, q.lo, q.hi) }, kOn: { value: new THREE.Vector2(a.on ? 1 : 0, q.on ? 1 : 0) } }, was = m.onBeforeCompile, key = m.customProgramCacheKey(), C = THREE.ShaderChunk.lights_physical_pars_fragment, L = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );'; if (!(a.on || q.on) || !C.includes(L)) return m;
