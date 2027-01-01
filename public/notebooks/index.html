@@ -66,14 +66,14 @@ body.face :is(#read,#pad,#giz,#where,#acts,#map,#guide,#pl-btn,#pl,#pl-v,#whole,
 body #where{left:50%;right:auto;bottom:46px;transform:translateX(-50%);width:max-content;height:40px;padding:0 10px;gap:12px;direction:ltr;background:#fff;color:#2a1a10;border-radius:20px}
 body #where svg{stroke-width:1.45}body #where #mini div button svg{stroke-width:2.4}
 body #where{left:50px;right:50px;bottom:24px;width:auto;transform:none;height:44px;border-radius:22px;box-shadow:0 2px 14px #0002}
-#where #scrub{position:relative;order:2;flex:1 1 0;min-width:120px;height:18px;margin:0 6px;background:#2a1a1012;border-radius:9px;touch-action:none;cursor:pointer}#scrub i{position:absolute;top:3px;bottom:3px;border-radius:6px;background:#8e8e93;cursor:grab}#scrub i:hover{background:#6e6e73}#scrub i:active{background:#48484a;cursor:grabbing}
+body #where #dk-cats{margin-left:auto}
 body #where #acts{height:40px;padding:0;gap:6px;background:none;border-radius:0}body #where #acts button{width:40px;height:40px;color:#2a1a10}body #where button:hover{background:#2a1a1014}body #where button[aria-pressed=true],body #where button[aria-expanded=true]{background:#2a1a10;color:#fff}
 body #where #mini{flex:none;min-width:0;height:40px;margin:0;padding:0;gap:8px;color:#2a1a10}body #where #mini::before{display:none}
 body #where #mini output{position:static;order:-1;width:40px;text-align:center;text-shadow:none}
 body #where #mini{justify-content:flex-start}body #where #mini .m{flex:none;width:auto;max-width:100%;height:32px;background:#2a1a100f;border-radius:8px;stroke:#2a1a10}body #where #mini .m>rect{fill:#2a1a101f;stroke:#2a1a10aa}
 body #where #mini div{width:auto;height:40px;padding:0;flex-direction:row;background:none;border-radius:0}body #where #mini div button{flex:none;width:26px;height:40px;padding:0;color:#2a1a1066;background:none;border-radius:8px}body #where #mini div button[aria-pressed=true]{color:#2a1a10;background:none}
 #map{bottom:70px}#guide{bottom:126px}
-@media(max-width:680px){body #where #mini output{display:none}body #where{left:8px;right:8px;bottom:24px;height:auto;flex-wrap:wrap;justify-content:center;row-gap:0;padding:2px 8px 6px}#where #scrub{order:9;flex-basis:100%;margin:0}}
+@media(max-width:680px){body #where #mini output{display:none}body #where{left:8px;right:8px;bottom:24px;height:auto;flex-wrap:wrap;justify-content:center;row-gap:0;padding:2px 8px 6px}}
 </style></head><body>
 <canvas id="view" aria-label="دفاتر لمى على الطاولة"></canvas>
 <div id="read"><b id="name"></b><span id="info"></span></div>
@@ -100,18 +100,18 @@ import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=23';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=46';
+import {makeMaker,loadMine} from './lama_make.js?v=47';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=14';
 import {makeStats} from './lama_stats.js?v=1';
-import {makeMap} from './lama_map.js?v=8';
+import {makeMap} from './lama_map.js?v=10';
 import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
-import {makeDock} from './lama_dock.js?v=6';
+import {makeDock} from './lama_dock.js?v=7';
 import {makeClip3d} from './lama_clip3d.js?v=1';
 import {makeCroco} from './lama_croco.js?v=5';
-import {makeProps} from './lama_props.js?v=25';
+import {makeProps} from './lama_props.js?v=26';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
 // المقاس: كانت شاشتين آيباد 12 إنش (159.4 سم)، وقصّرتها لمى 20٪ إلى 127.5 سم. الجدار واللوحة على مقاسهم
@@ -358,7 +358,7 @@ function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.
   else if(!a.moved&&!cancel){ if(a.k==='pick')pickBook(b); if(a.k==='shut'){setOpen(b,false); focusName(b)} if(a.k==='empty')pickBook(null); if(a.k==='shelf')rack.ask(b); if(a.k==='edit')goEdit(b);
     if(a.k==='next'){ if(!b.want)setOpen(b,true); else if(b.open===1){b.turn(1);focusName(b)} } if(a.k==='prev'&&b.open===1){ if(b.spread>2)b.turn(-1); focusName(b) } } }
 const up=e=>{ ptr.delete(e.pointerId); if(act?.k==='pinch'){ if(!ptr.size)act=null; return } drop(e.type==='pointercancel') }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{ e.preventDefault(); if(face?.on)return face.back(); if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){ veer(e.deltaX*.0006); say(); return } paged=false; rail.on=false; level=0; dolly(want.d*Math.exp(e.deltaY*(e.deltaMode===1?.03:.001)),e.clientX,e.clientY); say() },{passive:false});
+cv.addEventListener('wheel',e=>{ e.preventDefault(); if(face?.on)return face.back(); const side=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.shiftKey?e.deltaY:0; if(side){ level=0; paged=false; want.x+=side*(e.deltaMode===1?16:1)*2*cam.d*HALF()/VP.h; rail.on?ride():keep(0); say(); return } paged=false; rail.on=false; level=0; dolly(want.d*Math.exp(e.deltaY*(e.deltaMode===1?.03:.001)),e.clientX,e.clientY); say() },{passive:false});
 // ---------- الأسهم: قدّام/ورا على Z، يمين/يسار ميلان حول X ----------
 const held=new Set(), KEYS={ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'tiltL',ArrowRight:'tiltR'};
 // ---------- دائرة التحريك ودائرة التدوير ----------
@@ -517,7 +517,6 @@ const fit=()=>{ R.setSize(innerWidth,innerHeight,false);Object.assign(VP,docked?
 const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
-  onX:(x,rel)=>{ level=0; paged=false; want.x=rel?want.x+x:x; rail.on?ride():keep(0); say() },
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
 function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
