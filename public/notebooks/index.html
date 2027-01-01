@@ -111,6 +111,7 @@ import {makeScreen} from './lama_screen.js?v=12';
 import {makeDock} from './lama_dock.js?v=9';
 import {makeClip3d} from './lama_clip3d.js?v=1';
 import {makeCroco} from './lama_croco.js?v=8';
+import {makeLeather} from './lama_leather.js?v=1';
 import {makeProps} from './lama_props.js?v=26';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -439,6 +440,7 @@ function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('tab
 const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- أقسام الشريط السفلي وشريطها الجانبي ----------
 const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,thread:rn,wake:()=>{sigS=''}});
+const leatherSync=makeLeather({react,books,edges:new Set(books.flatMap(b=>Object.entries(b.own).filter(([k])=>/^edge:(falcon|knight|horse)/.test(k)).map(([,m])=>m))),wake:()=>{sigS=''}}); let leatherAt=0;      // جلد الميدالية من لون غلاف دفترها
 const dock=makeDock({unpicked:()=>{halo.removeFromParent(); sigS=''},board:()=>board,croco,clip3d,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
 // وهج الدفتر المحدد: إطار دافي ناعم على الطاولة حوالين الدفتر، يتسع معه إذا انفتح
 const halo=(()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.shadowColor='#ffb347'; x.shadowOffsetX=1000; x.fillStyle='#000'; for(const blur of [44,22,10]){ x.shadowBlur=blur; x.beginPath(); x.roundRect(48-1000,48,160,160,14); x.fill() } const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false})); m.raycast=()=>{}; m.renderOrder=2; return m })();
@@ -518,7 +520,7 @@ const mini=makeMap({host:$('where'),MID,BOARD,views:VIEWS,
   state:()=>{ const o=reach(), w=wallOn(), hx=want.d*HALF()*C.aspect, hy=want.d*HALF(), lo=w?.35:.14, a=Math.abs(rot[0]-pose.tilt)<.01; return{wall:w,view:a?VIEWS.indexOf(pose):-1,x0:want.x-hx,x1:want.x+hx,y0:want.y-hy,y1:want.y+hy,z0:eye.z-eye.y*Math.tan(Math.min(rot[0]+HF,1.4)),z1:Math.min(o.z1,1),pct:Math.round(100*cl(Math.log(maxD()/want.d)/Math.log(maxD()/lo)))} },
   things:()=>desk.things.map(t=>({name:t.name,x:+t.box.position.x.toFixed(3),z:+t.box.position.z.toFixed(3),r:+t.box.rotation.y.toFixed(2)})), books:()=>books.filter(b=>b.group.visible).map(b=>({x:+b.to.x.toFixed(3),z:+b.to.z.toFixed(3),r:+b.group.rotation.y.toFixed(2),open:b.want})),
   onView:i=>{ const x=wallOn()?rail.x??MID:want.x; pose=VIEWS[i]; focus=null; spin(null); go('table'); paged=false; want.x=x; keepX(); say() }, onWall:()=>{focus=null;go('wall')}});
-function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
+function step(dt){ if(++leatherAt%20===0)leatherSync(); full.step(dt); mini.tick(); document.body.classList.toggle('editing',level===4&&!wallOn());
   maker.tick(); lamp?.step(dt); desk.step(dt); spinAt(); if(hover)point();
   for(const k of held)nudge(k,dt);
   tiltStep();
