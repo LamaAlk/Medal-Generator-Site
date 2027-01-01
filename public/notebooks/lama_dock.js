@@ -30,18 +30,19 @@ body #where #mk-new,body #where #bk-edit{display:none}
 #dk-body .t{display:flex;flex-wrap:wrap;gap:8px;padding:5px}#dk-body .t button{padding:8px 14px;border:0;border-radius:16px;background:#f1f1f3;font:inherit;cursor:pointer}#dk-body .t button[aria-checked=true]{background:#1d1d1f;color:#fff}#dk-body .c{display:flex;flex-wrap:wrap;gap:8px;padding:5px}#dk-body .c button{width:34px;height:34px;border-radius:17px}#dk-body .c button[aria-checked=true]{transform:scale(1.22);box-shadow:0 3px 8px #0006}
 #dk-body .r{display:flex;gap:6px;flex-wrap:wrap}#dk-body .r button,#dk-body .wide{min-height:38px;padding:0 14px;border-radius:19px;background:#2a1a100f;font-size:14px}#dk-body .r button[aria-checked=true],#dk-body .wide{background:#2a1a10;color:#fff}
 #dk-body label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:13px}#dk-body input{width:100%;accent-color:#2a1a10}#dk-body label.k{display:flex;justify-content:space-between}#dk-body label.k input{width:20px;height:20px}
+#dk-body.split{overflow:hidden}#dk-body.split>div{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}#dk-body.split>div+div{background:#2a1a1008;border-radius:18px;padding:8px}#dk-body.split .g i{aspect-ratio:4/5}#dk-body.split.paper>div:first-child{flex:1.6 1 0}
 .studio #dk-side,.studio #dk-win,body.making #dk-side,body.making #dk-win,body.face #dk-side,body.face #dk-win,body.editing #dk-side,body.editing #dk-win{display:none}
 @media(max-width:680px){#dk-win{right:8px;left:72px;width:auto;top:45%;bottom:226px}#dk-side{left:8px}}
 `;
 
 import { SHAPES, FINISHES } from './lama_clip3d.js?v=1';
-export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d }) {
+export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d, unpicked, board }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const $ = id => document.getElementById(id), el = (tag, id) => { const e = document.createElement(tag); e.id = id; return e; };
   const cats = el('div', 'dk-cats'), side = el('div', 'dk-side'), win = el('div', 'dk-win'); side.hidden = win.hidden = true; $('where').append(cats); document.body.append(side, win);
-  let cat = 0, item = null, tab = 0, chosen = null;
+  let cat = 0, item = null, tab = 0, chosen = null, sel = null;      // sel: الدفتر المحدد على الطاولة
   // الدفتر اللي نعدّله: من صنع لمى فقط (الدفاتر الأساسية خاماتها ثابتة)
-  const mine = () => books.filter(b => !b.dead && b.rec && !rack.has(b.i)), book = () => { const L = mine(); return L.find(b => b.want) ?? (L.includes(focus()) ? focus() : null) ?? (L.includes(chosen) ? chosen : L.at(-1)) ?? null; };
+  const mine = () => books.filter(b => !b.dead && b.rec && !rack.has(b.i)), book = () => { const L = mine(); if (sel && !sel.dead) return L.includes(sel) ? sel : null; return L.find(b => b.want) ?? (L.includes(focus()) ? focus() : null) ?? (L.includes(chosen) ? chosen : L.at(-1)) ?? null; };
   const click = id => () => $(id)?.click();
   const newBook = async () => { busy('أجهّز دفترك الجديد…'); try { chosen = await maker.newBook(); busy(); } catch (e) { console.warn(e); busy('ما قدرت أضيف الدفتر'); setTimeout(() => busy(), 2600); } draw(); };
 
@@ -75,20 +76,34 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d 
   const ruleSet = c => { const o = insideOf(c), set = k => v => apply(q => { q[k] = v; });
     return [range('السُمك', o.lw, .08, .8, .02, set('lw')), range('التباعد', o.gap, 4, 12, .25, set('gap')), range('الشفافية', o.la, .1, 1, .02, set('la')), head('اللون'), pick(o.lc, [['', 'لون الورق', null, '#8d7f6b'], ...['#2a1a10', '#5b2927', '#d76489', '#3d6b8f', '#4f7a55', '#9a9a9a'].map(h => [h, h, null, h])], set('lc'), 'c'), btn('رجّعي الأصل', () => apply(q => { for (const k of ['lw', 'gap', 'la', 'lc']) q[k] = INSIDE[k]; }))]; };
 
+  // نافذة الورق نصّين: فوق أنواع الورق، وتحت الخامة والتسطير
+  const NOTE = { c: '#f1e8d2', tx: '', sq: true, fold: null, rl: 'plain' }; try { Object.assign(NOTE, JSON.parse(localStorage.getItem('lama-room-note'))); } catch {}
+  const note = o => { Object.assign(NOTE, o); try { localStorage.setItem('lama-room-note', JSON.stringify(NOTE)); } catch {} draw(); };
+  const texUrl = k => TEX.includes(k) ? `../mastoor-full-view/lib/t/paper_${k}.png` : null;
+  // أنواع الورق ظاهرة دايم: لو ما فيه دفتر من صنعك ينضاف واحد أول ما تختارين
+  const onPaper = async fn => { if (!book()) { if (sel) { sel = null; unpicked(); } await newBook(); } apply(fn); };
+  const paperTab = c => { const o = insideOf(c ?? {});
+    return [[...(c ? [] : [text('أول ما تختارين ورق ينضاف لك دفتر من صنعك بهذا الورق.')]), pick(c ? o.tone : null, Object.entries(TONES).map(([k, n]) => [k, n, texUrl(k), TONE[k] ?? '#efe4c9']), v => onPaper(q => { q.tone = v; }))],
+      [head('التسطير'), pick(c ? o.rule : null, Object.entries(RULES).map(([k, n]) => [k, n]), v => onPaper(q => { q.rule = v; }), 'r'), ...(c ? ruleSet(c) : [])]]; };
+  const noteTab = () => [[head('الخامة'), pick(NOTE.tx, [['', 'سادة', null, NOTE.c], ...Object.entries(TONES).map(([k, n]) => [k, n, texUrl(k), TONE[k] ?? '#efe4c9'])], v => note({ tx: v })), head('اللون'), pick(NOTE.tx ? null : NOTE.c, ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'].map(h => [h, h, null, h]), v => note({ c: v, tx: '' }), 'c')],
+    [head('الشكل'), pick(NOTE.sq, [[true, 'مربعة'], [false, 'مستطيلة']], v => note({ sq: v }), 'r'), head('الطيّة'), pick(NOTE.fold?.s ?? '', [['', 'بدون'], ['r', 'يمين'], ['l', 'يسار'], ['t', 'فوق'], ['b', 'السفلي']], v => note({ fold: v ? { s: v, a: NOTE.fold?.a ?? 20 } : null }), 'r'),
+      ...(NOTE.fold ? [pick(NOTE.fold.a, [[10, '10°'], [20, '20°'], [30, '30°']], v => note({ fold: { s: NOTE.fold.s, a: v } }), 'r')] : []), head('التسطير'), pick(NOTE.rl, [['plain', 'سادة'], ...Object.entries(RULES).filter(([k]) => ['lines', 'dots', 'grid'].includes(k))], v => note({ rl: v }), 'r'), btn('أضيفيها على السبورة', () => board().addNote(NOTE))]];
+  const PAPER_TABS = [['ورق', paperTab], ['ورق ملاحظات', noteTab]];
+
   // ---------- الأقسام ----------
   const CATS = [
     ['كتاب', 'book', [
       { name: 'دفتر جديد', icon: 'plus', run: newBook },
       { name: 'الغلاف', icon: 'cover', tabs: [['خارجي', outer], ['داخلي', inner]] },
-      { name: 'الورق', icon: 'paper', tabs: [['خامة الورق', toneTab], ['التسطير', ruleTab], ['الإعدادات', ruleSet]] },
+      { name: 'الورق', icon: 'paper', split: 1, tabs: PAPER_TABS },
       { name: 'المخططات التفاعلية', icon: 'four', free: 1, tabs: [['أساسي', () => soon(['التقويم', 'تشيك ليست بمدة تاريخ', 'داشبورد الدفتر', 'جدول مستويات تقييمية'])], ['إضافي', () => soon(['عجلة الصحة النفسية', 'باقي العجلات'])]] }]],
     ['قلم', 'pen', [
       { name: 'إضافة نص', icon: 'text', free: 1, tabs: [['النص', () => editor('النص ينكتب على الصفحة من صفحة التحرير.')]] },
       { name: 'الأقلام', icon: 'pen', free: 1, tabs: [['الأقلام', () => editor('أنواع الأقلام كلها داخل صفحة التحرير.')]] },
       { name: 'الفرش', icon: 'brush', free: 1, tabs: [['الفرش', () => editor('الفرش داخل صفحة التحرير.')]] }]],
     ['ملاحظات', 'note', [
-      { name: 'ورق الملاحظات', icon: 'note', free: 1, tabs: [['ورق ملاحظات', () => editor('أوراق الملاحظات تنحط من صفحة التحرير.')]] },
-      { name: 'الورق', icon: 'paper', tabs: [['خامة الورق', toneTab]] },
+      { name: 'ورق الملاحظات', icon: 'note', split: 1, at: 1, tabs: PAPER_TABS },
+      { name: 'الورق', icon: 'paper', split: 1, tabs: PAPER_TABS },
       { name: 'دبابيس ومشابك', icon: 'pin', tabs: [['دبابيس ومشابك', clips]] }]],
     ['ملصقات', 'stick', [
       { name: 'إطارات الصور', icon: 'frame', tabs: [['إطارات', face]] },
@@ -104,17 +119,22 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d 
   const button = (name, icon, on, f) => { const q = document.createElement('button'); q.title = name; q.setAttribute('aria-label', name); q.setAttribute('aria-pressed', on); q.innerHTML = S(I[icon]); q.onclick = f; return q; };
   function draw() {
     cats.replaceChildren(...CATS.map(([n, ic], i) => button(n, ic, cat === i, () => { cat = i; item = null; tab = 0; draw(); })));
-    side.hidden = cat === null; side.replaceChildren(...(CATS[cat]?.[2] ?? []).map((t, i) => button(t.name, t.icon, item === i, () => { if (t.run) { item = null; draw(); return t.run(); } item = item === i ? null : i; tab = 0; draw(); })));
+    side.hidden = cat === null; side.replaceChildren(...(CATS[cat]?.[2] ?? []).map((t, i) => button(t.name, t.icon, item === i, () => { if (t.run) { item = null; draw(); return t.run(); } item = item === i ? null : i; tab = t.at ?? 0; draw(); })));
     const t = CATS[cat]?.[2][item]; win.hidden = !t; if (!t) return;
-    const old = win.querySelector('#dk-body'), top = old && win.dataset.at === `${cat}.${item}.${tab}` ? old.scrollTop : 0; win.dataset.at = `${cat}.${item}.${tab}`;
+    const keepAt = [...(win.querySelector('#dk-body.split')?.children ?? [])].map(d => d.scrollTop), old = win.querySelector('#dk-body'), top = old && win.dataset.at === `${cat}.${item}.${tab}` ? old.scrollTop : 0; win.dataset.at = `${cat}.${item}.${tab}`;
     const b = book(), h = document.createElement('header'), nav = document.createElement('nav'), body = el('div', 'dk-body'), L = mine();
     h.append(Object.assign(document.createElement('b'), { textContent: t.free || !b ? t.name : `${t.name} · ${b.rec.name}` }));
-    if (!t.free && L.length > 1) h.append(btnIcon('دفتر ثاني', 'M9 6l6 6-6 6', () => { chosen = L[(L.indexOf(b) + 1) % L.length]; draw(); }));
-    h.append(btnIcon('إغلاق', 'M7 7l10 10M17 7L7 17', () => { item = null; draw(); }));
+    if (!t.free && L.length > 1) h.append(btnIcon('دفتر ثاني', 'M9 6l6 6-6 6', () => { chosen = L[(L.indexOf(b) + 1) % L.length]; sel = null; unpicked(); draw(); }));
+    h.append(btnIcon('إغلاق', 'M7 7l10 10M17 7L7 17', () => { item = null; clear(); }));
     if (t.tabs.length > 1) t.tabs.forEach(([n], i) => { const q = Object.assign(document.createElement('button'), { textContent: n, onclick: () => { tab = i; draw(); } }); if (i === tab) q.setAttribute('aria-current', 'true'); nav.append(q); });
-    body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(t.name === 'الغلاف' ? crocoPick() : t.name === 'دبابيس ومشابك' ? clips() : []), text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.'), btn('+ دفتر جديد', newBook)]));
-    win.replaceChildren(h, nav, body); body.scrollTop = top;
+    if (t.split) { body.className = tab === 1 ? 'split' : 'split paper'; const half = L => { const d = document.createElement('div'); d.append(...L); return d; }; body.append(...(tab === 1 ? noteTab() : paperTab(b?.rec.cfg)).map(half)); }
+    else body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(sel && t.name === 'الغلاف' ? [text('هذا من الدفاتر الأساسية، خامته ثابتة. التعديل على دفاترك اللي من صنعك.')] : []), ...(t.name === 'الغلاف' ? crocoPick() : t.name === 'دبابيس ومشابك' ? clips() : []), ...(sel ? [] : [text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.')]), btn('+ دفتر جديد', newBook)]));
+    win.replaceChildren(h, nav, body); body.scrollTop = top; if (t.split) [...body.children].forEach((d, i) => { d.scrollTop = keepAt[i] ?? 0; });
   }
   const btnIcon = (name, d, f) => { const q = document.createElement('button'); q.title = name; q.setAttribute('aria-label', name); q.innerHTML = S(d); q.onclick = f; return q; };
+  // التحديد من الطاولة: تنفتح النافذة على الغلاف (أو على اللي مختار من الشريط الجانبي)
+  function select(b) { sel = b; if (cat === null || cat === 4 || cat === 1) { cat = 0; item = null; } item ??= [1, 0, 2, 0][cat]; tab = 0; draw(); }
+  function clear() { sel = null; item = null; unpicked(); draw(); }
   draw();
+  return { select, clear };
 }

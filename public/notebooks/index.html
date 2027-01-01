@@ -102,13 +102,13 @@ import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
 import {makeMaker,loadMine} from './lama_make.js?v=46';
 import {makeFlat} from './lama_flat.js?v=3';
-import {makeBoard} from './lama_board.js?v=13';
+import {makeBoard} from './lama_board.js?v=14';
 import {makeStats} from './lama_stats.js?v=1';
 import {makeMap} from './lama_map.js?v=8';
 import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
-import {makeDock} from './lama_dock.js?v=4';
+import {makeDock} from './lama_dock.js?v=6';
 import {makeClip3d} from './lama_clip3d.js?v=1';
 import {makeCroco} from './lama_croco.js?v=5';
 import {makeProps} from './lama_props.js?v=25';
@@ -291,8 +291,8 @@ function zoom(b){ paged=false; level=focus===b?(level+1)%5:1; focus=b; frame(); 
 // ---------- المناطق، بإحداثيات الدفتر نفسه (الرأس = z سالب) ----------
 const COR=.034, CO=.040;
 function zone(b,p){ const x=(p.x-b.group.position.x)/b.group.scale.x, z=(p.z-b.group.position.z)/b.group.scale.x, near=(a,c,r)=>Math.hypot(x-a,z-c)<r;
-  if(b.open<.5){ if(near(.022,-.096,.03))return 'shelf'; if(near(.183,-.096,COR))return 'edit'; if(near(.183,.096,COR)||near(.022,.096,COR))return 'next'; if(z<-.068)return 'green'; return 'blue' }
-  if(near(-.150,-.097,CO))return 'shelf'; if(near(.141,-.097,CO)||b.flapped!==false&&near(.246,-.09,CO))return 'edit'; if(near(.141,.097,CO))return 'next'; if(near(-.150,.097,CO))return 'prev'; if(z<-.066)return 'green'; return 'blue' }
+  if(b.open<.5){ if(near(.022,.096,COR))return 'pick'; if(near(.022,-.096,.03))return 'shelf'; if(near(.183,-.096,COR))return 'edit'; if(near(.183,.096,COR))return 'next'; if(z<-.068)return 'green'; return 'blue' }
+  if(near(-.150,-.097,CO))return 'shelf'; if(near(.141,-.097,CO)||b.flapped!==false&&near(.246,-.09,CO))return 'edit'; if(x<-.130&&x>-.17&&z>.02&&z<.115)return 'shut'; if(x>=-.130&&x<-.085&&z>.03&&z<.115)return 'prev'; if(near(.141,.097,CO))return 'next'; if(z<-.066)return 'green'; return 'blue' }
 let face=null, tapB=null, ed=null, edDirty=false;      // الكتاب اللي قدام وجهك
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hitP=V(0,0,0), cv=R.domElement;
 const aim=e=>{ndc.set((e.clientX-VP.x)/VP.w*2-1,1-(e.clientY-VP.y)/VP.h*2);ray.setFromCamera(ndc,C);face?.ray(ray.ray)}, onPlane=(e,y=.01)=>{aim(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hitP)?hitP.clone():null};
@@ -335,6 +335,7 @@ cv.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId))ptr.set(e.pointer
   if(act.k==='pinch'){ if(ptr.size<2)return; const[a,b]=[...ptr.values()]; level=0; { const mx=(a.clientX+b.clientX)/2; if(act.x!==undefined&&!wallOn())veer((mx-act.x)/innerWidth*.6); act.x=mx } dolly(pinch/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,act.p); return }
   if(!act.moved&&Math.hypot(e.clientX-act.x,e.clientY-act.y)<6)return; const first=!act.moved; act.moved=true; if(act.k==='edit')act.k='next'; const b=act.b, dx=e.clientX-act.lx, dy=e.clientY-act.ly; act.lx=e.clientX; act.ly=e.clientY;
   if(act.k==='thing'){ const p=onPlane(e,act.y0); if(p)desk.moveT(act.o,p.x+act.off.x,p.z+act.off.z); return }
+  if(act.k==='pick'||act.k==='shut'){ act.k='blue'; act.y0=act.p.y; act.off=V(b.pos.x-act.p.x,0,b.pos.z-act.p.z) }
   if((act.k==='next'||act.k==='prev')&&!b.want&&b.open===0&&(b.on||desk.above(b).length)){ act.k='blue'; act.y0=act.p.y; act.off=V(b.pos.x-act.p.x,0,b.pos.z-act.p.z) }      // دفتر بكومة: زاويته تشيله، ما تفتحه
   if(face?.on&&(act.k==='empty'||act.k==='blue'||act.k==='green'||act.k==='shelf'))return;
   if(act.k==='empty'){ act.axis??=Math.abs(e.clientX-act.x)>Math.abs(e.clientY-act.y)?'x':'y'; level=0; paged=false;
@@ -354,8 +355,8 @@ function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.
   if(face?.on&&a.k==='empty'){ if(!a.moved&&!cancel)face.back(); return }
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
   else if(!a.moved&&!cancel&&a.k==='empty'&&!wallOn()){ ndc.set((a.x-VP.x)/VP.w*2-1,1-(a.y-VP.y)/VP.h*2); ray.setFromCamera(ndc,C); if(ray.intersectObjects(boardMesh).length)go('wall') }
-  else if(!a.moved&&!cancel){ if(a.k==='shelf')rack.ask(b); if(a.k==='edit')goEdit(b);
-    if(a.k==='next'){ if(!b.want)setOpen(b,true); else if(b.open===1){b.turn(1);focusName(b)} } if(a.k==='prev'&&b.open===1){ if(b.spread<=2)setOpen(b,false); else b.turn(-1); focusName(b) } } }
+  else if(!a.moved&&!cancel){ if(a.k==='pick')pickBook(b); if(a.k==='shut'){setOpen(b,false); focusName(b)} if(a.k==='empty')pickBook(null); if(a.k==='shelf')rack.ask(b); if(a.k==='edit')goEdit(b);
+    if(a.k==='next'){ if(!b.want)setOpen(b,true); else if(b.open===1){b.turn(1);focusName(b)} } if(a.k==='prev'&&b.open===1){ if(b.spread>2)b.turn(-1); focusName(b) } } }
 const up=e=>{ ptr.delete(e.pointerId); if(act?.k==='pinch'){ if(!ptr.size)act=null; return } drop(e.type==='pointercancel') }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{ e.preventDefault(); if(face?.on)return face.back(); if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){ veer(e.deltaX*.0006); say(); return } paged=false; rail.on=false; level=0; dolly(want.d*Math.exp(e.deltaY*(e.deltaMode===1?.03:.001)),e.clientX,e.clientY); say() },{passive:false});
 // ---------- الأسهم: قدّام/ورا على Z، يمين/يسار ميلان حول X ----------
@@ -438,7 +439,11 @@ function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('tab
 const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- أقسام الشريط السفلي وشريطها الجانبي ----------
 const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,thread:rn,wake:()=>{sigS=''}});
-makeDock({croco,clip3d,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
+const dock=makeDock({unpicked:()=>{halo.removeFromParent(); sigS=''},board:()=>board,croco,clip3d,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
+// وهج الدفتر المحدد: إطار دافي ناعم على الطاولة حوالين الدفتر، يتسع معه إذا انفتح
+const halo=(()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.shadowColor='#ffb347'; x.shadowOffsetX=1000; x.fillStyle='#000'; for(const blur of [44,22,10]){ x.shadowBlur=blur; x.beginPath(); x.roundRect(48-1000,48,160,160,14); x.fill() } const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false})); m.raycast=()=>{}; m.renderOrder=2; return m })();
+function fitHalo(){ const b=halo.parent&&halo.userData.b; if(!b)return; const o=b.open>.5, x0=o?-.153:.015, x1=o?(b.flapped===false?.147:.263):.191; halo.position.set((x0+x1)/2,.0012,o?0:-.002); halo.scale.set((x1-x0)*256/160,1,(o?.21:.214)*256/160) }
+function pickBook(b){ if(!b){ if(halo.parent)dock.clear(); return } halo.userData.b=b; b.group.add(halo); fitHalo(); dock.select(b); sigS='' }
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots=b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
@@ -484,7 +489,7 @@ let docked=null, before=null;      // مكان المشهد ولوحة الإض�
 const props=makeProps({studio,R,S,VP,dock(r){ if(r&&!docked)before={...save(),level,rail:{...rail}}; const back=!r&&before; docked=r; refit(); if(back&&before){ if(!level&&before.level===level&&rail.on===before.rail.on){Object.assign(want,{x:before.x,y:before.y,z:before.z,d:before.d,pt:before.pt})} before=null } sigS='' },hide:()=>S.children.filter(o=>o.isMesh&&(o.material===plaster||o===floor))});
 $('whole').onclick=()=>full.set(!full.g); document.body.classList.toggle('whole',true); full.set(1);
 let downT=0, skip=null;
-for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(face?.on)return; if(full.g||full.k>.02){ e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(downT); const h=t==='pointerdown'&&hit(e), b=h?.b, n=performance.now(); if(b){ if(h.z==='green'){ tapB=null; skip=e.pointerId; return come(b) } if(tapB?.b===b&&n-tapB.t<420){ tapB=null; skip=e.pointerId; return come(b) } tapB={b,t:n}; downT=setTimeout(()=>{ if(!face.on)full.set(0) },430); return } full.set(0) } },{capture:true,passive:false});
+for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(face?.on)return; if(full.g||full.k>.02){ e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(downT); const h=t==='pointerdown'&&hit(e), b=h?.b, n=performance.now(); if(b){ if(h.z==='green'){ tapB=null; skip=e.pointerId; return come(b) } if(h.z==='pick'){ tapB=null; skip=e.pointerId; full.set(0); return pickBook(b) } if(tapB?.b===b&&n-tapB.t<420){ tapB=null; skip=e.pointerId; return come(b) } tapB={b,t:n}; downT=setTimeout(()=>{ if(!face.on)full.set(0) },430); return } full.set(0) } },{capture:true,passive:false});
 for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>full.g&&full.set(0),true);      // إضاءات Prop Light Studio
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
@@ -519,7 +524,7 @@ function step(dt){ full.step(dt); mini.tick(); document.body.classList.toggle('e
   for(const k of held)nudge(k,dt);
   tiltStep();
   if(rail.on&&!(act?.axis==='y')){ if(still)rail.s=rail.g; const q=rail.g-rail.s; if(Math.abs(q)+Math.abs(rail.v)>1e-4){ const h=dt/4, x=want.x, m0=mode; for(let i=0;i<4;i++){rail.v+=((rail.g-rail.s)*30-rail.v*11)*h;rail.s=cl(rail.s+rail.v*h)} ride(); want.x=x; if(m0!==mode)say() } else if(q){rail.s=rail.g;rail.v=0;ride()} }
-  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); boardSkin(); residency(); gizmos(); studio.tick(); props.step(dt); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
+  const c=still?1:1-Math.exp(-dt*(act||grab?14:5)); for(const k of ['pt','x','y','z','d'])cam[k]+=(want[k]-cam[k])*c; GQ.slerp(WQ,c); place(); fitHalo(); boardSkin(); residency(); gizmos(); studio.tick(); props.step(dt); board.tick(dt,boardMesh[0].position.toArray(),boardMesh[0].visible); curtain.tick(dt); for(const o of boardMesh)o.castShadow=(cam.y>.12||!!studio.state.place)&&!!(studio.state.el.board?.cast??1);
   const big=document.body.classList.contains('making')?1:BK, YB=M.table*(1-big);      // الدفتر يكبر من قاعدته، فيبقى لاصق على الخشب
   for(const b of books){ if(!b.group.visible)continue; if(b.group.scale.x!==big)b.group.scale.setScalar(big); const k=still?1:1-Math.exp(-dt*(b.carry?20:6)), y=b.carry?b.air??.014:(b.lift??0)+YB+(b.hop?.012*Math.sin(Math.PI*(b.hop=Math.max(0,b.hop-dt*2))):0); b.group.position.x+=(b.to.x-b.group.position.x)*k; b.group.position.z+=(b.to.z-b.group.position.z)*k; b.group.position.y+=(y-b.group.position.y)*k;
     if(b.hold!==null)b.open+=(b.hold-b.open)*(1-Math.exp(-dt*16)); else b.open=cl(b.open+(b.want?1:-1)*dt/(still?.01:face.book===b?1.5:2.4));

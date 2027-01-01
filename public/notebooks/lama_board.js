@@ -4,6 +4,7 @@ import { holed } from './lama_flat.js?v=3';
 import { noteLight, crease, fiber } from '../mastoor-full-view/real.js?v=1';
 import { strokes as brushOn, loadBrushes } from '../mastoor-full-view/brush.js?v=2';
 import { inkColor, inkLayer } from '../mastoor-full-view/ink.js?v=3';
+import { TONE, TEX } from '../mastoor-full-view/sheet.js?v=12';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = s => { let t = s * 2654435761 >>> 0; return () => ((t = Math.imul(t ^ t >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); };
 const COLORS = ['#f1e8d2', '#f2d583', '#eba765', '#e79c8d', '#d3b4d2', '#b6cd9f', '#a7c6d6', '#fbfaf6'], INKS = ['#17178f', '#8f2f22', '#1f4a6b', '#2f5a37', '#b5651d', '#f6efe0'], ROPES = ['#ffffff', '#ff9a3d', '#e0523f', '#6fa8c9', '#8fb573', '#f0e2bf'];
@@ -37,6 +38,10 @@ export function makeBoard(o) {
   function area(i) { return i.t === 'paper' ? [.13, i.pin ? .105 : .06, .8, i.pin ? .83 : .87] : i.t === 'photo' ? [.08, .815, .84, .135] : i.t === 'text' ? [.02, .02, .96, .96] : [.09, .1, .82, .8]; }
   // حواف مستقيمة وأركان ناعمة
   const clean = (x, W, H) => { const e = W * .012; x.beginPath(); x.roundRect(e, e, W - 2 * e, H - 2 * e, W * .014); };
+  const TXI = {}, texture = k => { if (!TXI[k]) { const m = TXI[k] = new Image(); m.onload = () => { items.forEach(draw); dirty(); }; m.src = new URL(`../mastoor-full-view/lib/paper_${k}.png`, import.meta.url).href; } return TXI[k].complete && TXI[k].naturalWidth ? TXI[k] : null; };
+  function ruleOn(x, W, H, w, rl) { if (!rl || rl === 'plain') return; const mm = W / (w * 1000), gap = 6.92 * mm, m = gap * .6; x.save(); x.globalAlpha = .5; x.strokeStyle = x.fillStyle = '#6f6a66'; x.lineWidth = Math.max(1, .22 * mm); x.beginPath(); if (rl === 'dots') { for (let Y = gap; Y < H - m; Y += gap) for (let X = m; X <= W - m; X += gap) { x.moveTo(X + mm * .3, Y); x.arc(X, Y, mm * .3, 0, 7); } x.fill(); } else { for (let Y = gap; Y < H - m; Y += gap) { x.moveTo(m, Y); x.lineTo(W - m, Y); } if (rl === 'grid') for (let X = m; X <= W - m; X += gap) { x.moveTo(X, m); x.lineTo(X, H - m); } x.stroke(); } x.restore(); }
+  // ورقة ملاحظات جديدة من نافذة الورق
+  function addNote({ c, tx, sq, fold, rl }) { const n = items.filter(i => i.t === 'note').length, i = add({ t: 'note', x: R.x + R.w * (.2 + (n * .23) % .62), y: R.y + R.h * (.3 + (n * .17) % .4), r: ((n % 3) - 1) * .04, c, pin: 1, s: '', wh: [.078, sq ? .078 : .104], ...(tx ? { tx } : {}), ...(rl !== 'plain' ? { rl } : {}), ...(fold ? { fold: { ...fold } } : {}) }); order(); i.cur.z = i.z; put(i); dirty(); store(); }
   // طيّة الورقة (يمين، يسار، فوق، السفلي) بدرجة ١٠ / ٢٠ / ٣٠
   function foldNote(x, c, W, H, f) { const src = document.createElement('canvas'); src.width = W; src.height = H; src.getContext('2d').drawImage(c, 0, 0); const h = f.s === 'r' || f.s === 'l', far = f.s === 'r' || f.s === 'b', S = h ? W : H, C = h ? H : W, L = Math.round(S * (f.s === 'b' ? .46 : .28)), o = far ? S - L : L, th = f.a * 1.7 * Math.PI / 180, N = 48, d = far ? 1 : -1;
     if (h) x.clearRect(far ? o : 0, 0, L, H); else x.clearRect(0, far ? o : 0, W, L);
@@ -47,7 +52,7 @@ export function makeBoard(o) {
     const lw = Math.max(1.5, S * .006); for (const [col, p] of [[`rgba(60,35,10,${.22 + .2 * v})`, o - (far ? 0 : lw)], ['rgba(255,255,255,.7)', o - (far ? lw : 0)]]) { x.fillStyle = col; if (h) x.fillRect(p, 0, lw, H); else x.fillRect(0, p, W, lw); } x.restore(); }
   function draw(i) {
     if (i.t === 'pin') return; if (i.flat) { if (!i.fim) { i.fim = new Image(); i.fim.onload = () => { draw(i); dirty(); }; i.fim.src = i.flat; } const m = i.fim; if (m.complete && m.naturalWidth) { i.cv.width = m.naturalWidth; i.cv.height = m.naturalHeight; i.tex.dispose(); i.cv.getContext('2d').drawImage(m, 0, 0); i.tex.needsUpdate = true; } return; } if (i.t === 'cut') return; const [w, h] = size(i), W = i.t === 'photo' && i.im ? Math.round(clamp(i.im.width / .872, 1280, 2048)) : 704, H = Math.round(W * h / w), c = i.cv; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; i.tex.dispose(); } const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
-    if (i.t === 'note') { x.save(); clean(x, W, H); x.clip(); x.fillStyle = i.c; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'multiply'; x.drawImage(grain, 0, 0, W, H); x.globalCompositeOperation = 'source-over'; noteLight(x, W, H); x.restore(); }
+    if (i.t === 'note') { x.save(); clean(x, W, H); x.clip(); x.fillStyle = i.tx ? TONE[i.tx] ?? '#efe4c9' : i.c; x.fillRect(0, 0, W, H); const t = i.tx && TEX.includes(i.tx) && texture(i.tx); if (t) { const q = Math.max(W / t.naturalWidth, H / t.naturalHeight); x.drawImage(t, (W - t.naturalWidth * q) / 2, (H - t.naturalHeight * q) / 2, t.naturalWidth * q, t.naturalHeight * q); } else { x.globalCompositeOperation = 'multiply'; x.drawImage(grain, 0, 0, W, H); x.globalCompositeOperation = 'source-over'; } noteLight(x, W, H); ruleOn(x, W, H, w, i.rl); x.restore(); }
     if (i.t === 'paper') { x.save(); clean(x, W, H); x.clip(); x.drawImage(paper, paper.width * .14, paper.height * .12, paper.width * .72, paper.height * .76, 0, 0, W, H); if (i.c !== COLORS[0]) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.fillStyle = i.c; x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; } crease(x, W, H); x.restore(); }
     if (i.t === 'photo') { x.drawImage(polaroid, 0, 0, W, H); if (i.im) { const bx = W * .066, by = H * .061, bw = W * .872, bh = H * .735, q = Math.max(bw / i.im.width, bh / i.im.height); x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(i.im, bx + (bw - i.im.width * q) / 2, by + (bh - i.im.height * q) / 2, i.im.width * q, i.im.height * q); x.restore(); } }
     if (i.st?.length) { const l = document.createElement('canvas'); l.width = W; l.height = H; strokes(l.getContext('2d'), i.st, W, H); x.drawImage(l, 0, 0); l.width = l.height = 0; }
@@ -95,5 +100,5 @@ export function makeBoard(o) {
   // ---------- كل إطار: الأوراق ثابتة، والخيوط تتأرجح لين تهدأ ----------
   function tick(dt, pos, vis) { root.position.set(...pos); root.visible = vis; for (const r of ropes) if (simRope(r, dt)) dirty(); }
   Promise.all([document.fonts?.load('40px "Lama Hand"', 'لمى Abc')].map(p => Promise.resolve(p).catch(() => {}))).then(() => { items.forEach(draw); dirty(); }); load(); loadBrushes().then(m => { if (m.size) { items.forEach(draw); drawInk(); dirty(); } });
-  return { tick, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, root, pack, load: d => { restore(d); store(); } };
+  return { tick, addNote, reload: load, get rev() { return rev; }, get srev() { return srev; }, get items() { return items; }, root, pack, load: d => { restore(d); store(); } };
 }
