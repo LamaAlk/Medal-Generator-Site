@@ -140,7 +140,7 @@ const decorP=loadDecor({S,react,env,tableY:0});
 const M=await loadBooks(B), set=(d,n,noR)=>{const map=lazy(d+n+'_c.webp'),normalMap=lazy(d+n+'_n.webp',{c:0}),r=noR?null:lazy(d+n+'_r.webp',{c:0});return r?{map,normalMap,roughnessMap:r,roughness:1}:{map,normalMap,roughness:.5}};
 // خشب الطاولة: «Padauk» من BlenderKit (Steffen) بمقاسه متر، ولونه مايل للبرتقالي وأهدى تشبع مثل ما طلبت لمى. نتوءه مدموج بخريطة وحدة. النقشة مزاحة يمين 3 سم (50 بكسل على شاشتها)
 let ACROSS=true; try{ACROSS=localStorage['lama-grain-2']!=='long'}catch{} const grain=()=>ACROSS?0:Math.PI/2;      // بالعرض = الخطوط من يمين الشاشة ليسارها، بالطول = من فوق لتحت
-const woodMaps=()=>['c','n','r'].map((f,i)=>tex('decor/swood_'+f+'.webp?v=2',{c:i?0:1}));
+const woodMaps=()=>['c','n','r'].map((f,i)=>tex('decor/swood_'+f+'.webp?v=3',{c:i?0:1}));
 const [page,edge,paper,polaroid,phototape,rc,rn,wood,woodN,woodR]=await Promise.all([
   ...['page','edge','paper','polaroid','phototape'].map(f=>tex((f==='paper'?'board/paper.png':B+f+'.webp'),{wrap:f==='edge'})), tex(B+'rope_c.webp',{wrap:1}),tex(B+'rope_n.webp',{c:0,wrap:1}),...woodMaps()]);
 const SK=Object.fromEntries(['shader','croco','j1','ostrich'].map(n=>[n,set(B,n,n==='j1')])), MD=Object.fromEntries(['falcon','knight','horse','palm','swords'].map(n=>[n,set(Q,n)])), stoneIn=lazy(B+'stone_c.webp',{wrap:1}), stoneN=lazy(B+'stone_n.webp',{c:0,wrap:1}), crocoIn=lazy(B+'croco_in.webp'), [sc,sn,sr]=['c','n','r'].map(k=>lazy(B+'strap_'+k+'.webp',{wrap:1,c:k==='c'?1:0}));
