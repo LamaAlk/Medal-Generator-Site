@@ -20,8 +20,8 @@ body #where #mk-new,body #where #bk-edit{display:none}
 #dk-side{left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:28px}
 #dk-side button,#dk-win button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 #dk-side button{width:44px;height:44px;border-radius:22px}#dk-side button:hover{background:#2a1a1014}#dk-side button[aria-pressed=true]{background:#2a1a10;color:#fff}
-#dk-side svg,#dk-win svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#dk-win{right:50px;top:12px;bottom:72px;width:330px;max-width:calc(100vw - 90px);border-radius:24px;display:flex;flex-direction:column;gap:10px;padding:14px}
+#dk-side svg,#dk-win svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+#dk-win{right:50px;top:12px;bottom:100px;width:330px;max-width:calc(100vw - 90px);border-radius:24px;display:flex;flex-direction:column;gap:10px;padding:14px}
 #dk-win header{display:flex;align-items:center;gap:6px}#dk-win header b{flex:1;font-size:17px}#dk-win header button{width:32px;height:32px;border-radius:16px;background:#2a1a100f}
 #dk-win nav{display:flex;gap:4px;flex-wrap:wrap}#dk-win nav button{flex:1;min-height:34px;border-radius:17px;background:#2a1a100f;font-size:14px}#dk-win nav button[aria-current]{background:#2a1a10;color:#fff}
 #dk-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}#dk-body h4{margin:6px 0 0;font-size:14px}#dk-body p{margin:0;font-size:13px;line-height:1.8;color:#2a1a10aa}
@@ -39,7 +39,7 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d 
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const $ = id => document.getElementById(id), el = (tag, id) => { const e = document.createElement(tag); e.id = id; return e; };
   const cats = el('div', 'dk-cats'), side = el('div', 'dk-side'), win = el('div', 'dk-win'); side.hidden = win.hidden = true; $('where').append(cats); document.body.append(side, win);
-  let cat = null, item = null, tab = 0, chosen = null;
+  let cat = 0, item = null, tab = 0, chosen = null;
   // الدفتر اللي نعدّله: من صنع لمى فقط (الدفاتر الأساسية خاماتها ثابتة)
   const mine = () => books.filter(b => !b.dead && b.rec && !rack.has(b.i)), book = () => { const L = mine(); return L.find(b => b.want) ?? (L.includes(focus()) ? focus() : null) ?? (L.includes(chosen) ? chosen : L.at(-1)) ?? null; };
   const click = id => () => $(id)?.click();
@@ -103,7 +103,7 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d 
 
   const button = (name, icon, on, f) => { const q = document.createElement('button'); q.title = name; q.setAttribute('aria-label', name); q.setAttribute('aria-pressed', on); q.innerHTML = S(I[icon]); q.onclick = f; return q; };
   function draw() {
-    cats.replaceChildren(...CATS.map(([n, ic], i) => button(n, ic, cat === i, () => { cat = cat === i ? null : i; item = null; tab = 0; draw(); })));
+    cats.replaceChildren(...CATS.map(([n, ic], i) => button(n, ic, cat === i, () => { cat = i; item = null; tab = 0; draw(); })));
     side.hidden = cat === null; side.replaceChildren(...(CATS[cat]?.[2] ?? []).map((t, i) => button(t.name, t.icon, item === i, () => { if (t.run) { item = null; draw(); return t.run(); } item = item === i ? null : i; tab = 0; draw(); })));
     const t = CATS[cat]?.[2][item]; win.hidden = !t; if (!t) return;
     const old = win.querySelector('#dk-body'), top = old && win.dataset.at === `${cat}.${item}.${tab}` ? old.scrollTop : 0; win.dataset.at = `${cat}.${item}.${tab}`;

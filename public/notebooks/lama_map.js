@@ -7,18 +7,17 @@ const FRONT = { lamp: L('M-.09 0L-.05 -.05L.05 -.05L.09 0M0 -.05L.02 -.32') + R(
 export function makeMap({ host, MID, BOARD, views, state, things, books, onX, onView, onWall }) {
   const el = document.createElement('div'); el.id = 'mini'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'خريطة الطاولة');
   const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, btn = (l, s) => `<button aria-label="${l}" title="${l}">${s}</button>`, dots = views.slice(0, -1), last = views.at(-1);
-  el.innerHTML = `<output></output><svg class="m" viewBox="${n(W0)} 6.4 ${n(LEN * K)} 27.2" aria-hidden="true"><g></g><rect rx="2"/></svg><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.prepend(el);
-  const out = el.querySelector('output'), svg = el.querySelector('.m'), g = svg.querySelector('g'), box = svg.lastElementChild, bs = [...el.querySelectorAll('button')], X = x => (x - MID) * K + 50, Z = z => z * K + 20, Y = y => 35.6 - y * K;
-  let sA = '', sB = '', d = null, beat = 0;
-  function tick() { const s = state(), w = s.wall;
-    if (beat++ % 8 === 0) { const T = things(), B = books(), k = w + JSON.stringify([T, B]); if (k !== sA) { sA = k; const at = (x, y, r, q) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(-r * 57.29578)})">${q}</g>`;
-      g.innerHTML = w ? `<g transform="translate(50 35.6)">` + R(BOARD.x - MID - BOARD.w / 2, -BOARD.y - BOARD.h / 2, BOARD.w, BOARD.h) + '</g>' + T.map(t => at(X(t.x), Y(0), 0, FRONT[t.name] ?? '')).join('') : T.map(t => at(X(t.x), Z(t.z), t.r, TOP[t.name] ?? '')).join('') + B.map(b => at(X(b.x), Z(b.z), b.r, R(-.075 * 1.15, -.105 * 1.15, (b.open ? .3 : .15) * 1.15, .21 * 1.15, .01))).join(''); } }
-    const a = Math.max(W0 + .3, X(s.x0)), b = Math.min(W1 - .3, X(s.x1)), t = Math.max(6.7, w ? Y(s.y1) : Z(s.z0)), u = Math.min(33.3, w ? Y(s.y0) : Z(s.z1)), k = [a, b, t, u].map(v => v.toFixed(1)).join() + s.pct + s.view + w; if (k === sB) return; sB = k;
-    box.setAttribute('x', n(a)); box.setAttribute('width', n(Math.max(4, b - a))); box.setAttribute('y', n(t)); box.setAttribute('height', n(Math.max(4, u - t))); out.textContent = s.pct + '%';
+  el.innerHTML = `<output></output><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.prepend(el);
+  const bar = document.createElement('div'); bar.id = 'scrub'; bar.setAttribute('role', 'scrollbar'); bar.setAttribute('aria-orientation', 'horizontal'); bar.setAttribute('aria-label', 'تمرير يمين ويسار'); bar.innerHTML = '<i></i>'; host.append(bar); const thumb = bar.firstChild;
+  const out = el.querySelector('output'), bs = [...el.querySelectorAll('button')], P = x => Math.min(1, Math.max(0, (x - MID) / LEN + .5));
+  let sB = '', d = null;
+  function tick() { const s = state(), w = s.wall, a = P(s.x0), b = P(s.x1), k = [a, b].map(v => v.toFixed(4)).join() + s.pct + s.view + w; if (k === sB) return; sB = k;
+    thumb.style.left = a * 100 + '%'; thumb.style.width = Math.max(3, (b - a) * 100) + '%'; bar.setAttribute('aria-valuenow', Math.round((a + b) * 50)); out.textContent = s.pct + '%';
     bs.forEach((q, i) => q.setAttribute('aria-pressed', i ? !w && s.view === i - 1 : w)); }
-  svg.onpointerdown = e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); d = { x: e.clientX, m: 0 }; };
-  svg.onpointermove = e => { if (!d) return; const q = e.clientX - d.x; d.x = e.clientX; d.m += Math.abs(q); onX(q / svg.getBoundingClientRect().width * LEN, true); };
-  svg.onpointerup = svg.onpointercancel = e => { if (d && d.m < 3 && e.type === 'pointerup') { const r = svg.getBoundingClientRect(); onX((e.clientX - r.left) / r.width * LEN - LEN / 2 + MID); } d = null; };
+  // السحب نسبي على طول الشريط كله فتطلع الحركة دقيقة، ونقرة على الفاضي تنقلك لمكانها
+  bar.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); bar.setPointerCapture(e.pointerId); d = { x: e.clientX, m: 0, on: e.target === thumb }; };
+  bar.onpointermove = e => { if (!d) return; const q = e.clientX - d.x; d.x = e.clientX; d.m += Math.abs(q); onX(q / bar.getBoundingClientRect().width * LEN, true); };
+  bar.onpointerup = bar.onpointercancel = e => { if (d && !d.on && d.m < 3 && e.type === 'pointerup') { const r = bar.getBoundingClientRect(); onX((e.clientX - r.left) / r.width * LEN - LEN / 2 + MID); } d = null; };
   bs.forEach((q, i) => q.onclick = () => i ? onView(i - 1) : onWall());
   return { tick, el };
 }
