@@ -13,6 +13,7 @@ export function makeCroco({ THREE, std, maps, books, ani, wake, thread }) {
   const imgs = {}, load = t => imgs[t.userData.src] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[t.userData.src]; no(new Error('ما تحمّلت خامة التمساح')); }; i.src = t.userData.src; });
   // تعديلاتها: l إضاءة اللون، s إشباعه، z حجم الخامة (اللون)، a حجم الألفا (النتوء واللمعة)
   const BASE = { l: 1, s: 1, z: 1, a: 1 }, adj = { ...BASE }; try { Object.assign(adj, JSON.parse(localStorage['lama-croco-adj'])); } catch {}
+  adj.a = adj.z;   // حجم الخامة والألفا معيار واحد
   const plainAdj = () => Object.keys(BASE).every(k => adj[k] === BASE[k]);
   // تكبير وتصغير النقشة: النسخ المتجاورة معكوسة مثل المرايا، فالحرشف يكمل على بعضه بدون خط قص. زوايا الصورة السودا تنقص.
   // بخريطة النتوء ينعكس اتجاه الميل مع المرايا (الأحمر أفقي، الأخضر رأسي)
@@ -57,6 +58,6 @@ export function makeCroco({ THREE, std, maps, books, ani, wake, thread }) {
     books.forEach((b, i) => { if (!isCroco(b, i)) return; Object.assign(b.mt, { leather: m, ...k }); if (!b.kitM) { b.outer.material = m; b.inner.material = k.lining; b.rim.material = k.rim; } b.stitch.material = k.thread; b.dyeCords(k.thread); wake(); });
   }
   // تعديل واحد ثم إعادة تلوين اللون المختار؛ بدون مفتاح = رجوع للأصل
-  const tune = (k, v) => { if (k) adj[k] = v; else Object.assign(adj, BASE); try { localStorage['lama-croco-adj'] = JSON.stringify(adj); } catch {} return set(now); };
+  const tune = (k, v) => { if (k === 'z') adj.z = adj.a = v; else if (k) adj[k] = v; else Object.assign(adj, BASE); try { localStorage['lama-croco-adj'] = JSON.stringify(adj); } catch {} return set(now); };
   return { list: CROCO, set, tune, get adj() { return { ...adj }; }, get now() { return now; }, start: () => set(now).catch(e => console.warn(e)) };
 }
