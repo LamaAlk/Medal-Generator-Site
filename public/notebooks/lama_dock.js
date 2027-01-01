@@ -68,17 +68,21 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d,
   // ---------- الغلاف ----------
   const tuning = async p => { busy('أعدّل الخامة…'); try { await p; busy(); } catch (e) { console.warn(e); busy('ما قدرت أعدّل الخامة'); setTimeout(() => busy(), 2600); } draw(); };
   // نوع الجلد فوق، وتحته ألوانه وتعديلاته (نفسها لكل الأنواع)
-  const TYPES = [['croco', 'جلد التمساح'], ['ostrich', 'جلد النعام'], ['j1', 'ديب براون'], ['shader', 'بني سادة']]; let kind = 'croco';
-  const colourSet = k => { const a = croco.adj(k), r = (n, q, lo, hi) => range(n, a[q], lo, hi, .05, v => tuning(croco.tune(k, q, v))); return [r('إضاءة اللون', 'l', .4, 4), r('الإشباع', 's', 0, 2), r('حجم الخامة والألفا', 'z', .4, 2.5), btn('رجّعي الأصل', () => tuning(croco.tune(k)))]; };
-  const leather = c => { const own = !!c, k = own && !c.kit ? c.skin : kind;
-    return [head('نوع الجلد'), pick(own && c.kit ? null : k, TYPES.map(([v, n]) => [v, n, img('skin_' + v)]), v => { kind = v; if (own) apply(q => { q.skin = v; q.kit = null; }); else draw(); }),
-      head('لون ' + TYPES.find(t => t[0] === k)[1]), pick(own && c.kit ? null : croco.now(k), croco.list(k).map(([v, n, h]) => [v, n, null, h?.[1] ?? (k === 'croco' ? '#151517' : { ostrich: '#95676d', j1: '#2a1a10', shader: '#25120c' }[k])]), async v => { busy('ألوّن الجلد…'); try { if (own && c.kit) apply(q => { q.skin = k; q.kit = null; }); await croco.set(k, v); busy(); } catch (e) { console.warn(e); busy('ما قدرت ألوّن الجلد'); setTimeout(() => busy(), 2600); } draw(); }, 'c'),
-      ...(own && c.kit ? [] : colourSet(k))]; };
+  const TYPES = [['croco', 'جلد التمساح'], ['ostrich', 'جلد النعام'], ['j1', 'ديب براون'], ['shader', 'بني سادة']], ORIG = { croco: '#151517', ostrich: '#95676d', j1: '#2a1a10', shader: '#25120c' };
+  // الإعدادات للدفتر المحدد بس؛ لو ما حددتي شي: دفترك، وإلا أول دفتر على الطاولة
+  const target = () => (sel && !sel.dead && !rack.has(sel.i) ? sel : null) ?? book() ?? books.find(b => !b.dead && !rack.has(b.i) && b.group.visible) ?? null;
+  // الحجم: يسار الشريط = الحجم الفعلي، ويمينه أصغر بـ 30%
+  const sizeRange = (z, set) => { const l = range('حجم الخامة والألفا', 1.7 - Math.min(1, Math.max(.7, z)), .7, 1, .01, v => set(+(1.7 - v).toFixed(2))); l.querySelector('input').dir = 'ltr'; return l; };
+  const leather = () => { const b = target(); if (!b) return []; const q = croco.state(b), k = q.skin, worn = !!b.rec?.cfg.kit, own = fn => maker.setCfg(b, fn);
+    const put = patch => { if (worn) own(c => { c.kit = null; }); tuning(croco.set(b, patch)); }, r = (n, key, lo, hi) => range(n, q[key], lo, hi, .05, v => put({ [key]: v }));
+    return [head('نوع الجلد'), pick(worn ? null : k, TYPES.map(([v, n]) => [v, n, img('skin_' + v)]), v => { if (b.rec) { own(c => { c.skin = v; c.kit = null; }); draw(); } else tuning(croco.set(b, { skin: v })); }),
+      head('لون ' + TYPES.find(t => t[0] === k)[1]), pick(worn ? null : q.name, croco.list(k).map(([v, n, h]) => [v, n, null, h?.[1] ?? ORIG[k]]), v => put({ name: v }), 'c'),
+      ...(worn ? [] : [r('إضاءة اللون', 'l', .4, 4), r('الإشباع', 's', 0, 2), sizeRange(q.z, v => put({ z: v })), btn('رجّعي الأصل', () => tuning(croco.reset(b)))])]; };
   const kitOf = c => whole(c.kit ?? fresh()), setKit = f => apply(q => { const k = whole(q.kit ?? fresh()); f(k); q.kit = k; });
   const outer = c => { const k = c.kit && kitOf(c), set = k?.set ?? 'l1';
-    const L = [...leather(c), head('الخامات الجاهزة'), pick(k ? k.set : null, Object.entries(SETS).map(([id, s]) => [id, s.name, colorUrl(fresh(id, 1))]), v => setKit(q => { q.set = v; q.c = 1; })),
+    const L = [...leather(), head('الخامات الجاهزة'), pick(k ? k.set : null, Object.entries(SETS).map(([id, s]) => [id, s.name, colorUrl(fresh(id, 1))]), v => setKit(q => { q.set = v; q.c = 1; })),
       head('لون الخامة'), pick(k?.c, tintsOf(set).map((n, i) => [i + 1, n, null, SETS[set].hex[i]]).filter(q => q[3]), v => setKit(q => { q.set = set; q.c = v; }), 'c')];
-    if (k) L.push(head('تعديل اللون'), range('إضاءة اللون', k.M.l, .4, 1.8, .05, v => setKit(q => { q.M.l = v; })), range('الإشباع', k.M.s, 0, 2, .05, v => setKit(q => { q.M.s = v; })), range('الحرارة', k.M.t, -1, 1, .05, v => setKit(q => { q.M.t = v; })), range('حجم الخامة والألفا', k.M.z, .4, 2.5, .05, v => setKit(q => { q.M.z = q.A.z = v; })));
+    if (k) L.push(head('تعديل اللون'), range('إضاءة اللون', k.M.l, .4, 1.8, .05, v => setKit(q => { q.M.l = v; })), range('الإشباع', k.M.s, 0, 2, .05, v => setKit(q => { q.M.s = v; })), range('الحرارة', k.M.t, -1, 1, .05, v => setKit(q => { q.M.t = v; })), sizeRange(k.M.z, v => setKit(q => { q.M.z = q.A.z = v; })));
     return L; };
   const inner = c => { if (!c.kit) return [text('بطانة الداخل تتلوّن مع الخامات الجاهزة. اختاري خامة من «خارجي» أول.')]; const k = kitOf(c), src = k.L.src, set = v => setKit(q => { q.L.src = v; });
     const same = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'checkbox', checked: src === 'same' }); same.className = 'k'; same.append('انسخي الغلاف الخارجي للداخل', i); i.onchange = () => set(i.checked ? 'same' : 'own');
