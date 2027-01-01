@@ -105,7 +105,8 @@ import {makeMap} from './lama_map.js?v=7';
 import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
-import {makeDock} from './lama_dock.js?v=1';
+import {makeDock} from './lama_dock.js?v=2';
+import {makeCroco} from './lama_croco.js?v=1';
 import {makeProps} from './lama_props.js?v=24';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const NAMES=['الصقر','الفارس','الخيل','النخلة والسيفين','النعامة'], HOME=Array(5).fill([.04,.105]), MID=.102, WALLY=.33,
@@ -429,7 +430,8 @@ function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('tab
   else { b.pos.copy(b.home); b.on=null; desk?.settle(b,true); b.group.position.set(b.pos.x,(b.lift??0)+(still?0:.05),b.pos.z); last=b; wake(b) } room(); say() }
 const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- أقسام الشريط السفلي وشريطها الجانبي ----------
-makeDock({books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
+const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,wake:()=>{sigS=''}});
+makeDock({croco,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots=b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
@@ -535,7 +537,7 @@ R.setAnimationLoop(()=>{ if(!run)return; const dt=clock.getDelta(); step(Math.mi
 let strip=0, cool=0, touched=0, faceK=-1; for(const t of ['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{touched=performance.now()},{capture:true,passive:true});      // التلميع يوقف طول ما يدك تتحرك
 // الجهاز سحب كرت الشاشة من الصفحة (يصير في الآيباد)؟ ترجع لحالها، واللوحة محفوظة
 cv.addEventListener('webglcontextrestored',()=>{let t=0;try{t=+sessionStorage.lamaCtx||0;sessionStorage.lamaCtx=Date.now()}catch{}if(Date.now()-t>20000)location.reload()});
-rack.start(); await maker.syncPages(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); face.warm(); studio.render(true); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
+rack.start(); await maker.syncPages(); await croco.start(); desk.start(); room(); await Promise.all(books.filter(b=>b.group.visible&&!b.dead&&!rack.has(b.i)).map(load)); $('wait').remove(); gauge(); face.warm(); studio.render(true); run=true; setTimeout(()=>[bc,bn].forEach(t=>fetch(t.userData.src).catch(()=>{})),2000); makeStats({S,books}); comeBack();
 // تطلعين من الصفحة: المشهد يوقف، وإذا انقفلت تتحرر ذاكرة الكرت على طول
 addEventListener('pagehide',e=>{ run=false; if(!e.persisted){ R.setAnimationLoop(null); R.dispose(); R.forceContextLoss() } });
 window.lama={get ed(){return ed},editHere,goEdit,face,come,hit,full,props,desk,lamp,decor,flat,maker,refresh(){sigS=''},edit,rack,polish,load,bring,texOf,gauge,get quiet(){return strip>=STRIPS?999:quiet},get strips(){return STRIPS},under,dolly,setOpen,tapCover,stepOf,aimAt,board,curtain,SHARED,rail,studio,rot,reach,over,save,go,zoom,HOME,R,S,C,books,cam,want,step,stop(){run=false},THREE,get level(){return level},get mode(){return mode+panel},BOARD,look,GQ,E,get focus(){return focus?.i}};
