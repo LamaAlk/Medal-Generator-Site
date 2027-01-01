@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pens, pen, chain } from './lama_pens.js?v=2';
 import { join } from './lama_studio.js?v=21';
-import { makeClips } from './lama_clips.js?v=2';
+import { makeClips } from './lama_clips.js?v=3';
 import { Notebook } from './lama_books.js?v=15';
 import { holed } from './lama_flat.js?v=3';
 import { skins, maps, whole } from '../mastoor-full-view/kit.js?v=3';
@@ -133,7 +133,7 @@ export function makeMaker(o) {
   }
   function specOf(c, coverMat) {
     const pick = (k, t) => M.books[k].parts.filter(e => e.name.includes(t)), parts = [...pick(BASE, 'Grommets')], fr = frameOf(c), br = [];
-    if (c.clip !== 'none') parts.push(...pick(BASE, 'Clip').map(e => ({ ...e, mat: c.clip })));
+    if (c.clip !== 'none') parts.push(o.clip3d.part(M, { pos0: fr.pos0, nor0: fr.nor0 }, o.clip3d.shapeOf(0)));
     if (c.face === 'paper' || c.face === 'both') parts.push(...pick(BASE, 'InsPaper')); if (c.face === 'both') parts.push(...pick(BASE, 'InsPhoto').map(e => ({ ...e, mat: coverMat ?? e.mat }))); if (c.face === 'tape') parts.push(...pick(1, 'InsPhoto').map(e => { const q = F(e.off).slice(), ce = U(e.cell); if (c.flap) for (let i = 0; i < ce.length; i++) if (ce[i] < 9 * rows) q[i * 3 + 2] = Math.min(q[i * 3 + 2], .0008); return { ...e, off: q, mat: coverMat ?? e.mat }; }));      // طرف الصورة يدخل تحت الطيّة
     if (c.medal !== 'none') parts.push(...pick({ falcon: 0, knight: 1, horse: 2 }[c.medal], 'BM_q1').map(e => { if (c.face !== 'tape' || c.medal === 'knight' || e.name.includes('chain')) return e; const q = F(e.off).slice(); for (let i = 2; i < q.length; i += 3) q[i] += .0021; return { ...e, off: q }; }));
     if (c.belt !== 'none') { for (const z of c.belt === 'rope2' ? [-.021, .0155] : [0]) { const q = belt(c.belt, z, c); parts.push(q.part); if (q.bridge) br.push(q.bridge); } if (c.charm !== 'none') parts.push(...charms(c)); }

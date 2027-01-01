@@ -27,14 +27,15 @@ body #where #mk-new,body #where #bk-edit{display:none}
 #dk-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}#dk-body h4{margin:6px 0 0;font-size:14px}#dk-body p{margin:0;font-size:13px;line-height:1.8;color:#2a1a10aa}
 #dk-body .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#dk-body .g button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;line-height:1.35;border-radius:14px;padding:4px}#dk-body .g button[aria-checked=true]{background:#2a1a10;color:#fff}
 #dk-body .g i{width:100%;aspect-ratio:1;border-radius:12px;background:#2a1a100f center/cover}
-#dk-body .c{display:flex;flex-wrap:wrap;gap:8px;padding:5px}#dk-body .c button{width:34px;height:34px;border-radius:17px}#dk-body .c button[aria-checked=true]{transform:scale(1.22);box-shadow:0 3px 8px #0006}
+#dk-body .t{display:flex;flex-wrap:wrap;gap:8px;padding:5px}#dk-body .t button{padding:8px 14px;border:0;border-radius:16px;background:#f1f1f3;font:inherit;cursor:pointer}#dk-body .t button[aria-checked=true]{background:#1d1d1f;color:#fff}#dk-body .c{display:flex;flex-wrap:wrap;gap:8px;padding:5px}#dk-body .c button{width:34px;height:34px;border-radius:17px}#dk-body .c button[aria-checked=true]{transform:scale(1.22);box-shadow:0 3px 8px #0006}
 #dk-body .r{display:flex;gap:6px;flex-wrap:wrap}#dk-body .r button,#dk-body .wide{min-height:38px;padding:0 14px;border-radius:19px;background:#2a1a100f;font-size:14px}#dk-body .r button[aria-checked=true],#dk-body .wide{background:#2a1a10;color:#fff}
 #dk-body label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:13px}#dk-body input{width:100%;accent-color:#2a1a10}#dk-body label.k{display:flex;justify-content:space-between}#dk-body label.k input{width:20px;height:20px}
 .studio #dk-side,.studio #dk-win,body.making #dk-side,body.making #dk-win,body.face #dk-side,body.face #dk-win,body.editing #dk-side,body.editing #dk-win{display:none}
 @media(max-width:680px){#dk-win{right:8px;left:72px;width:auto;top:45%;bottom:226px}#dk-side{left:8px}}
 `;
 
-export function makeDock({ books, maker, rack, focus, edit, busy, croco }) {
+import { SHAPES, FINISHES } from './lama_clip3d.js?v=1';
+export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const $ = id => document.getElementById(id), el = (tag, id) => { const e = document.createElement(tag); e.id = id; return e; };
   const cats = el('div', 'dk-cats'), side = el('div', 'dk-side'), win = el('div', 'dk-win'); side.hidden = win.hidden = true; $('where').append(cats); document.body.append(side, win);
@@ -54,7 +55,7 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco }) {
   const soon = L => [...L.map(t => text('• ' + t)), text('قريبًا — لسه ما انبنت.')];
   const img = n => `books/make/${n}.png`;
   const face = c => [head('إطارات الصور على الغلاف'), pick(c.face, [['none', 'بدون'], ['paper', 'ورقة', img('face_paper')], ['both', 'ورقة وصورة', img('face_both')], ['tape', 'صورة كبيرة', img('face_tape')]], v => apply(q => { q.face = v; }))];
-  const clips = c => [head('المشابك'), pick(c.clip, [['none', 'بدون'], ['brass', 'نحاسي', img('clip_brass')], ['gold', 'ذهبي', img('clip_gold')]], v => apply(q => { q.clip = v; })), text('الدبابيس تنحط على السبورة من صفحة التحرير.')];
+  const clips = c => [head('شكل المشبك'), pick(clip3d.shape, SHAPES, v => { clip3d.setShape(v); clip3d.swap(books); draw(); }, 't'), head('لون المعدن'), pick(clip3d.fin, FINISHES.map(([v, n, col]) => [v, n, null, col]), v => { clip3d.setFin(v); draw(); }, 'c'), text(FINISHES.find(q => q[0] === clip3d.fin)?.[1] ?? ''), ...(c ? [head('على دفترك'), pick(c.clip === 'none' ? 'none' : 'brass', [['brass', 'بمشبك', img('clip_brass')], ['none', 'بدون']], v => apply(q => { q.clip = v; }))] : []), text('الدبابيس تنحط على السبورة من صفحة التحرير.')];
 
   // ---------- الغلاف ----------
   const crocoPick = () => [head('ألوان جلد التمساح'), pick(croco.now, croco.list.map(([v, n, c]) => [v, n, null, c?.[1] ?? '#151517']), async v => { busy('ألوّن الجلد…'); try { await croco.set(v); busy(); } catch (e) { console.warn(e); busy('ما قدرت ألوّن الجلد'); setTimeout(() => busy(), 2600); } draw(); }, 'c'), text(croco.list.find(q => q[0] === croco.now)?.[1] ?? '')];
@@ -111,7 +112,7 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco }) {
     if (!t.free && L.length > 1) h.append(btnIcon('دفتر ثاني', 'M9 6l6 6-6 6', () => { chosen = L[(L.indexOf(b) + 1) % L.length]; draw(); }));
     h.append(btnIcon('إغلاق', 'M7 7l10 10M17 7L7 17', () => { item = null; draw(); }));
     if (t.tabs.length > 1) t.tabs.forEach(([n], i) => { const q = Object.assign(document.createElement('button'), { textContent: n, onclick: () => { tab = i; draw(); } }); if (i === tab) q.setAttribute('aria-current', 'true'); nav.append(q); });
-    body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(t.name === 'الغلاف' ? crocoPick() : []), text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.'), btn('+ دفتر جديد', newBook)]));
+    body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(t.name === 'الغلاف' ? crocoPick() : t.name === 'دبابيس ومشابك' ? clips() : []), text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.'), btn('+ دفتر جديد', newBook)]));
     win.replaceChildren(h, nav, body); body.scrollTop = top;
   }
   const btnIcon = (name, d, f) => { const q = document.createElement('button'); q.title = name; q.setAttribute('aria-label', name); q.innerHTML = S(d); q.onclick = f; return q; };

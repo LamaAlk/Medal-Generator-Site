@@ -97,7 +97,7 @@ import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=23';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
-import {makeMaker,loadMine} from './lama_make.js?v=44';
+import {makeMaker,loadMine} from './lama_make.js?v=45';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=12';
 import {makeStats} from './lama_stats.js?v=1';
@@ -105,7 +105,8 @@ import {makeMap} from './lama_map.js?v=7';
 import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
-import {makeDock} from './lama_dock.js?v=2';
+import {makeDock} from './lama_dock.js?v=3';
+import {makeClip3d} from './lama_clip3d.js?v=1';
 import {makeCroco} from './lama_croco.js?v=5';
 import {makeProps} from './lama_props.js?v=24';
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -162,6 +163,8 @@ const LIN={j1:col(.076,.054,.044),shader:col(.103,.064,.056),croco:col(.052,.052
 const metal=(c,r)=>std({color:c,metalness:1,roughness:r,envMap:env,envMapIntensity:.75}), gold=metal(col(.584,.371,.072),.3), brass=metal(col(.76,.61,.287),.22);
 const sheet=map=>std({map,alphaTest:.5,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.85}), PAP={paper:sheet(paper),polaroid:sheet(polaroid),phototape:sheet(phototape)};
 const strap=std({map:sc,normalMap:sn,roughnessMap:sr}); 
+// مشابك الدفاتر الجديدة تتبدل قبل ما تنبني الدفاتر
+const clip3d=makeClip3d({react,env,ani:8,wake:()=>{try{sigS=''}catch{}}}); clip3d.dress(M);
 const books=M.books.map((spec,i)=>{
   const own={}, part=n=>own[n]??=PAP[n]??(n==='gold'?gold:n==='brass'?brass:n==='strap'?strap:n==='rope'?std({map:rc,normalMap:rn,normalScale:new THREE.Vector2(.45,.45),roughness:.85}):n.startsWith('medal:')?phys(MD[n.slice(6)]):n.startsWith('side:')?phys({map:MD[n.slice(5)].map,roughness:.9}):phys({color:n==='edge:palm'?col(.0136,.0042,.0018):col(.0347,.012,.0064),roughness:.9}));
   const mt={leather:std({...SK[spec.skin]}),lining:std(spec.skin==='ostrich'?{map:stoneIn,normalMap:stoneN,roughness:.92}:spec.skin==='croco'?{map:crocoIn,roughness:.8}:{color:LIN[spec.skin],normalMap:SK[spec.skin].normalMap,roughness:.7}),rim:std({color:RIM[spec.skin],roughness:.55}),page:std({map:page,roughness:.9}),sheet:std({map:page,roughness:.9,side:THREE.DoubleSide}),edge:std({map:edge,roughness:.9}),part}, b=new Notebook(M,spec,mt); b.mt=mt; b.own=own;
@@ -399,7 +402,7 @@ function aimAt(b){ mode='table'; focus=b; level=0; paged=false; rail.on=false; O
 function tapCover(b){ const s=stepOf(b); if(s===4){focus=null;go('table');return} if(!s)return aimAt(b); paged=false; mode='table'; focus=b; level=[0,1,2,4][s]; frame(); say() }
 // ---------- مخصّص الدفتر ----------
 let hid=[], refit=()=>{};
-const maker=makeMaker({env,table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('acts'),edit:goEdit,refit:()=>refit(),rack:()=>rack,focus:()=>focus,
+const maker=makeMaker({clip3d,env,table,shared:SHARED,M,S,C,R,cv,books,NAMES,HOME,std,react,SK,PAP,base,strap,rope:base[0].own.rope,images:{page:page.image,polaroid:polaroid.image,phototape:phototape.image},want,look,still,V,HALF,hemi,before:$('acts'),edit:goEdit,refit:()=>refit(),rack:()=>rack,focus:()=>focus,
   enter(b){ desk.away(b); rack.peek(false); focus=null; level=0; paged=false; rail.on=false; mode='table'; act=null; held.clear(); mapOn=false; b.pos.copy(b.home); b.to.copy(b.home); b.group.position.copy(b.home); last=b; hid=books.filter(x=>x!==b&&x.group.visible); for(const x of hid)x.group.visible=false; say() },
   leave(b){ for(const x of hid)x.group.visible=!x.dead&&!rack.has(x.i); hid=[]; refit(); focus=null; if(b.dead)go('table'); else{ last=b; desk.settle(b,true); room(); aimAt(b) } },
   load, wake, added(b){ desk?.settle(b,true); dots.push(makeDots(b)); rack.fit(b.i); rack.sync(); say() }, thumbed(b){ rack.sync() }, renamed(b){ rack.sync(); say() }, removed(b){ rack.drop(b.i); if(last===b)last=null; say() }});
@@ -431,7 +434,7 @@ function putAway(b,v){ if(v){ if(focus===b){focus=null;if(level){level=0;go('tab
 const rack=makeRack({books,names:NAMES,before:editB,put:putAway,back:b=>{focus=null;go('table')},look:b=>tapCover(b),edit:b=>goEdit(b)});
 // ---------- أقسام الشريط السفلي وشريطها الجانبي ----------
 const croco=makeCroco({THREE,std,maps:SK.croco,books,ani:ANI,thread:rn,wake:()=>{sigS=''}});
-makeDock({croco,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
+makeDock({croco,clip3d,books,maker,rack,focus:()=>focus,edit:()=>editB.click(),busy:t=>{busy.textContent=t??'';busy.hidden=!t}});
 // ---------- خريطة المناطق ----------
 const spot=(w,h,c,r)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);const m=new THREE.Mesh(new THREE.ShapeGeometry(s,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthTest:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=9;m.raycast=()=>{};return m};
 const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots=b=>{const g=[new THREE.Group(),new THREE.Group()], put=(i,m,x,z)=>{m.position.set(x,.034,z);g[i].add(m)}, c=(r,k)=>spot(r*2,r*2,k,r*.999);
