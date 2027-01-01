@@ -48,14 +48,14 @@ export function makeCroco({ THREE, std, maps, books, ani, wake, thread }) {
   const mat = name => { if (plainAdj()) { if (!name) return Promise.resolve(ref); if (!made.has(name)) made.set(name, build(name).catch(e => { made.delete(name); throw e; })); return made.get(name); }
     const key = name + JSON.stringify(adj); if (tuned?.key !== key) { const old = tuned; tuned = { key, m: build(name).catch(e => { tuned = null; throw e; }) }; old?.m.then(m => setTimeout(() => drop(m), 500), () => {}); } return tuned.m; };
   // لون الخيط والبطانة والحافة من نفس لون الجلد: الخيط غامق للغاية
-  const kits = new Map(), dress = name => { if (!kits.has(name + adj.l + '_' + adj.s)) { const s = CROCO.find(q => q[0] === name)[2], col = (h, k) => new THREE.Color('#' + (s ? shade(...rgb(h)).map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('') : h.slice(1))).multiplyScalar(k), mk = (color, roughness, extra) => { const m = std({ color, roughness, ...extra }); Object.assign(m.userData, { lrA: ref.userData.lrA, lrOn: ref.userData.lrOn, lrGl: ref.userData.lrGl }); return m; };
-    kits.set(name + adj.l + '_' + adj.s, { thread: mk(s ? col(s[0], .6) : col('#060607', 1), .7, { normalMap: thread, normalScale: new THREE.Vector2(.45, .45) }), lining: s ? mk(col(s[1], 1), .8) : plain.lining, rim: s ? mk(col(s[1], .8), .55) : plain.rim }); } return kits.get(name + adj.l + '_' + adj.s); };
+  const kits = new Map(), dress = name => { if (!kits.has(name + adj.l + '_' + adj.s)) { const s = CROCO.find(q => q[0] === name)[2], col = (h, k) => new THREE.Color('#' + shade(...rgb(h)).map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')).multiplyScalar(k), mk = (color, roughness, extra) => { const m = std({ color, roughness, ...extra }); Object.assign(m.userData, { lrA: ref.userData.lrA, lrOn: ref.userData.lrOn, lrGl: ref.userData.lrGl }); return m; };
+    kits.set(name + adj.l + '_' + adj.s, { thread: mk(s ? col(s[1], .45) : col('#060607', 1), .7, { normalMap: thread, normalScale: new THREE.Vector2(.45, .45) }), lining: s ? mk(col(s[1], 1), .8) : plain.lining, rim: s ? mk(col(s[1], .8), .55) : plain.rim }); } return kits.get(name + adj.l + '_' + adj.s); };
   const isCroco = (b, i) => !b.dead && (b.rec ? b.rec.cfg.skin === 'croco' : i === 1);
   async function set(name) {
     if (!CROCO.some(q => q[0] === name)) name = '';
     const m = await mat(name); now = name; try { localStorage['lama-croco'] = name; } catch {}
     const k = dress(name);
-    books.forEach((b, i) => { if (!isCroco(b, i)) return; Object.assign(b.mt, { leather: m, ...k }); if (!b.kitM) { b.outer.material = m; b.inner.material = k.lining; b.rim.material = k.rim; } b.stitch.material = k.thread; b.dyeCords(k.thread); wake(); });
+    books.forEach((b, i) => { if (!isCroco(b, i)) return; Object.assign(b.mt, { leather: m, ...k }); if (!b.kitM) { b.outer.material = m; b.inner.material = k.lining; b.rim.material = k.rim; b.stitch.material = k.thread; b.dyeCords(k.thread); } wake(); });
   }
   // تعديل واحد ثم إعادة تلوين اللون المختار؛ بدون مفتاح = رجوع للأصل
   const tune = (k, v) => { if (k === 'z') adj.z = adj.a = v; else if (k) adj[k] = v; else Object.assign(adj, BASE); try { localStorage['lama-croco-adj'] = JSON.stringify(adj); } catch {} return set(now); };
