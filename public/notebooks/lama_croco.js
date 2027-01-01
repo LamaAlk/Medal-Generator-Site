@@ -14,9 +14,14 @@ export function makeCroco({ THREE, std, maps, books, ani, wake, thread }) {
   // تعديلاتها: l إضاءة اللون، s إشباعه، z حجم الخامة (اللون)، a حجم الألفا (النتوء واللمعة)
   const BASE = { l: 1, s: 1, z: 1, a: 1 }, adj = { ...BASE }; try { Object.assign(adj, JSON.parse(localStorage['lama-croco-adj'])); } catch {}
   const plainAdj = () => Object.keys(BASE).every(k => adj[k] === BASE[k]);
-  // تكبير وتصغير النقشة: ترسم مكررة من النص بمقاس الصورة نفسه
-  const sized = (im, k) => { if (k === 1) return im; const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), w = W * k, h = H * k; g.imageSmoothingQuality = 'high';
-    for (let y = (H - h) / 2 - Math.ceil((H - h) / 2 / h) * h; y < H; y += h) for (let x = (W - w) / 2 - Math.ceil((W - w) / 2 / w) * w; x < W; x += w) g.drawImage(im, x, y, w + 1, h + 1);
+  // تكبير وتصغير النقشة: النسخ المتجاورة معكوسة مثل المرايا، فالحرشف يكمل على بعضه بدون خط قص. زوايا الصورة السودا تنقص.
+  // بخريطة النتوء ينعكس اتجاه الميل مع المرايا (الأحمر أفقي، الأخضر رأسي)
+  const flips = (im, sx, sy, normal) => { const c = document.createElement('canvas'); c.width = sx; c.height = sy; const W = im.naturalWidth, H = im.naturalHeight, q = Math.round(H * .03);
+    return [[0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => { const t = document.createElement('canvas'); t.width = sx; t.height = sy; const g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.translate(fx ? sx : 0, fy ? sy : 0); g.scale(fx ? -1 : 1, fy ? -1 : 1); g.drawImage(im, q, q, W - 2 * q, H - 2 * q, 0, 0, sx, sy);
+      if (normal && (fx || fy)) { const d = g.getImageData(0, 0, sx, sy), a = d.data; for (let i = 0; i < a.length; i += 4) { if (fx) a[i] = 255 - a[i]; if (fy) a[i + 1] = 255 - a[i + 1]; } g.putImageData(d, 0, 0); } return t; }); };
+  const sized = (im, k, normal) => { if (k === 1) return im; const W = im.naturalWidth, H = im.naturalHeight, w = Math.round(W * k), h = Math.round(H * k), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const T = flips(im, w, h, normal);
+    const x0 = Math.round((W - w) / 2), y0 = Math.round((H - h) / 2), i0 = -Math.ceil(x0 / w), j0 = -Math.ceil(y0 / h);
+    for (let j = j0; y0 + j * h < H; j++) for (let i = i0; x0 + i * w < W; i++) g.drawImage(T[(i & 1) + 2 * (j & 1)], x0 + i * w, y0 + j * h);
     c.naturalWidth = W; c.naturalHeight = H; return c; };
   const shade = (r, g, b) => { const y = .2126 * r + .7152 * g + .0722 * b; return [(y + (r - y) * adj.s) * adj.l, (y + (g - y) * adj.s) * adj.l, (y + (b - y) * adj.s) * adj.l]; };
   const pixels = (im, w = im.naturalWidth, h = im.naturalHeight) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); return [c, g, g.getImageData(0, 0, w, h)]; };
@@ -25,7 +30,7 @@ export function makeCroco({ THREE, std, maps, books, ani, wake, thread }) {
   // وسط كل مربع أملس وشديد اللمعة: نعرفه من خريطة الخشونة (الوسط غامق فيها والشقوق فاتحة)
   async function build(name) {
     const gloss = GLOSS.includes(name), relief = adj.a !== 1 || gloss, [im0, nim0, rim0] = await Promise.all([load(maps.map), relief ? load(maps.normalMap) : null, relief ? load(maps.roughnessMap) : null]);
-    const im = sized(im0, adj.z), nim = nim0 && sized(nim0, adj.a), rim = rim0 && sized(rim0, adj.a);
+    const im = sized(im0, adj.z), nim = nim0 && sized(nim0, adj.a, true), rim = rim0 && sized(rim0, adj.a);
     const maskOf = src => { const r = soft(src, 6), m = new Float32Array(r.length / 4); for (let k = 0; k < m.length; k++) m[k] = Math.min(1, Math.max(0, (112 - r[k * 4 + 1]) / 42)); return m; };
     let mask = null, normalMap = maps.normalMap, roughnessMap = maps.roughnessMap;
     if (relief) { const flat = gloss ? maskOf(rim) : null;
