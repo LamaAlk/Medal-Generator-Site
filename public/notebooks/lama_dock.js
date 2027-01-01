@@ -67,14 +67,18 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d,
 
   // ---------- الغلاف ----------
   const tuning = async p => { busy('أعدّل الخامة…'); try { await p; busy(); } catch (e) { console.warn(e); busy('ما قدرت أعدّل الخامة'); setTimeout(() => busy(), 2600); } draw(); };
-  const crocoSet = () => { const a = croco.adj, r = (n, k, lo, hi) => range(n, a[k], lo, hi, .05, v => tuning(croco.tune(k, v))); return [r('إضاءة اللون', 'l', .4, 4), r('الإشباع', 's', 0, 2), r('حجم الخامة والألفا', 'z', .4, 2.5), btn('رجّعي الأصل', () => tuning(croco.tune()))]; };
-  const crocoPick = (on = true) => [head('ألوان جلد التمساح'), pick(croco.now, croco.list.map(([v, n, c]) => [v, n, null, c?.[1] ?? '#151517']), async v => { busy('ألوّن الجلد…'); try { await croco.set(v); busy(); } catch (e) { console.warn(e); busy('ما قدرت ألوّن الجلد'); setTimeout(() => busy(), 2600); } draw(); }, 'c'), ...(on ? crocoSet() : [])];
+  // نوع الجلد فوق، وتحته ألوانه وتعديلاته (نفسها لكل الأنواع)
+  const TYPES = [['croco', 'جلد التمساح'], ['ostrich', 'جلد النعام'], ['j1', 'ديب براون'], ['shader', 'بني سادة']]; let kind = 'croco';
+  const colourSet = k => { const a = croco.adj(k), r = (n, q, lo, hi) => range(n, a[q], lo, hi, .05, v => tuning(croco.tune(k, q, v))); return [r('إضاءة اللون', 'l', .4, 4), r('الإشباع', 's', 0, 2), r('حجم الخامة والألفا', 'z', .4, 2.5), btn('رجّعي الأصل', () => tuning(croco.tune(k)))]; };
+  const leather = c => { const own = !!c, k = own && !c.kit ? c.skin : kind;
+    return [head('نوع الجلد'), pick(own && c.kit ? null : k, TYPES.map(([v, n]) => [v, n, img('skin_' + v)]), v => { kind = v; if (own) apply(q => { q.skin = v; q.kit = null; }); else draw(); }),
+      head('لون ' + TYPES.find(t => t[0] === k)[1]), pick(own && c.kit ? null : croco.now(k), croco.list(k).map(([v, n, h]) => [v, n, null, h?.[1] ?? (k === 'croco' ? '#151517' : { ostrich: '#95676d', j1: '#2a1a10', shader: '#25120c' }[k])]), async v => { busy('ألوّن الجلد…'); try { if (own && c.kit) apply(q => { q.skin = k; q.kit = null; }); await croco.set(k, v); busy(); } catch (e) { console.warn(e); busy('ما قدرت ألوّن الجلد'); setTimeout(() => busy(), 2600); } draw(); }, 'c'),
+      ...(own && c.kit ? [] : colourSet(k))]; };
   const kitOf = c => whole(c.kit ?? fresh()), setKit = f => apply(q => { const k = whole(q.kit ?? fresh()); f(k); q.kit = k; });
   const outer = c => { const k = c.kit && kitOf(c), set = k?.set ?? 'l1';
-    const L = [...crocoPick(!k && c.skin === 'croco'), head('الخامات الجاهزة'), pick(k ? k.set : null, Object.entries(SETS).map(([id, s]) => [id, s.name, colorUrl(fresh(id, 1))]), v => setKit(q => { q.set = v; q.c = 1; })),
+    const L = [...leather(c), head('الخامات الجاهزة'), pick(k ? k.set : null, Object.entries(SETS).map(([id, s]) => [id, s.name, colorUrl(fresh(id, 1))]), v => setKit(q => { q.set = v; q.c = 1; })),
       head('لون الخامة'), pick(k?.c, tintsOf(set).map((n, i) => [i + 1, n, null, SETS[set].hex[i]]).filter(q => q[3]), v => setKit(q => { q.set = set; q.c = v; }), 'c')];
     if (k) L.push(head('تعديل اللون'), range('إضاءة اللون', k.M.l, .4, 1.8, .05, v => setKit(q => { q.M.l = v; })), range('الإشباع', k.M.s, 0, 2, .05, v => setKit(q => { q.M.s = v; })), range('الحرارة', k.M.t, -1, 1, .05, v => setKit(q => { q.M.t = v; })), range('حجم الخامة والألفا', k.M.z, .4, 2.5, .05, v => setKit(q => { q.M.z = q.A.z = v; })));
-    L.push(head('الجلد الأصلي'), pick(k ? null : c.skin, [['j1', 'ديب براون'], ['ostrich', 'جلد النعامة'], ['shader', 'بني سادة'], ['croco', 'تمساح أسود']].map(([v, n]) => [v, n, img('skin_' + v)]), v => apply(q => { q.skin = v; q.kit = null; })));
     return L; };
   const inner = c => { if (!c.kit) return [text('بطانة الداخل تتلوّن مع الخامات الجاهزة. اختاري خامة من «خارجي» أول.')]; const k = kitOf(c), src = k.L.src, set = v => setKit(q => { q.L.src = v; });
     const same = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'checkbox', checked: src === 'same' }); same.className = 'k'; same.append('انسخي الغلاف الخارجي للداخل', i); i.onchange = () => set(i.checked ? 'same' : 'own');
@@ -137,7 +141,7 @@ export function makeDock({ books, maker, rack, focus, edit, busy, croco, clip3d,
     h.append(btnIcon('إغلاق', 'M7 7l10 10M17 7L7 17', () => { item = null; clear(); }));
     if (t.tabs.length > 1) t.tabs.forEach(([n], i) => { const q = Object.assign(document.createElement('button'), { textContent: n, onclick: () => { tab = i; draw(); } }); if (i === tab) q.setAttribute('aria-current', 'true'); nav.append(q); });
     if (t.split) { body.className = tab === 1 ? 'split' : 'split paper'; const half = L => { const d = document.createElement('div'); d.append(...L); return d; }; body.append(...(tab === 1 ? noteTab() : paperTab(b?.rec.cfg)).map(half)); }
-    else body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(sel && t.name === 'الغلاف' ? [text('هذا من الدفاتر الأساسية، خامته ثابتة. التعديل على دفاترك اللي من صنعك.')] : []), ...(t.name === 'الغلاف' ? crocoPick() : t.name === 'دبابيس ومشابك' ? clips() : []), ...(sel ? [] : [text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.')]), btn('+ دفتر جديد', newBook)]));
+    else body.append(...(t.free ? t.tabs[tab][1]() : b ? t.tabs[tab][1](b.rec.cfg) : [...(t.name === 'الغلاف' ? leather() : t.name === 'دبابيس ومشابك' ? clips() : []), ...(sel || t.name === 'الغلاف' ? [] : [text('التعديل على دفتر من صنعك. أضيفي دفتر جديد أول.')]), btn('+ دفتر جديد', newBook)]));
     win.replaceChildren(h, nav, body); body.scrollTop = top; if (t.split) [...body.children].forEach((d, i) => { d.scrollTop = keepAt[i] ?? 0; });
   }
   const btnIcon = (name, d, f) => { const q = document.createElement('button'); q.title = name; q.setAttribute('aria-label', name); q.innerHTML = S(d); q.onclick = f; return q; };
