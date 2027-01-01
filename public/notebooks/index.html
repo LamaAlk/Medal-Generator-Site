@@ -65,15 +65,15 @@ body.face :is(#read,#pad,#giz,#where,#acts,#map,#guide,#pl-btn,#pl,#pl-v,#whole,
 /* الشريط السفلي: أبيض بطول الشاشة، هامش 50 وارتفاع 40 */
 body #where{left:50%;right:auto;bottom:46px;transform:translateX(-50%);width:max-content;height:40px;padding:0 10px;gap:12px;direction:ltr;background:#fff;color:#2a1a10;border-radius:20px}
 body #where svg{stroke-width:1.45}body #where #mini div button svg{stroke-width:2.4}
-body #where{left:50px;right:50px;bottom:24px;width:auto;transform:none;height:44px;border-radius:22px;box-shadow:0 2px 14px #0002}
-body #where #dk-cats{margin-left:auto}
+body #where{left:50%;right:auto;bottom:24px;width:max-content;max-width:calc(100vw - 100px);transform:translateX(-50%);height:44px;border-radius:22px;box-shadow:0 2px 14px #0002}
+body #where #dk-cats{margin-left:12px}
 body #where #acts{height:40px;padding:0;gap:6px;background:none;border-radius:0}body #where #acts button{width:40px;height:40px;color:#2a1a10}body #where button:hover{background:#2a1a1014}body #where button[aria-pressed=true],body #where button[aria-expanded=true]{background:#2a1a10;color:#fff}
 body #where #mini{flex:none;min-width:0;height:40px;margin:0;padding:0;gap:8px;color:#2a1a10}body #where #mini::before{display:none}
 body #where #mini output{position:static;order:-1;width:40px;text-align:center;text-shadow:none}
 body #where #mini{justify-content:flex-start}body #where #mini .m{flex:none;width:auto;max-width:100%;height:32px;background:#2a1a100f;border-radius:8px;stroke:#2a1a10}body #where #mini .m>rect{fill:#2a1a101f;stroke:#2a1a10aa}
 body #where #mini div{width:auto;height:40px;padding:0;flex-direction:row;background:none;border-radius:0}body #where #mini div button{flex:none;width:26px;height:40px;padding:0;color:#2a1a1066;background:none;border-radius:8px}body #where #mini div button[aria-pressed=true]{color:#2a1a10;background:none}
 #map{bottom:70px}#guide{bottom:126px}
-@media(max-width:680px){body #where #mini output{display:none}body #where{left:8px;right:8px;bottom:24px;height:auto;flex-wrap:wrap;justify-content:center;row-gap:0;padding:2px 8px 6px}}
+@media(max-width:680px){body #where #mini output{display:none}body #where{left:8px;right:8px;width:auto;max-width:none;transform:none;bottom:24px;height:auto;flex-wrap:wrap;justify-content:center;row-gap:0;padding:2px 8px 6px}}
 </style></head><body>
 <canvas id="view" aria-label="دفاتر لمى على الطاولة"></canvas>
 <div id="read"><b id="name"></b><span id="info"></span></div>
