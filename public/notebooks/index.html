@@ -83,7 +83,7 @@ const fresh=()=>document.getElementById('ed')||fetch(location.pathname,{method:'
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadBooks,Notebook} from './lama_books.js?v=13';
-import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=22';
+import {makeStudio,patchLight,react,SHARED,group} from './lama_studio.js?v=23';
 import {makeRack} from './lama_rack.js?v=10';
 import {makeTable,BK} from './lama_table.js?v=5';
 import {makePad} from './lama_pad.js?v=2';
@@ -184,7 +184,13 @@ const table=new THREE.Mesh(bakedUV(deskGeo),phys({specularIntensity:1,clearcoat:
 // الغرفة بمقاسات المشهد: 3×2 متر وارتفاع 3 متر، وسطح الطاولة على 81 سم من الأرض. الوجوه للداخل فقط
 const RX=[MID-1.5,MID+1.5], RY=[M.table-.807,M.table+2.1], RZ=[-.31,1.69], plaster=std({color:0x9a7250,roughness:1}), side=(w,hh,x,y,z,rx,ry,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;S.add(o);return o}, YM=(RY[0]+RY[1])/2, ZM=(RZ[0]+RZ[1])/2;
 { const was=plaster.onBeforeCompile, key=plaster.customProgramCacheKey(); plaster.onBeforeCompile=(s,r)=>{ was(s,r); s.vertexShader='varying float vFx;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFx=(modelMatrix*vec4(position,1.)).x;'); s.fragmentShader='varying float vFx;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>\ngl_FragColor.rgb*=pow(1.-smoothstep(0.,.34,abs(vFx-${MID.toFixed(4)})-2.6),1.6);`) }; plaster.customProgramCacheKey=()=>key+'far' }      // الحائط يظلم مع الامتداد
-side(LEN+6.4,3,MID,YM,RZ[0],0,0,plaster); const floor=side(LEN+6.4,2,MID,RY[0],ZM,-Math.PI/2,0,std({color:0x8d8780,roughness:.8}));      // بدون سقف
+// الجدار: خامة «Classic Carved Wood Panel» من BlenderKit كما هي (بلاطة 1 متر، خرائطها بدون تلوين)
+const back=side(LEN+6.4,3,MID,YM,RZ[0],0,0,plaster);
+{ const k=matchMedia('(pointer:coarse)').matches?'_2k':'', L=new THREE.TextureLoader(), get=(n,srgb)=>L.loadAsync(`decor/wall_${n}${k}.webp`).then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t});
+  const uv=back.geometry.attributes.uv, y0=YM-1.5-RY[0]; for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)-.5)*(LEN+6.4),uv.getY(i)*3+y0);
+  const [map,rough,nor]=await Promise.all([get('c',1),get('r'),get('n')]);
+  Object.assign(plaster,{map,roughnessMap:rough,normalMap:nor,roughness:1}); plaster.color.set(0xffffff); plaster.userData.panel=map; plaster.needsUpdate=true; }
+const floor=side(LEN+6.4,2,MID,RY[0],ZM,-Math.PI/2,0,std({color:0x8d8780,roughness:.8}));      // بدون سقف
 // الأرض تحجب اللي تحتها، والجدار ما يحجب الضوء، مثل بلندر
 const veil=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}), blockers=[[3,.05,2.05,MID,RY[0]-.045,ZM]].map(([w,h,d,x,y,z])=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),veil);o.position.set(x,y,z);o.castShadow=true;o.visible=false;o.raycast=()=>{};S.add(o);return o});
 const boardMesh=[];
