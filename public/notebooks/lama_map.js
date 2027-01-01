@@ -7,7 +7,7 @@ const FRONT = { lamp: L('M-.09 0L-.05 -.05L.05 -.05L.09 0M0 -.05L.02 -.32') + R(
 export function makeMap({ host, MID, BOARD, views, state, things, books, onX, onView, onWall }) {
   const el = document.createElement('div'); el.id = 'mini'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'خريطة الطاولة');
   const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, btn = (l, s) => `<button aria-label="${l}" title="${l}">${s}</button>`, dots = views.slice(0, -1), last = views.at(-1);
-  el.innerHTML = `<output></output><svg class="m" viewBox="${n(W0)} 6.4 ${n(LEN * K)} 27.2" preserveAspectRatio="none" aria-hidden="true"><g></g><rect rx="2"/></svg><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.prepend(el);
+  el.innerHTML = `<output></output><svg class="m" viewBox="${n(W0)} 6.4 ${n(LEN * K)} 27.2" aria-hidden="true"><g></g><rect rx="2"/></svg><div>${btn('الحائط، زاوية 0', chev('M4 16l8-8 8 8'))}${dots.map(v => btn('زاوية ' + v.deg, '<i></i>')).join('')}${btn('زاوية ' + last.deg, chev('M4 8l8 8 8-8'))}</div>`; host.prepend(el);
   const out = el.querySelector('output'), svg = el.querySelector('.m'), g = svg.querySelector('g'), box = svg.lastElementChild, bs = [...el.querySelectorAll('button')], X = x => (x - MID) * K + 50, Z = z => z * K + 20, Y = y => 35.6 - y * K;
   let sA = '', sB = '', d = null, beat = 0;
   function tick() { const s = state(), w = s.wall;

@@ -67,7 +67,7 @@ body #where{left:50px;right:50px;transform:none;height:40px;padding:0 10px;gap:1
 body #where #acts{height:40px;padding:0;gap:6px;background:none;border-radius:0}body #where #acts button{width:40px;height:40px;color:#2a1a10}body #where button:hover{background:#2a1a1014}body #where button[aria-pressed=true],body #where button[aria-expanded=true]{background:#2a1a10;color:#fff}
 body #where #mini{flex:1;min-width:0;height:40px;margin:0;padding:0;gap:8px;color:#2a1a10}body #where #mini::before{display:none}
 body #where #mini output{position:static;order:-1;width:40px;text-align:center;text-shadow:none}
-body #where #mini .m{flex:1;width:auto;min-width:0;height:32px;background:#2a1a100f;border-radius:8px;stroke:#2a1a10}body #where #mini .m>rect{fill:#2a1a101f;stroke:#2a1a10aa}
+body #where #mini{justify-content:flex-start}body #where #mini .m{flex:none;width:auto;max-width:100%;height:32px;background:#2a1a100f;border-radius:8px;stroke:#2a1a10}body #where #mini .m>rect{fill:#2a1a101f;stroke:#2a1a10aa}
 body #where #mini div{width:auto;height:40px;padding:0;flex-direction:row;background:none;border-radius:0}body #where #mini div button{flex:none;width:26px;height:40px;padding:0;color:#2a1a1066;background:none;border-radius:8px}body #where #mini div button[aria-pressed=true]{color:#2a1a10;background:none}
 #map{bottom:70px}#guide{bottom:126px}
 @media(max-width:680px){body #where .m,body #where #mini output{display:none}body #where{justify-content:space-between}body #where #mini{flex:none}}
@@ -101,7 +101,7 @@ import {makeMaker,loadMine} from './lama_make.js?v=42';
 import {makeFlat} from './lama_flat.js?v=3';
 import {makeBoard} from './lama_board.js?v=12';
 import {makeStats} from './lama_stats.js?v=1';
-import {makeMap} from './lama_map.js?v=6';
+import {makeMap} from './lama_map.js?v=7';
 import {makeFace} from './lama_face.js?v=6';
 import {loadDecor,makeLamp} from './lama_decor.js?v=10';
 import {makeScreen} from './lama_screen.js?v=12';
@@ -340,6 +340,8 @@ const gaze=a=>{ const o=over(0,1.2), r=rot[0]; for(let k=0;k<6;k++,a/=2){ rot[0]
 const DG=Math.PI/180, LIM=()=>wallOn()?[[75*DG,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]]:[[0,90*DG],[-15*DG,15*DG],[-5*DG,5*DG]], REST=[[0,.27,.62,60*DG,90*DG],[-15*DG,-8*DG,0,8*DG,15*DG],[-5*DG,0,5*DG]];      // حدود التدوير ومحطاته
 const swingAt=(b,s,p)=>Math.atan2((p.x-b.group.position.x)/BK-s.A[0],(p.z-b.group.position.z)/BK-s.A[2]);      // زاوية الميدالية حول نقطة تعليقها
 function drop(cancel){ if(!act)return; const a=act,b=a.b; act=null; if(a.sw){ a.sw.hold=null; if(a.p1!==undefined){maker.charmMove(b,a.sw.id,a.p1);return} if(!a.moved&&!cancel){const t=performance.now(); if(a.sw.id&&tapM&&tapM.id===a.sw.id&&t-tapM.t<420){tapM=null;maker.charmBack(b,a.sw.id);return} tapM={id:a.sw.id,t}; a.sw.on=true;a.sw.v+=(a.sw.a>0?-1:1)*(a.sw.max>1?5.5:1.6)} return } if(a.k==='empty'&&a.axis){ if(a.axis==='x')magnet(); else { const up=a.s0<.5, g=up?(rail.s>.22?1:0):(rail.s<.78?0:1); if(g===1&&up)rail.x=want.x; rail.g=g; if(g)want.x=BOARD.x; else if(!up&&rail.x!==null)want.x=rail.x; paged=!!g } say() } if(a.k==='thing'){ if(a.moved)desk.settleT(a.o); else if(!cancel&&a.o.name==='ipad')openPad(); return } if(b)b.carry=0; for(const q of a.up??[])q.carry=0; rack.mark(false); if(a.k==='blue'&&a.moved&&!a.shelf){ desk.settle(b); last=b; room(); return } if(a.shelf){ for(const q of desk.above(b))q.on=b.on; b.pos.copy(b.home); if(!cancel){ rack.set(b.i,true); for(const q of a.up??[])if(!q.on)desk.settle(q); room() } else{desk.settle(b);last=b;room()} return }
+  // الصف العلوي: نقرة وحدة والكتاب يطير لك، ونقرة ثانية ترجعه (النقرة أثناء الطيران ما تقطعه)
+  if(!a.moved&&!cancel&&a.k==='green'){ tapB=null; if(!face.on)come(b); else if(!face.moving)face.back(); return }
   if(!a.moved&&!cancel&&(a.k==='green'||a.k==='blue'||a.k==='shelf'&&face?.on)){ const t=performance.now(); if(tapB&&tapB.b===b&&t-tapB.t<420){ tapB=null; face.on?face.back():come(b) } else tapB={b,t}; return }
   if(face?.on&&a.k==='empty'){ if(!a.moved&&!cancel)face.back(); return }
   if(a.scrub){ const o=b.hold>.22&&!cancel; b.hold=null; setOpen(b,o) } else if(a.f){ a.f.goal=a.f.k>.3&&!cancel?1:0; a.f.hold=null; say() }
@@ -434,7 +436,7 @@ const RED=0xf02020,GRN=0x20d820,BLU=0x3a18d8,YEL=0xffe600,CYN=0x12c4ea, makeDots
   put(0,c(.017,YEL),.026,-.09);put(0,c(.018,CYN),.172,-.085);put(0,c(.018,RED),.172,.085);put(0,c(.018,RED),.033,.085);put(0,spot(.092,.022,GRN,.0109),.098,-.09);put(0,c(.024,BLU),.102,.0);
   put(1,c(.02,YEL),-.133,-.08);put(1,c(.02,CYN),.124,-.08);put(1,c(.02,RED),.124,.08);put(1,c(.02,RED),-.133,.08);put(1,spot(.19,.022,GRN,.0109),-.004,-.084);put(1,c(.026,BLU),-.004,.0);
   g.forEach(x=>{x.visible=false;b.group.add(x)});return g}, dots=books.map(makeDots);
-let mapOn=false; $('guide').innerHTML=[[CYN,'الطرف العلوي يمين','التحرير: الكتاب يجي لعندك وينفتح، وتكتبين وترسمين فيه على طول'],[YEL,'الطرف العلوي يسار','يرحّل الدفتر للمكتبة بعد ما تأكدين'],[RED,'الأطراف السفلية','تفتح الدفتر وتقلّب الصفحات'],[GRN,'الحافة العلوية','ضغطتين: الكتاب يجي لعندك. ضغطتين مرة ثانية ويرجع'],[BLU,'وسط الدفتر','اسحبيه وحرّكيه على الطاولة']].map(([c,t,d])=>`<p><i style="background:#${c.toString(16).padStart(6,'0')}"></i><b>${t}</b><span>${d}</span></p>`).join('');
+let mapOn=false; $('guide').innerHTML=[[CYN,'الطرف العلوي يمين','التحرير: الكتاب يجي لعندك وينفتح، وتكتبين وترسمين فيه على طول'],[YEL,'الطرف العلوي يسار','يرحّل الدفتر للمكتبة بعد ما تأكدين'],[RED,'الأطراف السفلية','تفتح الدفتر وتقلّب الصفحات'],[GRN,'الصف العلوي','نقرة وحدة: الكتاب يطير لك. نقرة ثانية ويرجع'],[BLU,'وسط الدفتر','اسحبيه وحرّكيه على الطاولة']].map(([c,t,d])=>`<p><i style="background:#${c.toString(16).padStart(6,'0')}"></i><b>${t}</b><span>${d}</span></p>`).join('');
 $('map').onclick=()=>{mapOn=!mapOn;$('guide').hidden=!mapOn;$('map').setAttribute('aria-pressed',mapOn);say()};
 // ---------- النص ----------
 let shown=null; const focusName=b=>{shown=b;say()};
@@ -473,7 +475,7 @@ let docked=null, before=null;      // مكان المشهد ولوحة الإض�
 const props=makeProps({studio,R,S,VP,dock(r){ if(r&&!docked)before={...save(),level,rail:{...rail}}; const back=!r&&before; docked=r; refit(); if(back&&before){ if(!level&&before.level===level&&rail.on===before.rail.on){Object.assign(want,{x:before.x,y:before.y,z:before.z,d:before.d,pt:before.pt})} before=null } sigS='' },hide:()=>S.children.filter(o=>o.isMesh&&(o.material===plaster||o===floor))});
 $('whole').onclick=()=>full.set(!full.g); document.body.classList.toggle('whole',true); full.set(1);
 let downT=0, skip=null;
-for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(face?.on)return; if(full.g||full.k>.02){ e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(downT); const b=t==='pointerdown'&&hit(e)?.b, n=performance.now(); if(b){ if(tapB?.b===b&&n-tapB.t<420){ tapB=null; skip=e.pointerId; return come(b) } tapB={b,t:n}; downT=setTimeout(()=>{ if(!face.on)full.set(0) },430); return } full.set(0) } },{capture:true,passive:false});
+for(const t of ['pointerdown','wheel'])cv.addEventListener(t,e=>{ if(face?.on)return; if(full.g||full.k>.02){ e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(downT); const h=t==='pointerdown'&&hit(e), b=h?.b, n=performance.now(); if(b){ if(h.z==='green'){ tapB=null; skip=e.pointerId; return come(b) } if(tapB?.b===b&&n-tapB.t<420){ tapB=null; skip=e.pointerId; return come(b) } tapB={b,t:n}; downT=setTimeout(()=>{ if(!face.on)full.set(0) },430); return } full.set(0) } },{capture:true,passive:false});
 for(const q of ['pad','giz','where'])$(q).addEventListener('pointerdown',()=>full.g&&full.set(0),true);      // إضاءات Prop Light Studio
 // أماكن الدفاتر والسبورة كما هي في بلندر
 function setPlace(o){ for(const m of blockers)m.visible=!!o; for(const e of Object.values(els))for(const m of e.mats)m.shadowSide=o?THREE.DoubleSide:null; if(o?.floor)floor.material.color.set(o.floor); if(!o)return;
